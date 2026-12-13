@@ -87,9 +87,9 @@ Execută verificările în terminal pe acest laptop Windows și instalează auto
   - Camera shake subtil, animație elastică de umflare + spargere în bucăți fizice, particule strălucitoare și un card de recompensă stil pergament care sare jucăuș pe ecran.
 
 ### FAZA 5: UI Artizanal, Magazin, Vizitare & Trading Securizat
-- [ ] **5.1 UI Jurnal & Magazin (`src/client/UI/`):**
+- [x] **5.1 UI Jurnal & Magazin (`src/client/UI/`):**
   - Meniu Inventar, Carte de Rețete (colecție cu siluete pentru ce nu ai descoperit încă) și Magazin cu restock la 5 minute.
-- [ ] **5.2 Vizitare Pivnițe & Trading (`src/server/Services/TradeService.luau`):**
+- [x] **5.2 Vizitare Pivnițe & Trading (`src/server/Services/TradeService.luau`):**
   - Buton rapid de vizitare a pivnițelor altor jucători de pe server.
   - Sistem de Trading securizat cu dublă confirmare (`Lock` + `Accept` cu countdown de 3 secunde anti-scam) și salvare atomică.
 
