@@ -14,6 +14,7 @@ local ORDER = {
 	"EnvironmentFX",
 	"HarvestFX",
 	"HUD",
+	"Windows",
 }
 
 local root = script.Parent
