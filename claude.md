@@ -94,4 +94,4 @@ Execută verificările în terminal pe acest laptop Windows și instalează auto
   - Sistem de Trading securizat cu dublă confirmare (`Lock` + `Accept` cu countdown de 3 secunde anti-scam) și salvare atomică.
 
 ### FAZA 6: Polish Final & Verificare Calitate
-- [ ] **6.1 Sunete Ambientale & Linting:** Adaugă sunete subtile pentru interacțiuni UI/lemn/cristal, rulează `selene src/` și rezolvă orice warning.
+- [x] **6.1 Sunete Ambientale & Linting:** Adaugă sunete subtile pentru interacțiuni UI/lemn/cristal, rulează `selene src/` și rezolvă orice warning.

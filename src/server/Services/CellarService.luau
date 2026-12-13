@@ -448,6 +448,19 @@ end
 ------------------------------------------------------------------
 -- Ciclu de viata
 ------------------------------------------------------------------
+-- LoadCharacterAsync (API nou) cu fallback pe LoadCharacter
+local function loadCharacter(player: Player)
+	if player.Parent == nil then
+		return
+	end
+	local ok = pcall(function()
+		player:LoadCharacterAsync()
+	end)
+	if not ok and player.Parent then
+		(player :: any):LoadCharacter()
+	end
+end
+
 local function allocIndex(): number
 	local i = 1
 	while usedIndices[i] do
@@ -528,19 +541,13 @@ local function createCellar(player: Player, _data: PlayerData)
 		if hum then
 			hum.Died:Connect(function()
 				task.wait(Players.RespawnTime)
-				if player.Parent then
-					task.spawn(function()
-						player:LoadCharacterAsync()
-					end)
-				end
+				task.spawn(loadCharacter, player)
 			end)
 		end
 	end
 	player.CharacterAdded:Connect(onChar)
 	-- personajul apare abia dupa ce pivnita exista (nu cade in gol)
-	task.spawn(function()
-		player:LoadCharacterAsync()
-	end)
+	task.spawn(loadCharacter, player)
 end
 
 function CellarService.Init()
