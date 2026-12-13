@@ -13,6 +13,7 @@
         "Client": { "$path": "src/client" }
       }
     },
-    "Lighting": { "$properties": { "Technology": "Future" } }
+    "Lighting": { "$properties": { "Technology": "Future" } },
+    "Workspace": { "$properties": { "StreamingEnabled": false } }
   }
 }
