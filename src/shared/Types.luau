@@ -1,0 +1,99 @@
+--!strict
+-- Tipuri partajate pentru Artisan Cellar
+
+export type Rarity = "Comun" | "Rar" | "Epic" | "Legendar" | "Mitic"
+
+export type ItemBase = {
+	id: string,
+	nume: string,
+	descriere: string,
+	timpMaturare: number, -- secunde
+	pretCumparare: number,
+	valoareBaza: number,
+	raritate: Rarity,
+	forma: "Roata" | "Borcan" | "Sticla" | "Butoi" | "Pachet",
+	culoare: Color3,
+	culoareSecundara: Color3,
+	marime: Vector3,
+	stocMagazin: { min: number, max: number },
+	sansaMagazin: number, -- 0..1, sansa sa apara la restock
+}
+
+export type PlacedItem = {
+	uid: string,
+	itemId: string,
+	raftIndex: number,
+	slotIndex: number,
+	timestampPlasare: number,
+	progres: number, -- secunde efective de maturare acumulate (tine cont de Briza)
+	mutatii: { string },
+	marimeMultiplicator: number,
+}
+
+export type FinishedProduct = {
+	uid: string,
+	itemId: string,
+	mutatii: { string },
+	marimeMultiplicator: number,
+	valoare: number,
+	timestamp: number,
+}
+
+export type PlayerData = {
+	versiune: number,
+	bani: number,
+	inventarBaze: { [string]: number },
+	inventarProduseFinite: { FinishedProduct },
+	unelte: { [string]: boolean },
+	uneltaEchipata: string,
+	fragmenteUnelte: number,
+	reteteDeblocate: { [string]: boolean },
+	nivelPivnita: number,
+	plasate: { PlacedItem },
+	statistici: { recoltari: number, mutatiiGasite: { [string]: boolean }, baniTotal: number },
+	lastLogoutTimestamp: number,
+}
+
+export type MutationDef = {
+	id: string,
+	nume: string,
+	descriere: string,
+	multiplicator: number,
+	eveniment: string?, -- id eveniment care o poate declansa
+	sansaPeTick: number, -- sansa per produs per tick in timpul evenimentului
+	culoare: Color3,
+	stralucire: number,
+}
+
+export type ToolDef = {
+	id: string,
+	nume: string,
+	descriere: string,
+	pret: number,
+	fragmenteNecesare: number,
+	bonusValoare: number, -- multiplicator aplicat valorii la recoltare
+	bonusDrop: number, -- multiplicator aplicat sanselor de drop
+	culoare: Color3,
+}
+
+export type EnvironmentEventDef = {
+	id: string,
+	nume: string,
+	descriere: string,
+	pondere: number,
+	multiplicatorViteza: number,
+	mutatie: string?,
+	culoareCeata: Color3,
+	densitateCeata: number,
+}
+
+export type HarvestResult = {
+	uid: string,
+	itemId: string,
+	valoare: number,
+	mutatii: { string },
+	marimeMultiplicator: number,
+	drops: { { tip: string, valoare: number?, itemId: string? } },
+}
+
+return {}

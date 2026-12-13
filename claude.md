@@ -54,13 +54,13 @@ Execută verificările în terminal pe acest laptop Windows și instalează auto
 ## 4. TASK-URI DE IMPLEMENTARE
 
 ### FAZA 1: Fundație, Modul Spring & Sistem Salvare Offline
-- [ ] **1.1 Tipuri (`src/shared/Types.luau`):** Definește structurile pentru `ItemBase`, `PlacedItem` (uid, itemId, raftIndex, slotIndex, timestampPlasare, mutatii, marimeMultiplicator), `PlayerData` (bani, inventarBaze, inventarProduseFinite, unelte, reteteDeblocate, nivelPivnita, lastLogoutTimestamp).
-- [ ] **1.2 Modul Animații Spring (`src/shared/Modules/Spring.luau`):** Implementează un solver matematic rapid pentru animații elastice pe numere, `Vector3`, `UDim2` și `Color3`.
-- [ ] **1.3 Configurații Bogate (`src/shared/Config/`):**
+- [x] **1.1 Tipuri (`src/shared/Types.luau`):** Definește structurile pentru `ItemBase`, `PlacedItem` (uid, itemId, raftIndex, slotIndex, timestampPlasare, mutatii, marimeMultiplicator), `PlayerData` (bani, inventarBaze, inventarProduseFinite, unelte, reteteDeblocate, nivelPivnita, lastLogoutTimestamp).
+- [x] **1.2 Modul Animații Spring (`src/shared/Modules/Spring.luau`):** Implementează un solver matematic rapid pentru animații elastice pe numere, `Vector3`, `UDim2` și `Color3`.
+- [x] **1.3 Configurații Bogate (`src/shared/Config/`):**
   - `ItemsConfig.luau`: 6+ baze tematice (*Caș Proaspăt în Frunză de Nuc* - 30s, *Brânză de Burduf în Scoarță de Brad* - 5m, *Miere de Salcâm cu Fagure* - 15m, *Kombucha cu Flori de Soc* - 45m, *Oțet Balsamic în Butoi de Cireș* - 3h, *Roata de Parmezan Nobil* - 12h).
   - `MutationsConfig.luau`: *Mucegai Nobil Azuriu* (5x, la Val de Umiditate), *Cristalizat de Peșteră* (10x, la Curent Rece), *Bioluminiscent Soot-Spirit* (25x, la Spori Magici — particule plutitoare ca spiritele Ghibli), *Gigant Artizanal* (scalare 1.6x–2.8x cu fizică squish).
   - `ToolsConfig.luau`: *Cuțit din Lemn de Măslin*, *Ciocan de Cupru Batut*, *Daltă Runică de Maestru*.
-- [ ] **1.4 Salvare & Progres Offline (`src/server/Services/DataService.luau`):** `DataStoreService` cu session locking, auto-save la 60s, `BindToClose` și calculul maturării offline bazat pe `os.time()`.
+- [x] **1.4 Salvare & Progres Offline (`src/server/Services/DataService.luau`):** `DataStoreService` cu session locking, auto-save la 60s, `BindToClose` și calculul maturării offline bazat pe `os.time()`.
 
 ### FAZA 2: Pivnița Cozy Procedurală & Interacțiune Tactilă
 - [ ] **2.1 Atmosferă & Pivniță (`src/server/Services/CellarService.luau` & `AtmosphereService.luau`):**
