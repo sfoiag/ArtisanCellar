@@ -42,11 +42,11 @@ Nu folosi UI-uri plate, gri sau animații liniare (`Linear`). Aplică aceste teh
 
 ## 3. FAZA 0: VERIFICARE MEDIU ȘI INSTALARE UNELTE (WINDOWS)
 Execută verificările în terminal pe acest laptop Windows și instalează automat ce lipsește:
-- [ ] **0.1 Verificare Git:** Rulează `git --version`. Dacă lipsește, instalează via `winget install --id Git.Git -e --source winget`.
-- [ ] **0.2 Verificare Manager Pachete Roblox:** Verifică `rokit`, `aftman` sau `foreman`. Dacă lipsește, instalează **Rokit** (via `winget` sau scriptul oficial PowerShell) și inițializează `rokit.toml`.
-- [ ] **0.3 Instalare Rojo & Selene:** Instalează `rojo` și `selene` (linter Luau pentru detectarea erorilor fără a consuma tokeni pe debugging).
-- [ ] **0.4 Verificare Roblox Studio:** Verifică existența în `%LOCALAPPDATA%\Roblox\Versions`. Dacă lipsește, anunță utilizatorul.
-- [ ] **0.5 Structură Proiect:** Creează `default.project.json`, `.gitignore` și folderele `src/shared/Config`, `src/shared/Modules`, `src/server/Services`, `src/client/Controllers`, `src/client/UI`.
+- [x] **0.1 Verificare Git:** Rulează `git --version`. Dacă lipsește, instalează via `winget install --id Git.Git -e --source winget`.
+- [x] **0.2 Verificare Manager Pachete Roblox:** Verifică `rokit`, `aftman` sau `foreman`. Dacă lipsește, instalează **Rokit** (via `winget` sau scriptul oficial PowerShell) și inițializează `rokit.toml`.
+- [x] **0.3 Instalare Rojo & Selene:** Instalează `rojo` și `selene` (linter Luau pentru detectarea erorilor fără a consuma tokeni pe debugging).
+- [x] **0.4 Verificare Roblox Studio:** Verifică existența în `%LOCALAPPDATA%\Roblox\Versions`. Dacă lipsește, anunță utilizatorul.
+- [x] **0.5 Structură Proiect:** Creează `default.project.json`, `.gitignore` și folderele `src/shared/Config`, `src/shared/Modules`, `src/server/Services`, `src/client/Controllers`, `src/client/UI`.
 *(Oprește-te aici, fă `git commit -m "chore: setup environment and studio ghibli project structure"` și confirmă).*
 
 ---
