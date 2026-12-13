@@ -63,9 +63,9 @@ Execută verificările în terminal pe acest laptop Windows și instalează auto
 - [x] **1.4 Salvare & Progres Offline (`src/server/Services/DataService.luau`):** `DataStoreService` cu session locking, auto-save la 60s, `BindToClose` și calculul maturării offline bazat pe `os.time()`.
 
 ### FAZA 2: Pivnița Cozy Procedurală & Interacțiune Tactilă
-- [ ] **2.1 Atmosferă & Pivniță (`src/server/Services/CellarService.luau` & `AtmosphereService.luau`):**
+- [x] **2.1 Atmosferă & Pivniță (`src/server/Services/CellarService.luau` & `AtmosphereService.luau`):**
   - Generează o pivniță boltită caldă din piatră și grinzi de lemn, cu felinare calde oscilante, fire de praf aurii în aer și rafturi de lemn compartimentate (extensibile).
-- [ ] **2.2 Plasare cu Animație Elastică (`src/server/Services/AgingService.luau` & `src/client/Controllers/PlacementController.luau`):**
+- [x] **2.2 Plasare cu Animație Elastică (`src/server/Services/AgingService.luau` & `src/client/Controllers/PlacementController.luau`):**
   - Preview semi-transparent („ghost”) pe slotul vizat înainte de plasare.
   - La plasare: animație de cădere + *bounce* elastic din modulul `Spring`, sunet cald de lemn (`PlaySound`).
   - `BillboardGui` stil etichetă de pergament deasupra produsului (apare elegant doar când te apropii sau e gata de recoltat, pentru a păstra ecranul curat).

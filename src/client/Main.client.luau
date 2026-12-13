@@ -12,7 +12,7 @@ local ORDER = {
 	"PlacementController",
 	"MutationVisuals",
 	"HarvestFX",
-	"UIController",
+	"HUD",
 }
 
 local root = script.Parent
