@@ -61,4 +61,6 @@ return {
 	ExponentMarime = 1.5,
 	-- Maxim mutatii de eveniment pe un produs
 	MaxMutatii = 3,
+	-- Cumulare: "aditiv" => 1 + suma(m - 1); "multiplicativ" => produs(m)
+	Cumulare = "aditiv",
 }

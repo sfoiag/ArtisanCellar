@@ -81,9 +81,9 @@ Execută verificările în terminal pe acest laptop Windows și instalează auto
   - Transformă vizual produsele mutate (strălucire interioară, cristale crescute procedural pe roata de brânză, particule orbitale).
 
 ### FAZA 4: Recoltare cu Unelte & Dropuri Rare
-- [ ] **4.1 Sistem Deschidere (`src/server/Services/HarvestService.luau`):**
+- [x] **4.1 Sistem Deschidere (`src/server/Services/HarvestService.luau`):**
   - La 100% maturare, jucătorul folosește unealta echipată. Serverul calculează valoarea finală și face roll pentru dropuri rare (*Miez de Chihlimbar/Aur*, *Rețetă Pierdută*, *Fragment de Unealtă*).
-- [ ] **4.2 Spectacol Vizual la Recoltare (`src/client/Controllers/HarvestFX.luau`):**
+- [x] **4.2 Spectacol Vizual la Recoltare (`src/client/Controllers/HarvestFX.luau`):**
   - Camera shake subtil, animație elastică de umflare + spargere în bucăți fizice, particule strălucitoare și un card de recompensă stil pergament care sare jucăuș pe ecran.
 
 ### FAZA 5: UI Artizanal, Magazin, Vizitare & Trading Securizat

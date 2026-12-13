@@ -17,6 +17,7 @@ local EVENTS = {
 	-- Client -> Server (doar intentii)
 	"PlaceItem", -- (itemId, raftIndex, slotIndex)
 	"Harvest", -- (uid)
+	"HarvestFX", -- (ownerUserId, uid) pentru vizitatori
 	"EquipTool", -- (toolId)
 	"BuyItem", -- (itemId)
 	"BuyTool", -- (toolId)
