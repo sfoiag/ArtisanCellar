@@ -10,7 +10,9 @@ local list: { ItemBase } = {
 	{
 		id = "CasNuc",
 		nume = "Caș Proaspăt în Frunză de Nuc",
+		numeEn = "Fresh Curd in Walnut Leaves",
 		descriere = "Caș dulce, înfășurat în frunze proaspete de nuc. Gata cât ai bea un ceai.",
+		descriereEn = "Sweet curd wrapped in fresh walnut leaves. Ready before your tea cools.",
 		timpMaturare = 30,
 		pretCumparare = 10,
 		valoareBaza = 18,
@@ -23,9 +25,28 @@ local list: { ItemBase } = {
 		sansaMagazin = 1,
 	},
 	{
+		id = "DulceataTrandafir",
+		nume = "Dulceață de Trandafir Sălbatic cu Rouă",
+		numeEn = "Wild Rose & Morning Dew Preserve",
+		descriere = "Petale de trandafir sălbatic, culese în zori și fierte încet cu rouă de pe frunze.",
+		descriereEn = "Wild rose petals picked at dawn, slowly simmered with dew from the leaves.",
+		timpMaturare = 2 * 60,
+		pretCumparare = 30,
+		valoareBaza = 62,
+		raritate = "Comun",
+		forma = "Borcan",
+		culoare = rgb("F2A7B8"),
+		culoareSecundara = rgb("C87D55"),
+		marime = Vector3.new(1.2, 1.3, 1.2),
+		stocMagazin = { min = 4, max = 10 },
+		sansaMagazin = 0.95,
+	},
+	{
 		id = "BurdufBrad",
 		nume = "Brânză de Burduf în Scoarță de Brad",
+		numeEn = "Burduf Cheese in Fir Bark",
 		descriere = "Brânză frământată, închisă în scoarță aromată de brad.",
+		descriereEn = "Kneaded sheep cheese sealed inside fragrant fir bark.",
 		timpMaturare = 5 * 60,
 		pretCumparare = 60,
 		valoareBaza = 140,
@@ -40,7 +61,9 @@ local list: { ItemBase } = {
 	{
 		id = "MiereSalcam",
 		nume = "Miere de Salcâm cu Fagure",
+		numeEn = "Acacia Honey with Honeycomb",
 		descriere = "Miere limpede ca lumina dimineții, cu o bucată de fagure înăuntru.",
+		descriereEn = "Honey as clear as morning light, with a piece of honeycomb inside.",
 		timpMaturare = 15 * 60,
 		pretCumparare = 220,
 		valoareBaza = 560,
@@ -55,7 +78,9 @@ local list: { ItemBase } = {
 	{
 		id = "KombuchaSoc",
 		nume = "Kombucha cu Flori de Soc",
+		numeEn = "Elderflower Kombucha",
 		descriere = "Băutură vie, înspumată, cu parfum de flori de soc culese la apus.",
+		descriereEn = "A lively, fizzy brew scented with elderflowers picked at sunset.",
 		timpMaturare = 45 * 60,
 		pretCumparare = 700,
 		valoareBaza = 1900,
@@ -68,9 +93,28 @@ local list: { ItemBase } = {
 		sansaMagazin = 0.5,
 	},
 	{
+		id = "HidromelLavanda",
+		nume = "Hidromel cu Lavandă și Polen de Stele",
+		numeEn = "Lavender Starpollen Mead",
+		descriere = "Miere fermentată cu lavandă; noaptea, bulele ei strălucesc ca niște stele mici.",
+		descriereEn = "Honey wine with lavender; at night its bubbles glimmer like tiny stars.",
+		timpMaturare = 90 * 60,
+		pretCumparare = 1500,
+		valoareBaza = 4300,
+		raritate = "Epic",
+		forma = "Sticla",
+		culoare = rgb("B9A3E3"),
+		culoareSecundara = rgb("586F55"),
+		marime = Vector3.new(0.9, 2.1, 0.9),
+		stocMagazin = { min = 1, max = 3 },
+		sansaMagazin = 0.4,
+	},
+	{
 		id = "BalsamicCires",
 		nume = "Oțet Balsamic în Butoi de Cireș",
+		numeEn = "Balsamic Vinegar in a Cherrywood Cask",
 		descriere = "Picături întunecate, dulci-acrișoare, odihnite în lemn de cireș.",
+		descriereEn = "Dark, sweet-and-sour drops resting in cherrywood.",
 		timpMaturare = 3 * 60 * 60,
 		pretCumparare = 3200,
 		valoareBaza = 9800,
@@ -85,7 +129,9 @@ local list: { ItemBase } = {
 	{
 		id = "ParmezanNobil",
 		nume = "Roata de Parmezan Nobil",
+		numeEn = "Noble Parmesan Wheel",
 		descriere = "O roată uriașă, răbdătoare, care cântă încet când o bați cu degetul.",
+		descriereEn = "A huge, patient wheel that hums softly when you tap it.",
 		timpMaturare = 12 * 60 * 60,
 		pretCumparare = 15000,
 		valoareBaza = 52000,
@@ -97,36 +143,6 @@ local list: { ItemBase } = {
 		stocMagazin = { min = 1, max = 1 },
 		sansaMagazin = 0.12,
 	},
-	{
-		id = "TelemeaSare",
-		nume = "Telemea în Saramură de Izvor",
-		descriere = "Cuburi albe, sărate ușor, în apă rece de izvor de munte.",
-		timpMaturare = 2 * 60,
-		pretCumparare = 30,
-		valoareBaza = 62,
-		raritate = "Comun",
-		forma = "Borcan",
-		culoare = rgb("FFFFF2"),
-		culoareSecundara = rgb("9FC7D4"),
-		marime = Vector3.new(1.2, 1.3, 1.2),
-		stocMagazin = { min = 4, max = 10 },
-		sansaMagazin = 0.95,
-	},
-	{
-		id = "CidruGutui",
-		nume = "Cidru de Gutui Pădurețe",
-		descriere = "Gutui sălbatice, lăsate să fermenteze sub privirea bufnițelor.",
-		timpMaturare = 90 * 60,
-		pretCumparare = 1500,
-		valoareBaza = 4300,
-		raritate = "Epic",
-		forma = "Sticla",
-		culoare = rgb("F6D36B"),
-		culoareSecundara = rgb("6E472B"),
-		marime = Vector3.new(0.9, 2.1, 0.9),
-		stocMagazin = { min = 1, max = 3 },
-		sansaMagazin = 0.4,
-	},
 }
 
 local byId: { [string]: ItemBase } = {}
@@ -135,7 +151,7 @@ for _, item in list do
 end
 
 -- Retete deblocate de la inceput (restul vin din "Retete Pierdute")
-local starterRecipes = { "CasNuc", "TelemeaSare", "BurdufBrad" }
+local starterRecipes = { "CasNuc", "DulceataTrandafir", "BurdufBrad" }
 
 return {
 	List = list,

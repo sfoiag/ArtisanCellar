@@ -7,6 +7,8 @@ export type ItemBase = {
 	id: string,
 	nume: string,
 	descriere: string,
+	numeEn: string,
+	descriereEn: string,
 	timpMaturare: number, -- secunde
 	pretCumparare: number,
 	valoareBaza: number,
@@ -58,6 +60,8 @@ export type MutationDef = {
 	id: string,
 	nume: string,
 	descriere: string,
+	numeEn: string,
+	descriereEn: string,
 	multiplicator: number,
 	eveniment: string?, -- id eveniment care o poate declansa
 	sansaPeTick: number, -- sansa per produs per tick in timpul evenimentului
@@ -69,6 +73,8 @@ export type ToolDef = {
 	id: string,
 	nume: string,
 	descriere: string,
+	numeEn: string,
+	descriereEn: string,
 	pret: number,
 	fragmenteNecesare: number,
 	bonusValoare: number, -- multiplicator aplicat valorii la recoltare
@@ -80,6 +86,8 @@ export type EnvironmentEventDef = {
 	id: string,
 	nume: string,
 	descriere: string,
+	numeEn: string,
+	descriereEn: string,
 	pondere: number,
 	multiplicatorViteza: number,
 	mutatie: string?,

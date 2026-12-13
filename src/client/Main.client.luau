@@ -6,6 +6,7 @@ ReplicatedStorage:WaitForChild("Remotes")
 
 local ORDER = {
 	"ClientState",
+	"LocalizeController",
 	"SoundController",
 	"AtmosphereController",
 	"ShelfVisuals",

@@ -12,6 +12,7 @@ local ItemsConfig = require(Shared.Config.ItemsConfig)
 local EnvironmentConfig = require(Shared.Config.EnvironmentConfig)
 local ProductBuilder = require(Shared.Modules.ProductBuilder)
 local Types = require(Shared.Types)
+local Locale = require(Shared.Locale)
 
 local C = require(script.Parent.Components)
 local ClientState = require(script.Parent.Parent.Controllers.ClientState)
@@ -224,10 +225,10 @@ local function onEnvironment(id: string?, endsAt: number)
 	if not def then
 		return
 	end
-	envTitle.Text = def.nume
+	envTitle.Text = Locale.name(def)
 	envBanner.BackgroundColor3 = Theme.Pergament
 	C.popIn(envBanner)
-	HUD.toast(def.descriere, "event")
+	HUD.toast(Locale.desc(def), "event")
 	SoundController.play("Event")
 	task.spawn(function()
 		while ClientState.environment == id and envBanner.Visible do
@@ -261,7 +262,7 @@ function HUD.Init()
 	hotbar.Size = UDim2.fromScale(0.6, 0.14)
 	hotbar.Parent = gui
 	C.aspect(hotbar, 8)
-	C.label(gui, "<i>Alege o bază, apoi click pe un raft · Q = anulează</i>", UDim2.fromScale(0.4, 0.025), UDim2.fromScale(0.3, 0.825), Theme.Pergament, Theme.FontText).ZIndex = 1
+	C.label(gui, Locale.t("hint_place"), UDim2.fromScale(0.4, 0.025), UDim2.fromScale(0.3, 0.825), Theme.Pergament, Theme.FontText).ZIndex = 1
 
 	-- Notificari
 	toastHolder = Instance.new("Frame")

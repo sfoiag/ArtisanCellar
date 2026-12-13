@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared.Types)
 local Remotes = require(Shared.Remotes)
 local Signal = require(Shared.Modules.Signal)
+local Locale = require(Shared.Locale)
 
 type PlayerData = Types.PlayerData
 
@@ -43,8 +44,8 @@ end
 
 function ClientState.Init()
 	Remotes.event("DataSync").OnClientEvent:Connect(setData)
-	Remotes.event("Notify").OnClientEvent:Connect(function(text: string, kind: string)
-		ClientState.notify(text, kind)
+	Remotes.event("Notify").OnClientEvent:Connect(function(key: string, args: { [string]: any }?, kind: string)
+		ClientState.notify(Locale.t(key, args), kind)
 	end)
 	Remotes.event("EnvironmentChanged").OnClientEvent:Connect(function(id: string?, endsAt: number)
 		ClientState.environment = id

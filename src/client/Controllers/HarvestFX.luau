@@ -14,6 +14,7 @@ local Spring = require(Shared.Modules.Spring)
 local ItemsConfig = require(Shared.Config.ItemsConfig)
 local MutationsConfig = require(Shared.Config.MutationsConfig)
 local DropsConfig = require(Shared.Config.DropsConfig)
+local Locale = require(Shared.Locale)
 
 local ShelfVisuals = require(script.Parent.ShelfVisuals)
 local SoundController = require(script.Parent.SoundController)
@@ -154,7 +155,7 @@ end
 local DROP_NAMES: { [string]: string } = {}
 local DROP_COLORS: { [string]: Color3 } = {}
 for _, d in DropsConfig.List do
-	DROP_NAMES[d.id] = d.nume
+	DROP_NAMES[d.id] = Locale.name(d)
 	DROP_COLORS[d.id] = d.culoare
 end
 
@@ -165,30 +166,30 @@ local function showCard(r: HarvestResult)
 	end
 	local card = C.parchment(cardGui, "RewardCard", UDim2.fromScale(0.24, 0.34), UDim2.fromScale(0.5, 1.3), 0.78)
 	card.ZIndex = 10
-	C.label(card, "Recoltă!", UDim2.fromScale(0.8, 0.1), UDim2.fromScale(0.1, 0.04), Theme.Cupru, Theme.Font)
+	C.label(card, Locale.t("card_title"), UDim2.fromScale(0.8, 0.1), UDim2.fromScale(0.1, 0.04), Theme.Cupru, Theme.Font)
 	local HUD = require(script.Parent.Parent.UI.HUD) :: any
 	HUD.viewport(card, r.itemId, UDim2.fromScale(0.6, 0.34), UDim2.fromScale(0.2, 0.13))
-	C.label(card, def.nume, UDim2.fromScale(0.86, 0.1), UDim2.fromScale(0.07, 0.48), ItemsConfig.RarityColors[def.raritate], Theme.Font)
+	C.label(card, Locale.name(def), UDim2.fromScale(0.86, 0.1), UDim2.fromScale(0.07, 0.48), ItemsConfig.RarityColors[def.raritate], Theme.Font)
 
 	local tags = {}
 	if r.marimeMultiplicator >= MutationsConfig.Gigant.scalaMin then
-		table.insert(tags, `Gigant x{r.marimeMultiplicator}`)
+		table.insert(tags, Locale.t("giant_tag", { scale = r.marimeMultiplicator }))
 	end
 	for _, id in r.mutatii do
 		local m = MutationsConfig.ById[id]
 		if m then
-			table.insert(tags, `{m.nume} (x{m.multiplicator})`)
+			table.insert(tags, `{Locale.name(m)} (x{m.multiplicator})`)
 		end
 	end
 	C.label(card, table.concat(tags, " · "), UDim2.fromScale(0.86, 0.07), UDim2.fromScale(0.07, 0.585), Theme.Salvie, Theme.FontText)
-	C.label(card, `Valoare: <b>{C.formatMoney(r.valoare)}</b> 🪙`, UDim2.fromScale(0.86, 0.09), UDim2.fromScale(0.07, 0.66), Theme.Cerneala, Theme.Font)
+	C.label(card, Locale.t("card_value", { value = C.formatMoney(r.valoare) }), UDim2.fromScale(0.86, 0.09), UDim2.fromScale(0.07, 0.66), Theme.Cerneala, Theme.Font)
 
 	local y = 0.77
 	for _, d in r.drops do
 		local text = DROP_NAMES[d.tip] or d.tip
 		if d.itemId then
 			local it = ItemsConfig.ById[d.itemId]
-			text ..= ": " .. (if it then it.nume else d.itemId)
+			text ..= ": " .. (if it then Locale.name(it) else d.itemId)
 		elseif d.valoare and d.tip ~= "FragmentUnealta" then
 			text ..= ` +{C.formatMoney(d.valoare)} 🪙`
 		end
