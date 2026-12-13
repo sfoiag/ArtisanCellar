@@ -19,44 +19,41 @@ end
 
 function AtmosphereService.Init()
 	-- Technology e setat din default.project.json (Future), nu e scriptabil la runtime
+	-- Interior inchis: lumina vine doar din candelabre, aplice si semineu (statice).
 	Lighting.ClockTime = 20.5
-	Lighting.Brightness = 1.2
-	Lighting.Ambient = Color3.fromHex("3A3330")
-	Lighting.OutdoorAmbient = Theme.Noapte
-	Lighting.EnvironmentDiffuseScale = 0.35
-	Lighting.EnvironmentSpecularScale = 0.4
+	Lighting.Brightness = 0
+	Lighting.Ambient = Color3.fromHex("3B2E26")
+	Lighting.OutdoorAmbient = Color3.fromHex("3B2E26")
+	Lighting.EnvironmentDiffuseScale = 0.25
+	Lighting.EnvironmentSpecularScale = 0.5
 	Lighting.GlobalShadows = true
-	Lighting.ShadowSoftness = 0.35
-	Lighting.ExposureCompensation = 0.15
+	Lighting.ShadowSoftness = 0.25
+	Lighting.ExposureCompensation = 0.35
 
 	local cc = getOrCreate("ColorCorrectionEffect", "CozyGrade") :: ColorCorrectionEffect
-	cc.Saturation = 0.12
-	cc.Contrast = 0.05
+	cc.Saturation = -0.04
+	cc.Contrast = 0.08
 	cc.Brightness = 0.02
-	cc.TintColor = Color3.fromHex("FFF1DE")
+	cc.TintColor = Color3.fromHex("FFF8EE")
 
 	local bloom = getOrCreate("BloomEffect", "SpiritBloom") :: BloomEffect
 	bloom.Intensity = 0.4
 	bloom.Threshold = 1.1
-	bloom.Size = 28
+	bloom.Size = 22
 
 	local atm = getOrCreate("Atmosphere", "WarmHaze") :: Atmosphere
-	atm.Density = 0.32
-	atm.Offset = 0.1
+	atm.Density = 0.18
+	atm.Offset = 0
 	atm.Color = Color3.fromHex("C9A27A")
-	atm.Decay = Theme.Noapte
+	atm.Decay = Color3.fromHex("5A4232")
 	atm.Glare = 0
-	atm.Haze = 1.2
+	atm.Haze = 0.4
 
 	local dof = getOrCreate("DepthOfFieldEffect", "SoftFocus") :: DepthOfFieldEffect
-	dof.FarIntensity = 0.12
-	dof.FocusDistance = 30
-	dof.InFocusRadius = 40
+	dof.FarIntensity = 0.08
+	dof.FocusDistance = 40
+	dof.InFocusRadius = 50
 	dof.NearIntensity = 0
-
-	local rays = getOrCreate("SunRaysEffect", "LightShafts") :: SunRaysEffect
-	rays.Intensity = 0.02
-	rays.Spread = 0.6
 end
 
 -- Fire de praf aurii care plutesc lenes (ParticleEmitter lent, Drag 2, fade in/out)

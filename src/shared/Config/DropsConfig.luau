@@ -4,8 +4,8 @@ return {
 	List = {
 		{
 			id = "MiezChihlimbar",
-			nume = "Miez de Chihlimbar",
-			numeEn = "Amber Core",
+			nume = "Bucată de Chihlimbar",
+			numeEn = "Amber Chunk",
 			sansa = 0.06,
 			-- bonus in bani = valoarea produsului * multiplicator
 			multiplicatorValoare = 2,
@@ -13,8 +13,8 @@ return {
 		},
 		{
 			id = "MiezAur",
-			nume = "Miez de Aur",
-			numeEn = "Golden Core",
+			nume = "Pepită de Aur",
+			numeEn = "Gold Nugget",
 			sansa = 0.015,
 			multiplicatorValoare = 6,
 			culoare = Color3.fromHex("FFD95A"),

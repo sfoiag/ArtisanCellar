@@ -193,7 +193,7 @@ local function showCard(r: HarvestResult)
 		elseif d.valoare and d.tip ~= "FragmentUnealta" then
 			text ..= ` +{C.formatMoney(d.valoare)} 🪙`
 		end
-		C.label(card, "✦ " .. text, UDim2.fromScale(0.86, 0.065), UDim2.fromScale(0.07, y), DROP_COLORS[d.tip] or Theme.Cupru, Theme.Font)
+		C.label(card, "• " .. text, UDim2.fromScale(0.86, 0.065), UDim2.fromScale(0.07, y), DROP_COLORS[d.tip] or Theme.Cupru, Theme.Font)
 		y += 0.07
 	end
 	if #r.drops > 0 then

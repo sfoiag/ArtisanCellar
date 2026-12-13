@@ -27,7 +27,7 @@ local STRINGS: { [string]: { ro: string, en: string } } = {
 
 	-- Etichete produse
 	label_ready = { ro = "<b>Gata de recoltat ✨</b>", en = "<b>Ready to harvest ✨</b>" },
-	giant_tag = { ro = "Gigant x{scale}", en = "Giant x{scale}" },
+	giant_tag = { ro = "Uriaș x{scale}", en = "Giant x{scale}" },
 
 	-- Card recompensa
 	card_title = { ro = "Recoltă!", en = "Harvest!" },
@@ -95,7 +95,7 @@ local STRINGS: { [string]: { ro: string, en: string } } = {
 
 	-- Pivnita (semne 3D)
 	shelf_n = { ro = "Raft {n}", en = "Shelf {n}" },
-	new_shelf_sign = { ro = "<b>Raft nou</b>\n{cost} 🪙", en = "<b>New shelf</b>\n{cost} 🪙" },
+	new_shelf_sign = { ro = "<b>Raft nou</b>\n{cost} bani", en = "<b>New shelf</b>\n{cost} coins" },
 	prompt_build_shelf = { ro = "Construiește raft", en = "Build shelf" },
 	prompt_cost = { ro = "{cost} bani", en = "{cost} coins" },
 	cellar_of = { ro = "Pivnița lui {name}", en = "{name}'s Cellar" },

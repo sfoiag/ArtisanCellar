@@ -50,17 +50,11 @@ local function surfacePoint(root: BasePart, rng: Random, minY: number?): (Vector
 	return root.CFrame:PointToWorldSpace(local_), root.CFrame:VectorToWorldSpace(normal)
 end
 
+-- Aura moale (neon translucid + bloom), fara PointLight: luminile dinamice multe
+-- produceau aprinderi/stingeri aleatorii in Future lighting.
 local function glow(st: State, color: Color3, brightness: number)
-	local l = Instance.new("PointLight")
-	l.Color = color
-	l.Range = 5 + brightness * 3
-	l.Brightness = brightness
-	l.Shadows = false
-	l.Parent = st.root
-	-- legat de folder pentru curatare
-	st.folder.Destroying:Connect(function()
-		l:Destroy()
-	end)
+	local aura = deco(st.folder, Enum.PartType.Ball, st.root.Size * 1.18, st.root.CFrame, color, Enum.Material.Neon)
+	aura.Transparency = math.clamp(0.97 - brightness * 0.02, 0.9, 0.97)
 end
 
 local function particles(st: State, props: { [string]: any })
@@ -139,11 +133,6 @@ local builders: { [string]: (State, Random) -> () } = {
 		local def = MutationsConfig.ById.Bioluminiscent
 		for _ = 1, 5 do
 			local p = deco(st.folder, Enum.PartType.Ball, Vector3.one * rng:NextNumber(0.18, 0.3), st.root.CFrame, def.culoare, Enum.Material.Neon)
-			local l = Instance.new("PointLight")
-			l.Color = def.culoare
-			l.Range = 4
-			l.Brightness = 1.5
-			l.Parent = p
 			table.insert(st.orbiters, {
 				part = p,
 				phase = rng:NextNumber(0, math.pi * 2),

@@ -95,3 +95,11 @@ Execută verificările în terminal pe acest laptop Windows și instalează auto
 
 ### FAZA 6: Polish Final & Verificare Calitate
 - [x] **6.1 Sunete Ambientale & Linting:** Adaugă sunete subtile pentru interacțiuni UI/lemn/cristal, rulează `selene src/` și rezolvă orice warning.
+
+### FAZA 7: Redesign "Old Money Cozy" & Stabilitate
+- [x] **7.1 Iteme clare:** produse ușor de înțeles, fără alcool (Dulceață de Căpșuni, Castraveți Murați, Cheddar, Miere de Flori, Sirop de Arțar, Oțet Balsamic, Parmezan, Roată cu Trufe); nume simple pentru mutații, evenimente, unelte, drop-uri (RO/EN).
+- [x] **7.2 Modele produse detaliate:** borcane cu conținut vizibil prin sticlă, etichete, capace cu pânză; roți de brânză cu felie tăiată; sticle; butoiaș pe suport.
+- [x] **7.3 Eticheta de deasupra produsului:** fără CanvasGroup (cauza cartonașului gol), text clar + bară de progres.
+- [x] **7.4 Pivniță Old Money:** boltă din cărămidă cu nervuri de nuc, lambriuri cu panouri, pilaștri, parchet + covor persan, șemineu de marmură cu tablou, fotolii Chesterfield, candelabre de alamă, aplice, rafturi-dulap cu cornișă și plăcuțe de alamă. Zero suprafețe coplanare (fără z-fighting).
+- [x] **7.5 Lumini stabile:** lumini statice (fără legănare/pâlpâire), puține umbre, fără lumini pe produse.
+- [x] **7.6 Mod previzualizare Studio + test vizual automat.**
