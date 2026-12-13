@@ -13,9 +13,10 @@ export type ItemBase = {
 	pretCumparare: number,
 	valoareBaza: number,
 	raritate: Rarity,
-	forma: "Roata" | "Borcan" | "Sticla" | "Butoi" | "Pachet",
+	forma: "Roata" | "Borcan" | "Sticla" | "Butoi",
 	culoare: Color3,
 	culoareSecundara: Color3,
+	culoareAccent: Color3,
 	marime: Vector3,
 	stocMagazin: { min: number, max: number },
 	sansaMagazin: number, -- 0..1, sansa sa apara la restock

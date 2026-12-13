@@ -119,11 +119,6 @@ local function makeSpirits(n: number)
 		p.CanTouch = false
 		p.CastShadow = false
 		p.Transparency = 0.1
-		local l = Instance.new("PointLight")
-		l.Color = p.Color
-		l.Range = 7
-		l.Brightness = 1.2
-		l.Parent = p
 		p.Parent = spiritFolder
 		table.insert(spirits, {
 			part = p,

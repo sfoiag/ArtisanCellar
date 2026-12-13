@@ -41,8 +41,6 @@ export type Rig = {
 	sparkles: ParticleEmitter?,
 	glow: PointLight?,
 	billboard: BillboardGui?,
-	group: CanvasGroup?,
-	alpha: Spring.Spring,
 	labelSize: Spring.Spring,
 	refs: { [string]: GuiObject },
 	phase: number,
@@ -86,9 +84,7 @@ local function buildRig(model: Model): Rig?
 		sparkles = nil,
 		glow = nil,
 		billboard = nil,
-		group = nil,
-		alpha = Spring.new(1, 1, 4),
-		labelSize = Spring.new(0.6, 0.5, 4),
+		labelSize = Spring.new(0, 0.55, 3.5),
 		refs = {},
 		phase = math.random() * math.pi * 2,
 		dirty = false,
@@ -120,64 +116,84 @@ local function buildLabel(rig: Rig)
 	if not def then
 		return
 	end
+	-- Placuta crem cu chenar de nuc si alama (fara CanvasGroup: se randa goala in BillboardGui)
 	local bb = Instance.new("BillboardGui")
-	bb.Name = "ParchmentLabel"
-	bb.Size = UDim2.fromScale(5, 2.1)
-	bb.StudsOffsetWorldSpace = Vector3.new(0, rig.rootSize.Y / 2 + 1.6, 0)
+	bb.Name = "ProductLabel"
+	bb.Size = UDim2.fromScale(0, 0)
+	bb.StudsOffsetWorldSpace = Vector3.new(0, rig.rootSize.Y / 2 + 1.1, 0)
 	bb.LightInfluence = 0
 	bb.AlwaysOnTop = false
-	bb.MaxDistance = 60
+	bb.MaxDistance = 45
 	bb.Adornee = rig.root
 	bb.ResetOnSpawn = false
+	bb.Enabled = false
 
-	local group = Instance.new("CanvasGroup")
-	group.Size = UDim2.fromScale(1, 1)
-	group.BackgroundTransparency = 1
-	group.GroupTransparency = 1
-	group.AnchorPoint = Vector2.new(0.5, 1)
-	group.Position = UDim2.fromScale(0.5, 1)
-	group.Parent = bb
+	local plate = Instance.new("Frame")
+	plate.Name = "Plate"
+	plate.Size = UDim2.fromScale(1, 1)
+	plate.BackgroundColor3 = Color3.fromHex("FBF4E4")
+	plate.BorderSizePixel = 0
+	plate.Parent = bb
+	Components.corner(plate, 0.16)
+	local outer = Components.stroke(plate, Color3.fromHex("4A2E1C"), 2.5)
+	outer.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	Components.gradient(plate, Color3.fromHex("FFFBF2"), Color3.fromHex("EFE2C6"))
 
-	local paper = Instance.new("Frame")
-	paper.Size = UDim2.fromScale(0.96, 0.9)
-	paper.Position = UDim2.fromScale(0.02, 0.05)
-	paper.BackgroundColor3 = Theme.Pergament
-	paper.Parent = group
-	Components.corner(paper, 0.18)
-	Components.stroke(paper, Theme.StejarInchis, 2)
-	Components.gradient(paper, Color3.fromHex("FFF7E6"), Theme.PergamentInchis)
+	local inner = Instance.new("Frame")
+	inner.BackgroundTransparency = 1
+	inner.Size = UDim2.fromScale(0.95, 0.86)
+	inner.Position = UDim2.fromScale(0.025, 0.07)
+	inner.Parent = plate
+	Components.corner(inner, 0.14)
+	Components.stroke(inner, Color3.fromHex("B08D57"), 1.2, 0.2)
 
-	-- sfoara
-	local string_ = Instance.new("Frame")
-	string_.Size = UDim2.fromScale(0.012, 0.12)
-	string_.Position = UDim2.fromScale(0.494, -0.06)
-	string_.BackgroundColor3 = Theme.Stejar
-	string_.BorderSizePixel = 0
-	string_.Parent = group
+	local name = Instance.new("TextLabel")
+	name.BackgroundTransparency = 1
+	name.Size = UDim2.fromScale(0.9, 0.34)
+	name.Position = UDim2.fromScale(0.05, 0.08)
+	name.Text = Locale.name(def)
+	name.Font = Enum.Font.GothamBold
+	name.TextScaled = true
+	name.TextColor3 = Color3.fromHex("3D2516")
+	name.Parent = plate
 
-	local name = Components.label(paper, Locale.name(def), UDim2.fromScale(0.92, 0.36), UDim2.fromScale(0.04, 0.05), ItemsConfig.RarityColors[def.raritate], Theme.Font)
-	local mut = Components.label(paper, "", UDim2.fromScale(0.92, 0.2), UDim2.fromScale(0.04, 0.4), Theme.Cupru, Theme.FontText)
+	local mut = Instance.new("TextLabel")
+	mut.BackgroundTransparency = 1
+	mut.Size = UDim2.fromScale(0.9, 0.17)
+	mut.Position = UDim2.fromScale(0.05, 0.42)
+	mut.Text = Locale.rarity(def.raritate)
+	mut.Font = Enum.Font.GothamMedium
+	mut.TextScaled = true
+	mut.TextColor3 = ItemsConfig.RarityColors[def.raritate]
+	mut.Parent = plate
 
 	local barBg = Instance.new("Frame")
-	barBg.Size = UDim2.fromScale(0.86, 0.13)
-	barBg.Position = UDim2.fromScale(0.07, 0.62)
-	barBg.BackgroundColor3 = Theme.PergamentInchis
-	barBg.Parent = paper
+	barBg.Size = UDim2.fromScale(0.84, 0.11)
+	barBg.Position = UDim2.fromScale(0.08, 0.63)
+	barBg.BackgroundColor3 = Color3.fromHex("E2D3B2")
+	barBg.BorderSizePixel = 0
+	barBg.Parent = plate
 	Components.corner(barBg, 0.5)
-	Components.stroke(barBg, Theme.Stejar, 1.2)
 	local bar = Instance.new("Frame")
 	bar.Size = UDim2.fromScale(0, 1)
-	bar.BackgroundColor3 = Theme.Muschi
+	bar.BackgroundColor3 = Color3.fromHex("6F8A55")
+	bar.BorderSizePixel = 0
 	bar.Parent = barBg
 	Components.corner(bar, 0.5)
-	Components.gradient(bar, Color3.fromHex("A6C98A"), Theme.Salvie)
 
-	local timeLbl = Components.label(paper, "", UDim2.fromScale(0.9, 0.2), UDim2.fromScale(0.05, 0.77), Theme.Cerneala, Theme.FontText)
+	local timeLbl = Instance.new("TextLabel")
+	timeLbl.BackgroundTransparency = 1
+	timeLbl.Size = UDim2.fromScale(0.9, 0.16)
+	timeLbl.Position = UDim2.fromScale(0.05, 0.77)
+	timeLbl.Font = Enum.Font.GothamMedium
+	timeLbl.TextScaled = true
+	timeLbl.RichText = true
+	timeLbl.TextColor3 = Color3.fromHex("5A3A24")
+	timeLbl.Parent = plate
 
 	bb.Parent = player:WaitForChild("PlayerGui")
 	rig.billboard = bb
-	rig.group = group
-	rig.refs = { name = name, mut = mut, bar = bar, time = timeLbl, paper = paper }
+	rig.refs = { name = name, mut = mut, bar = bar, time = timeLbl, paper = plate }
 end
 
 local function updateLabel(rig: Rig)
@@ -192,7 +208,7 @@ local function updateLabel(rig: Rig)
 	local speed = (rig.model:GetAttribute("Speed") :: number?) or 1
 	local bar = refs.bar :: Frame
 	Spring.animate(bar, "Size", UDim2.fromScale(progress, 1), 1, 3)
-	bar.BackgroundColor3 = if ready then Theme.Felinar else Theme.Muschi
+	bar.BackgroundColor3 = if ready then Color3.fromHex("D4A537") else Color3.fromHex("6F8A55")
 	local t = refs.time :: TextLabel
 	if ready then
 		t.Text = Locale.t("label_ready")
@@ -211,7 +227,13 @@ local function updateLabel(rig: Rig)
 		end
 	end
 	local mutLbl = refs.mut :: TextLabel
-	mutLbl.Text = table.concat(names, " · ")
+	if #names > 0 then
+		mutLbl.Text = "• " .. table.concat(names, " · ") .. " •"
+		mutLbl.TextColor3 = Color3.fromHex("8A5A12")
+	elseif def then
+		mutLbl.Text = Locale.rarity(def.raritate)
+		mutLbl.TextColor3 = ItemsConfig.RarityColors[def.raritate]
+	end
 end
 
 ------------------------------------------------------------------
@@ -237,13 +259,6 @@ local function ensureSparkles(rig: Rig)
 	e.Shape = Enum.ParticleEmitterShape.Box
 	e.Parent = rig.root
 	rig.sparkles = e
-	local light = Instance.new("PointLight")
-	light.Color = Theme.Felinar
-	light.Range = 6
-	light.Brightness = 0
-	light.Shadows = false
-	light.Parent = rig.root
-	rig.glow = light
 end
 
 local function updateState(rig: Rig)
@@ -255,8 +270,6 @@ local function updateState(rig: Rig)
 		ensureSparkles(rig)
 		local sp = rig.sparkles :: ParticleEmitter
 		sp.Rate = if ready then 9 else 3
-		local glow = rig.glow :: PointLight
-		glow.Brightness = if ready then 0.9 else 0.35
 		if ready and not wasBreathing then
 			SoundController.playAt("Crystal", rig.root.Position, 0.8)
 		end
@@ -362,6 +375,19 @@ local function step(dt: number)
 	local cam = workspace.CurrentCamera
 	local camPos = if cam then cam.CFrame.Position else Vector3.zero
 
+	-- o singura eticheta completa (cel mai apropiat produs), ca sa nu se suprapuna
+	local nearest: Model? = nil
+	if myPos then
+		local best = LABEL_DIST
+		for model, rig in rigs do
+			local d = (myPos - rig.baseCF.Position).Magnitude
+			if d < best then
+				best = d
+				nearest = model
+			end
+		end
+	end
+
 	for model, rig in rigs do
 		local dist = (rig.baseCF.Position - camPos).Magnitude
 		if dist > 120 then
@@ -395,19 +421,16 @@ local function step(dt: number)
 		end
 
 		-- eticheta: apare doar aproape sau cand e gata
-		if rig.group then
+		if rig.billboard then
 			local ready = model:GetAttribute("Ready") == true
-			local near = myPos ~= nil and (myPos - rig.baseCF.Position).Magnitude < LABEL_DIST
-			local show = near or ready
-			rig.alpha:SetTarget(if show then 0 else 1)
-			rig.labelSize:SetTarget(if show then 1 else 0.6)
-			local a = rig.alpha:Step(dt) :: number
-			local ls = rig.labelSize:Step(dt) :: number
-			local group = rig.group :: CanvasGroup
-			group.GroupTransparency = math.clamp(a, 0, 1)
-			group.Size = UDim2.fromScale(ls, ls)
-			if rig.billboard then
-				rig.billboard.Enabled = a < 0.99
+			local d = if myPos then (myPos - rig.baseCF.Position).Magnitude else math.huge
+			local show = model == nearest or (ready and d >= LABEL_DIST and d < 30)
+			rig.labelSize:SetTarget(if show then 1 else 0)
+			local ls = math.max(0, rig.labelSize:Step(dt) :: number)
+			local bb = rig.billboard
+			bb.Enabled = ls > 0.03
+			if bb.Enabled then
+				bb.Size = UDim2.fromScale(3.2 * ls, 1.3 * ls)
 			end
 		end
 	end

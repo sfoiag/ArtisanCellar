@@ -70,6 +70,11 @@ local function spawnModel(player: Player, p: PlacedItem, fresh: boolean)
 	models[player][p.uid] = model
 end
 
+-- Folosit de previzualizarea din Studio (proprietar fals)
+function AgingService.spawnFor(owner: any, p: PlacedItem, fresh: boolean)
+	spawnModel(owner :: Player, p, fresh)
+end
+
 function AgingService.getModel(player: Player, uid: string): Model?
 	local m = models[player]
 	return if m then m[uid] else nil

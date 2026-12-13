@@ -11,7 +11,7 @@ return {
 	OfflineSpeed = 1, -- multiplicator viteza maturare cat esti offline
 
 	StartingMoney = 50,
-	StartingBases = { CasNuc = 3, DulceataTrandafir = 1 } :: { [string]: number },
+	StartingBases = { StrawberryJam = 3, Pickles = 1 } :: { [string]: number },
 
 	-- Pivnita / rafturi
 	SlotsPerShelf = 4,
