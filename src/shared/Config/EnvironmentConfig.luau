@@ -6,6 +6,8 @@ local list: { EnvironmentEventDef } = {
 	{
 		id = "Briza",
 		nume = "Briză Caldă de Vară",
+		numeEn = "Warm Summer Breeze",
+		descriereEn = "A warm wind drifts down the stairs. Everything ages 25% faster.",
 		descriere = "Un vânt cald coboară scările. Totul se maturează cu 25% mai repede.",
 		pondere = 40,
 		multiplicatorViteza = 1.25,
@@ -16,6 +18,8 @@ local list: { EnvironmentEventDef } = {
 	{
 		id = "Umiditate",
 		nume = "Val de Umiditate din Pădure",
+		numeEn = "Forest Humidity Wave",
+		descriereEn = "A blue-green mist creeps between the shelves...",
 		descriere = "O ceață verde-albăstruie se strecoară printre rafturi...",
 		pondere = 30,
 		multiplicatorViteza = 1,
@@ -26,6 +30,8 @@ local list: { EnvironmentEventDef } = {
 	{
 		id = "CurentRece",
 		nume = "Curent Rece de Munte",
+		numeEn = "Cold Mountain Draft",
+		descriereEn = "The mountain's breath brings floating ice crystals.",
 		descriere = "Respirația muntelui aduce cristale de gheață plutitoare.",
 		pondere = 22,
 		multiplicatorViteza = 1,
@@ -36,6 +42,8 @@ local list: { EnvironmentEventDef } = {
 	{
 		id = "Spori",
 		nume = "Spori Bioluminiscenți",
+		numeEn = "Bioluminescent Spores",
+		descriereEn = "Tiny lights wake up in the corners and dance through the air!",
 		descriere = "Mici luminițe se trezesc din colțuri și dansează prin aer!",
 		pondere = 8,
 		multiplicatorViteza = 1,

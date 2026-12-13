@@ -11,6 +11,7 @@ local ItemsConfig = require(Shared.Config.ItemsConfig)
 local ToolsConfig = require(Shared.Config.ToolsConfig)
 local MutationsConfig = require(Shared.Config.MutationsConfig)
 local Types = require(Shared.Types)
+local Locale = require(Shared.Locale)
 
 local C = require(script.Parent.Components)
 local HUD = require(script.Parent.HUD)
@@ -93,6 +94,7 @@ end
 ------------------------------------------------------------------
 -- Pagini
 ------------------------------------------------------------------
+-- title / tabs sunt chei de localizare
 local pages: { [string]: { title: string, tabs: { string }?, render: (tab: string?) -> () } } = {}
 
 local function render()
@@ -106,14 +108,14 @@ end
 
 -- INVENTAR
 pages.Inventar = {
-	title = "Jurnal · Inventar",
-	tabs = { "Baze", "Produse", "Unelte" },
+	title = "win_inventory",
+	tabs = { "tab_bases", "tab_products", "tab_tools" },
 	render = function(tab)
 		local d = ClientState.data
 		if not d then
 			return
 		end
-		if tab == "Baze" then
+		if tab == "tab_bases" then
 			local list = {}
 			for _, item in ItemsConfig.List do
 				if (d.inventarBaze[item.id] or 0) > 0 then
@@ -122,20 +124,20 @@ pages.Inventar = {
 			end
 			local at = rows(math.max(#list, 1), 0.2)
 			if #list == 0 then
-				C.label(body, "<i>Nu ai baze. Treci pe la Magazin!</i>", UDim2.fromScale(0.9, 0.15), UDim2.fromScale(0.05, 0.05), Theme.Stejar, Theme.FontText)
+				C.label(body, Locale.t("no_bases"), UDim2.fromScale(0.9, 0.15), UDim2.fromScale(0.05, 0.05), Theme.Stejar, Theme.FontText)
 			end
 			for i, item in list do
 				local s, p = at(i)
 				local f = card(s, p)
 				HUD.viewport(f, item.id, UDim2.fromScale(0.16, 0.9), UDim2.fromScale(0.01, 0.05))
-				C.label(f, item.nume, UDim2.fromScale(0.5, 0.4), UDim2.fromScale(0.19, 0.08), ItemsConfig.RarityColors[item.raritate]).TextXAlignment = Enum.TextXAlignment.Left
-				C.label(f, `x{d.inventarBaze[item.id]} · maturare {C.formatTime(item.timpMaturare)}`, UDim2.fromScale(0.5, 0.3), UDim2.fromScale(0.19, 0.55), Theme.Cerneala, Theme.FontText).TextXAlignment = Enum.TextXAlignment.Left
-				smallButton(f, "Plasează", UDim2.fromScale(0.24, 0.6), UDim2.fromScale(0.73, 0.2), function()
+				C.label(f, Locale.name(item), UDim2.fromScale(0.5, 0.4), UDim2.fromScale(0.19, 0.08), ItemsConfig.RarityColors[item.raritate]).TextXAlignment = Enum.TextXAlignment.Left
+				C.label(f, Locale.t("base_line", { count = d.inventarBaze[item.id], time = C.formatTime(item.timpMaturare) }), UDim2.fromScale(0.5, 0.3), UDim2.fromScale(0.19, 0.55), Theme.Cerneala, Theme.FontText).TextXAlignment = Enum.TextXAlignment.Left
+				smallButton(f, Locale.t("btn_place"), UDim2.fromScale(0.24, 0.6), UDim2.fromScale(0.73, 0.2), function()
 					ClientState.select(item.id)
 					Windows.close()
 				end, Theme.Salvie)
 			end
-		elseif tab == "Produse" then
+		elseif tab == "tab_products" then
 			local prods = d.inventarProduseFinite
 			local at = rows(#prods + 1, 0.2)
 			local total = 0
@@ -143,9 +145,9 @@ pages.Inventar = {
 				total += pr.valoare
 			end
 			local head = card(at(1))
-			C.label(head, `{#prods} produse · total <b>{C.formatMoney(total)}</b> 🪙`, UDim2.fromScale(0.6, 0.6), UDim2.fromScale(0.03, 0.2), Theme.Cerneala, Theme.Font).TextXAlignment = Enum.TextXAlignment.Left
+			C.label(head, Locale.t("products_head", { count = #prods, total = C.formatMoney(total) }), UDim2.fromScale(0.6, 0.6), UDim2.fromScale(0.03, 0.2), Theme.Cerneala, Theme.Font).TextXAlignment = Enum.TextXAlignment.Left
 			if #prods > 0 then
-				smallButton(head, "Vinde tot", UDim2.fromScale(0.28, 0.6), UDim2.fromScale(0.69, 0.2), function()
+				smallButton(head, Locale.t("btn_sell_all"), UDim2.fromScale(0.28, 0.6), UDim2.fromScale(0.69, 0.2), function()
 					Remotes.event("SellAll"):FireServer()
 				end, Theme.Cupru)
 			end
@@ -156,27 +158,27 @@ pages.Inventar = {
 				end
 				local f = card(at(i + 1))
 				HUD.viewport(f, pr.itemId, UDim2.fromScale(0.16, 0.9), UDim2.fromScale(0.01, 0.05))
-				C.label(f, def.nume, UDim2.fromScale(0.52, 0.38), UDim2.fromScale(0.19, 0.06), ItemsConfig.RarityColors[def.raritate]).TextXAlignment = Enum.TextXAlignment.Left
+				C.label(f, Locale.name(def), UDim2.fromScale(0.52, 0.38), UDim2.fromScale(0.19, 0.06), ItemsConfig.RarityColors[def.raritate]).TextXAlignment = Enum.TextXAlignment.Left
 				local tags = {}
 				if pr.marimeMultiplicator >= MutationsConfig.Gigant.scalaMin then
-					table.insert(tags, "Gigant x" .. pr.marimeMultiplicator)
+					table.insert(tags, Locale.t("giant_tag", { scale = pr.marimeMultiplicator }))
 				end
 				for _, m in pr.mutatii do
 					local md = MutationsConfig.ById[m]
 					if md then
-						table.insert(tags, md.nume)
+						table.insert(tags, Locale.name(md))
 					end
 				end
-				C.label(f, if #tags > 0 then table.concat(tags, " · ") else "<i>clasic</i>", UDim2.fromScale(0.52, 0.26), UDim2.fromScale(0.19, 0.45), Theme.Salvie, Theme.FontText).TextXAlignment = Enum.TextXAlignment.Left
+				C.label(f, if #tags > 0 then table.concat(tags, " · ") else Locale.t("classic"), UDim2.fromScale(0.52, 0.26), UDim2.fromScale(0.19, 0.45), Theme.Salvie, Theme.FontText).TextXAlignment = Enum.TextXAlignment.Left
 				C.label(f, C.formatMoney(pr.valoare) .. " 🪙", UDim2.fromScale(0.3, 0.24), UDim2.fromScale(0.19, 0.72), Theme.Cupru, Theme.Font).TextXAlignment = Enum.TextXAlignment.Left
-				smallButton(f, "Vinde", UDim2.fromScale(0.22, 0.55), UDim2.fromScale(0.75, 0.22), function()
+				smallButton(f, Locale.t("btn_sell"), UDim2.fromScale(0.22, 0.55), UDim2.fromScale(0.75, 0.22), function()
 					Remotes.event("SellProduct"):FireServer(pr.uid)
 				end, Theme.Cupru)
 			end
 		else -- Unelte
 			local at = rows(#ToolsConfig.List + 1, 0.24)
 			local head = card(at(1))
-			C.label(head, `Fragmente de unealtă: <b>{d.fragmenteUnelte}</b> ⚙`, UDim2.fromScale(0.9, 0.6), UDim2.fromScale(0.05, 0.2), Theme.Cerneala, Theme.Font)
+			C.label(head, Locale.t("fragments_head", { count = d.fragmenteUnelte }), UDim2.fromScale(0.9, 0.6), UDim2.fromScale(0.05, 0.2), Theme.Cerneala, Theme.Font)
 			for i, t in ToolsConfig.List do
 				local f = card(at(i + 1))
 				local swatch = Instance.new("Frame")
@@ -188,13 +190,13 @@ pages.Inventar = {
 				C.corner(swatch, 0.3)
 				C.stroke(swatch, Theme.StejarInchis, 2)
 				C.aspect(swatch, 1)
-				C.label(f, t.nume, UDim2.fromScale(0.5, 0.34), UDim2.fromScale(0.15, 0.06), Theme.Cerneala).TextXAlignment = Enum.TextXAlignment.Left
-				C.label(f, `{t.descriere}\nValoare x{t.bonusValoare} · Noroc x{t.bonusDrop}`, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.15, 0.44), Theme.Stejar, Theme.FontText).TextXAlignment = Enum.TextXAlignment.Left
+				C.label(f, Locale.name(t), UDim2.fromScale(0.5, 0.34), UDim2.fromScale(0.15, 0.06), Theme.Cerneala).TextXAlignment = Enum.TextXAlignment.Left
+				C.label(f, Locale.t("tool_stats", { desc = Locale.desc(t), value = t.bonusValoare, luck = t.bonusDrop }), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.15, 0.44), Theme.Stejar, Theme.FontText).TextXAlignment = Enum.TextXAlignment.Left
 				if d.unelte[t.id] then
 					if d.uneltaEchipata == t.id then
-						C.label(f, "✔ Echipată", UDim2.fromScale(0.28, 0.4), UDim2.fromScale(0.69, 0.3), Theme.Salvie)
+						C.label(f, Locale.t("equipped"), UDim2.fromScale(0.28, 0.4), UDim2.fromScale(0.69, 0.3), Theme.Salvie)
 					else
-						smallButton(f, "Echipează", UDim2.fromScale(0.28, 0.5), UDim2.fromScale(0.69, 0.25), function()
+						smallButton(f, Locale.t("btn_equip"), UDim2.fromScale(0.28, 0.5), UDim2.fromScale(0.69, 0.25), function()
 							Remotes.event("EquipTool"):FireServer(t.id)
 						end, Theme.Salvie)
 					end
@@ -203,7 +205,7 @@ pages.Inventar = {
 						Remotes.event("BuyTool"):FireServer(t.id)
 					end, Theme.Cupru)
 					if t.fragmenteNecesare > 0 then
-						smallButton(f, `Forjează ({t.fragmenteNecesare}⚙)`, UDim2.fromScale(0.28, 0.4), UDim2.fromScale(0.69, 0.52), function()
+						smallButton(f, Locale.t("btn_forge", { count = t.fragmenteNecesare }), UDim2.fromScale(0.28, 0.4), UDim2.fromScale(0.69, 0.52), function()
 							Remotes.event("CraftTool"):FireServer(t.id)
 						end, Theme.Stejar)
 					end
@@ -215,14 +217,14 @@ pages.Inventar = {
 
 -- CARTE DE RETETE (siluete pentru ce nu ai descoperit)
 pages.Retete = {
-	title = "Cartea de Rețete",
-	tabs = { "Rețete", "Mutații" },
+	title = "win_recipes",
+	tabs = { "tab_recipes", "tab_mutations" },
 	render = function(tab)
 		local d = ClientState.data
 		if not d then
 			return
 		end
-		if tab == "Mutații" then
+		if tab == "tab_mutations" then
 			local list = { MutationsConfig.Gigant :: any }
 			for _, m in MutationsConfig.List do
 				table.insert(list, m)
@@ -239,10 +241,10 @@ pages.Retete = {
 				orb.Parent = f
 				C.corner(orb, 0.5)
 				C.aspect(orb, 1)
-				C.label(f, if known then m.nume else "???", UDim2.fromScale(0.7, 0.36), UDim2.fromScale(0.18, 0.08), Theme.Cerneala).TextXAlignment = Enum.TextXAlignment.Left
-				local desc = if m.descriere then m.descriere else "Uneori, produsele cresc neobișnuit de mari."
-				local mult = if m.multiplicator then `x{m.multiplicator}` else `x{MutationsConfig.Gigant.scalaMin}–{MutationsConfig.Gigant.scalaMax} mărime`
-				C.label(f, if known then `{desc} ({mult})` else "<i>Nedescoperită încă…</i>", UDim2.fromScale(0.78, 0.46), UDim2.fromScale(0.18, 0.48), Theme.Stejar, Theme.FontText).TextXAlignment = Enum.TextXAlignment.Left
+				C.label(f, if known then Locale.name(m) else Locale.t("unknown"), UDim2.fromScale(0.7, 0.36), UDim2.fromScale(0.18, 0.08), Theme.Cerneala).TextXAlignment = Enum.TextXAlignment.Left
+				local desc = if m.descriere then Locale.desc(m) else Locale.t("giant_desc")
+				local mult = if m.multiplicator then `x{m.multiplicator}` else Locale.t("giant_mult", { min = MutationsConfig.Gigant.scalaMin, max = MutationsConfig.Gigant.scalaMax })
+				C.label(f, if known then `{desc} ({mult})` else Locale.t("undiscovered"), UDim2.fromScale(0.78, 0.46), UDim2.fromScale(0.18, 0.48), Theme.Stejar, Theme.FontText).TextXAlignment = Enum.TextXAlignment.Left
 			end
 			return
 		end
@@ -257,15 +259,15 @@ pages.Retete = {
 				vp.LightColor = Color3.new(0, 0, 0)
 				vp.ImageColor3 = Theme.StejarInchis
 			end
-			C.label(f, if known then item.nume else "???", UDim2.fromScale(0.9, 0.16), UDim2.fromScale(0.05, 0.6), if known then ItemsConfig.RarityColors[item.raritate] else Theme.Stejar)
-			C.label(f, if known then `{item.raritate} · {C.formatTime(item.timpMaturare)}\n~{C.formatMoney(item.valoareBaza)} 🪙` else "<i>Rețetă pierdută…</i>", UDim2.fromScale(0.9, 0.2), UDim2.fromScale(0.05, 0.77), Theme.Cerneala, Theme.FontText)
+			C.label(f, if known then Locale.name(item) else Locale.t("unknown"), UDim2.fromScale(0.9, 0.16), UDim2.fromScale(0.05, 0.6), if known then ItemsConfig.RarityColors[item.raritate] else Theme.Stejar)
+			C.label(f, if known then Locale.t("recipe_info", { rarity = Locale.rarity(item.raritate), time = C.formatTime(item.timpMaturare), value = C.formatMoney(item.valoareBaza) }) else Locale.t("lost_recipe"), UDim2.fromScale(0.9, 0.2), UDim2.fromScale(0.05, 0.77), Theme.Cerneala, Theme.FontText)
 		end
 	end,
 }
 
 -- MAGAZIN
 pages.Magazin = {
-	title = "Magazinul Satului",
+	title = "win_shop",
 	render = function()
 		local d = ClientState.data
 		if not d then
@@ -282,7 +284,7 @@ pages.Magazin = {
 		local timer = C.label(head, "", UDim2.fromScale(0.9, 0.6), UDim2.fromScale(0.05, 0.2), Theme.Cerneala, Theme.Font)
 		task.spawn(function()
 			while timer.Parent do
-				timer.Text = "Aprovizionare nouă în " .. C.formatTime(nextRestock - workspace:GetServerTimeNow())
+				timer.Text = Locale.t("restock_in", { time = C.formatTime(nextRestock - workspace:GetServerTimeNow()) })
 				task.wait(1)
 			end
 		end)
@@ -295,14 +297,14 @@ pages.Magazin = {
 				vp.Ambient = Color3.new(0, 0, 0)
 				vp.LightColor = Color3.new(0, 0, 0)
 			end
-			C.label(f, if known then item.nume else "??? (rețetă necunoscută)", UDim2.fromScale(0.5, 0.38), UDim2.fromScale(0.19, 0.06), ItemsConfig.RarityColors[item.raritate]).TextXAlignment = Enum.TextXAlignment.Left
-			C.label(f, `Stoc: {stock} · maturare {C.formatTime(item.timpMaturare)} · valoare ~{C.formatMoney(item.valoareBaza)}`, UDim2.fromScale(0.52, 0.28), UDim2.fromScale(0.19, 0.5), Theme.Stejar, Theme.FontText).TextXAlignment = Enum.TextXAlignment.Left
+			C.label(f, if known then Locale.name(item) else Locale.t("unknown_recipe_item"), UDim2.fromScale(0.5, 0.38), UDim2.fromScale(0.19, 0.06), ItemsConfig.RarityColors[item.raritate]).TextXAlignment = Enum.TextXAlignment.Left
+			C.label(f, Locale.t("shop_line", { stock = stock, time = C.formatTime(item.timpMaturare), value = C.formatMoney(item.valoareBaza) }), UDim2.fromScale(0.52, 0.28), UDim2.fromScale(0.19, 0.5), Theme.Stejar, Theme.FontText).TextXAlignment = Enum.TextXAlignment.Left
 			if known and stock > 0 then
 				smallButton(f, `{C.formatMoney(item.pretCumparare)} 🪙`, UDim2.fromScale(0.24, 0.55), UDim2.fromScale(0.73, 0.22), function()
 					Remotes.event("BuyItem"):FireServer(item.id)
 				end, if d.bani >= item.pretCumparare then Theme.Salvie else Theme.PiatraInchisa)
 			else
-				C.label(f, if known then "Epuizat" else "🔒", UDim2.fromScale(0.24, 0.4), UDim2.fromScale(0.73, 0.3), Theme.Stejar)
+				C.label(f, if known then Locale.t("sold_out") else "🔒", UDim2.fromScale(0.24, 0.4), UDim2.fromScale(0.73, 0.3), Theme.Stejar)
 			end
 		end
 	end,
@@ -310,7 +312,7 @@ pages.Magazin = {
 
 -- VIZITE & SCHIMBURI
 pages.Vizite = {
-	title = "Vecinii de Pivniță",
+	title = "win_neighbors",
 	render = function()
 		local others = {}
 		for _, p in Players:GetPlayers() do
@@ -320,22 +322,22 @@ pages.Vizite = {
 		end
 		local at = rows(#others + 1, 0.2)
 		local head = card(at(1))
-		C.label(head, "Pivnița mea", UDim2.fromScale(0.5, 0.6), UDim2.fromScale(0.04, 0.2), Theme.Cerneala).TextXAlignment = Enum.TextXAlignment.Left
-		smallButton(head, "Acasă 🏠", UDim2.fromScale(0.26, 0.6), UDim2.fromScale(0.71, 0.2), function()
+		C.label(head, Locale.t("my_cellar"), UDim2.fromScale(0.5, 0.6), UDim2.fromScale(0.04, 0.2), Theme.Cerneala).TextXAlignment = Enum.TextXAlignment.Left
+		smallButton(head, Locale.t("btn_home"), UDim2.fromScale(0.26, 0.6), UDim2.fromScale(0.71, 0.2), function()
 			Remotes.event("VisitCellar"):FireServer(player.UserId)
 			Windows.close()
 		end, Theme.Salvie)
 		if #others == 0 then
-			C.label(body, "<i>Ești singur pe server deocamdată.</i>", UDim2.fromScale(0.9, 0.12), UDim2.fromScale(0.05, 0.3), Theme.Stejar, Theme.FontText)
+			C.label(body, Locale.t("alone"), UDim2.fromScale(0.9, 0.12), UDim2.fromScale(0.05, 0.3), Theme.Stejar, Theme.FontText)
 		end
 		for i, p in others do
 			local f = card(at(i + 1))
 			C.label(f, p.DisplayName, UDim2.fromScale(0.4, 0.6), UDim2.fromScale(0.04, 0.2), Theme.Cerneala).TextXAlignment = Enum.TextXAlignment.Left
-			smallButton(f, "Vizitează", UDim2.fromScale(0.24, 0.6), UDim2.fromScale(0.46, 0.2), function()
+			smallButton(f, Locale.t("btn_visit"), UDim2.fromScale(0.24, 0.6), UDim2.fromScale(0.46, 0.2), function()
 				Remotes.event("VisitCellar"):FireServer(p.UserId)
 				Windows.close()
 			end, Theme.Stejar)
-			smallButton(f, "Schimb 🤝", UDim2.fromScale(0.24, 0.6), UDim2.fromScale(0.73, 0.2), function()
+			smallButton(f, Locale.t("btn_trade"), UDim2.fromScale(0.24, 0.6), UDim2.fromScale(0.73, 0.2), function()
 				Remotes.event("TradeRequest"):FireServer(p.UserId)
 			end, Theme.Cupru)
 		end
@@ -360,7 +362,7 @@ local function buildTabs()
 	local n = #page.tabs
 	for i, name in page.tabs do
 		local active = name == currentTab
-		local b = C.button(tabsBar, name, UDim2.fromScale(1 / n * 0.9, 0.9), UDim2.fromScale((i - 0.5) / n, 0.5), function()
+		local b = C.button(tabsBar, Locale.t(name), UDim2.fromScale(1 / n * 0.9, 0.9), UDim2.fromScale((i - 0.5) / n, 0.5), function()
 			currentTab = name
 			buildTabs()
 			render()
@@ -380,7 +382,7 @@ function Windows.open(name: string)
 	end
 	current = name
 	currentTab = if page.tabs then page.tabs[1] else nil
-	titleLbl.Text = page.title
+	titleLbl.Text = Locale.t(page.title)
 	buildTabs()
 	render()
 	C.popIn(window)
@@ -412,7 +414,7 @@ local function renderTrade()
 	end
 	local me = if st.a.userId == player.UserId then st.a else st.b
 	local them = if me == st.a then st.b else st.a
-	tradeRefs.themTitle.Text = them.name .. " oferă:"
+	tradeRefs.themTitle.Text = Locale.t("trade_theirs", { name = them.name })
 
 	local function fill(col: Frame, side: any, clickable: boolean)
 		for _, ch in col:GetChildren() do
@@ -428,7 +430,7 @@ local function renderTrade()
 			b.Position = UDim2.fromScale(0.02, y)
 			b.BackgroundColor3 = Theme.Pergament
 			b.AutoButtonColor = false
-			b.Text = `{if def then def.nume else pr.itemId} · {C.formatMoney(pr.valoare)}🪙`
+			b.Text = `{if def then Locale.name(def) else pr.itemId} · {C.formatMoney(pr.valoare)}🪙`
 			b.TextScaled = true
 			b.Font = Theme.FontText
 			b.TextColor3 = Theme.Cerneala
@@ -486,7 +488,7 @@ local function renderTrade()
 
 	local status: string
 	if st.countdownEnd then
-		status = "Schimbul se face în…"
+		status = Locale.t("trade_countdown", { n = math.max(0, math.ceil(st.countdownEnd - workspace:GetServerTimeNow())) })
 		task.spawn(function()
 			local endAt = st.countdownEnd
 			while tradeState == st and endAt do
@@ -494,18 +496,22 @@ local function renderTrade()
 				if left <= 0 then
 					break
 				end
-				tradeRefs.status.Text = `Schimbul se face în <b>{math.ceil(left)}</b>… (poți încă anula)`
+				tradeRefs.status.Text = Locale.t("trade_countdown", { n = math.ceil(left) })
 				task.wait(0.1)
 			end
 		end)
 	elseif me.locked and them.locked then
-		status = if me.accepted then "Aștepți confirmarea celuilalt…" else "Ambele oferte blocate. Verifică și acceptă!"
+		status = if me.accepted then Locale.t("trade_waiting") else Locale.t("trade_both_locked")
 	else
-		status = `Tu: {if me.locked then "🔒 blocat" else "editezi"} · {them.name}: {if them.locked then "🔒 blocat" else "editează"}`
+		status = Locale.t("trade_status", {
+			me = if me.locked then Locale.t("trade_locked") else Locale.t("trade_editing"),
+			name = them.name,
+			them = if them.locked then Locale.t("trade_locked") else Locale.t("trade_they_edit"),
+		})
 	end
 	tradeRefs.status.Text = status
-	tradeRefs.lock.Text = if me.locked then "Deblochează" else "Blochează 🔒"
-	tradeRefs.accept.Text = if me.accepted then "Retrage" else "Acceptă ✔"
+	tradeRefs.lock.Text = if me.locked then Locale.t("trade_unlock") else Locale.t("trade_lock")
+	tradeRefs.accept.Text = if me.accepted then Locale.t("trade_retract") else Locale.t("trade_accept")
 	tradeRefs.accept.BackgroundColor3 = if me.locked and them.locked then Theme.Salvie else Theme.PiatraInchisa
 end
 
@@ -513,8 +519,8 @@ local function buildTradeWindow()
 	tradeWin = C.parchment(gui, "Trade", UDim2.fromScale(0.62, 0.7), UDim2.fromScale(0.5, 0.5), 1.5)
 	tradeWin.Visible = false
 	tradeWin.ZIndex = 10
-	C.label(tradeWin, "Schimb între artizani", UDim2.fromScale(0.6, 0.08), UDim2.fromScale(0.2, 0.03), Theme.Cerneala).ZIndex = 11
-	C.label(tradeWin, "Oferta ta (click = scoate):", UDim2.fromScale(0.44, 0.05), UDim2.fromScale(0.04, 0.12), Theme.Stejar, Theme.FontText).ZIndex = 11
+	C.label(tradeWin, Locale.t("trade_title"), UDim2.fromScale(0.6, 0.08), UDim2.fromScale(0.2, 0.03), Theme.Cerneala).ZIndex = 11
+	C.label(tradeWin, Locale.t("trade_mine"), UDim2.fromScale(0.44, 0.05), UDim2.fromScale(0.04, 0.12), Theme.Stejar, Theme.FontText).ZIndex = 11
 	local themTitle = C.label(tradeWin, "", UDim2.fromScale(0.44, 0.05), UDim2.fromScale(0.52, 0.12), Theme.Stejar, Theme.FontText)
 	themTitle.ZIndex = 11
 	local function column(x: number): Frame
@@ -530,7 +536,7 @@ local function buildTradeWindow()
 	end
 	local mine = column(0.04)
 	local theirs = column(0.52)
-	C.label(tradeWin, "Produsele tale (click = adaugă):", UDim2.fromScale(0.5, 0.04), UDim2.fromScale(0.04, 0.62), Theme.Stejar, Theme.FontText).ZIndex = 11
+	C.label(tradeWin, Locale.t("trade_avail"), UDim2.fromScale(0.5, 0.04), UDim2.fromScale(0.04, 0.62), Theme.Stejar, Theme.FontText).ZIndex = 11
 	local avail = Instance.new("Frame")
 	avail.Size = UDim2.fromScale(0.92, 0.11)
 	avail.Position = UDim2.fromScale(0.04, 0.67)
@@ -542,7 +548,7 @@ local function buildTradeWindow()
 	money.Size = UDim2.fromScale(0.2, 0.07)
 	money.Position = UDim2.fromScale(0.04, 0.8)
 	money.BackgroundColor3 = Theme.Pergament
-	money.PlaceholderText = "bani 🪙"
+	money.PlaceholderText = Locale.t("trade_money")
 	money.Text = ""
 	money.TextScaled = true
 	money.Font = Theme.Font
@@ -565,15 +571,15 @@ local function buildTradeWindow()
 		b.ZIndex = 12
 		return b
 	end
-	local lock = btn("Blochează 🔒", 0.38, "lock", Theme.Stejar)
-	local accept = C.button(tradeWin, "Acceptă ✔", UDim2.fromScale(0.2, 0.08), UDim2.fromScale(0.6, 0.84), function()
+	local lock = btn(Locale.t("trade_lock"), 0.38, "lock", Theme.Stejar)
+	local accept = C.button(tradeWin, Locale.t("trade_accept"), UDim2.fromScale(0.2, 0.08), UDim2.fromScale(0.6, 0.84), function()
 		if tradeState then
 			local me = if tradeState.a.userId == player.UserId then tradeState.a else tradeState.b
 			Remotes.event("TradeAction"):FireServer(if me.accepted then "unaccept" else "accept")
 		end
 	end, Theme.Salvie)
 	accept.ZIndex = 12
-	btn("Anulează", 0.82, "cancel", Color3.fromHex("9C4A3A"))
+	btn(Locale.t("trade_cancel"), 0.82, "cancel", Color3.fromHex("9C4A3A"))
 	local status = C.label(tradeWin, "", UDim2.fromScale(0.9, 0.05), UDim2.fromScale(0.05, 0.93), Theme.Cupru, Theme.FontText)
 	status.ZIndex = 11
 	tradeRefs = { mine = mine, theirs = theirs, avail = avail, status = status, lock = lock, accept = accept, themTitle = themTitle }
@@ -591,15 +597,15 @@ local function showInvite(fromUserId: number, fromName: string)
 			ch:Destroy()
 		end
 	end
-	C.label(inviteFrame, `<b>{fromName}</b> vrea să facă un schimb cu tine`, UDim2.fromScale(0.9, 0.4), UDim2.fromScale(0.05, 0.08), Theme.Cerneala, Theme.FontText).ZIndex = 16
+	C.label(inviteFrame, Locale.t("invite_text", { name = fromName }), UDim2.fromScale(0.9, 0.4), UDim2.fromScale(0.05, 0.08), Theme.Cerneala, Theme.FontText).ZIndex = 16
 	local function respond(acc: boolean)
 		Remotes.event("TradeRespond"):FireServer(fromUserId, acc)
 		C.popOut(inviteFrame)
 	end
-	C.button(inviteFrame, "Acceptă", UDim2.fromScale(0.36, 0.34), UDim2.fromScale(0.3, 0.72), function()
+	C.button(inviteFrame, Locale.t("btn_accept"), UDim2.fromScale(0.36, 0.34), UDim2.fromScale(0.3, 0.72), function()
 		respond(true)
 	end, Theme.Salvie).ZIndex = 16
-	C.button(inviteFrame, "Refuză", UDim2.fromScale(0.36, 0.34), UDim2.fromScale(0.7, 0.72), function()
+	C.button(inviteFrame, Locale.t("btn_decline"), UDim2.fromScale(0.36, 0.34), UDim2.fromScale(0.7, 0.72), function()
 		respond(false)
 	end, Color3.fromHex("9C4A3A")).ZIndex = 16
 	C.popIn(inviteFrame)
@@ -657,16 +663,16 @@ function Windows.Init()
 end
 
 function Windows.Start()
-	HUD.addSideButton("Jurnal", "📖", 1, function()
+	HUD.addSideButton(Locale.t("side_journal"), "📖", 1, function()
 		Windows.open("Inventar")
 	end)
-	HUD.addSideButton("Rețete", "📜", 2, function()
+	HUD.addSideButton(Locale.t("side_recipes"), "📜", 2, function()
 		Windows.open("Retete")
 	end)
-	HUD.addSideButton("Magazin", "🧺", 3, function()
+	HUD.addSideButton(Locale.t("side_shop"), "🧺", 3, function()
 		Windows.open("Magazin")
 	end)
-	HUD.addSideButton("Vecini", "🏡", 4, function()
+	HUD.addSideButton(Locale.t("side_neighbors"), "🏡", 4, function()
 		Windows.open("Vizite")
 	end)
 

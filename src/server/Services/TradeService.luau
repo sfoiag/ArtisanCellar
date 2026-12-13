@@ -23,8 +23,8 @@ local pending: { [Player]: { [Player]: number } } = {} -- target -> (from -> tim
 local trades: { [Player]: Trade } = {}
 local nextId = 0
 
-local function notify(p: Player, text: string, kind: string)
-	Remotes.event("Notify"):FireClient(p, text, kind)
+local function notify(p: Player, key: string, args: { [string]: any }?, kind: string)
+	Remotes.event("Notify"):FireClient(p, key, args, kind)
 end
 
 local function findProduct(p: Player, uid: string): FinishedProduct?
@@ -58,7 +58,7 @@ local function broadcast(t: Trade)
 	Remotes.event("TradeUpdate"):FireClient(t.b, state)
 end
 
-local function endTrade(t: Trade, reason: string?)
+local function endTrade(t: Trade, reason: string?, args: { [string]: any }?)
 	if t.done then
 		return
 	end
@@ -69,7 +69,7 @@ local function endTrade(t: Trade, reason: string?)
 		if p.Parent then
 			Remotes.event("TradeUpdate"):FireClient(p, nil)
 			if reason then
-				notify(p, reason, "info")
+				notify(p, reason, args, "info")
 			end
 		end
 	end
@@ -91,12 +91,12 @@ end
 local function execute(t: Trade)
 	local da, db = DataService.get(t.a), DataService.get(t.b)
 	if not da or not db then
-		endTrade(t, "Schimbul a fost anulat.")
+		endTrade(t, "n_trade_cancelled")
 		return
 	end
 	local oa, ob = t.offers[t.a], t.offers[t.b]
 	if da.bani < oa.bani or db.bani < ob.bani then
-		endTrade(t, "Schimb anulat: bani insuficienți.")
+		endTrade(t, "n_trade_no_money")
 		return
 	end
 	local function take(d: any, uids: { string }): { FinishedProduct }?
@@ -118,7 +118,7 @@ local function execute(t: Trade)
 	end
 	local itemsA, itemsB = take(da, oa.items), take(db, ob.items)
 	if not itemsA or not itemsB then
-		endTrade(t, "Schimb anulat: produsele s-au schimbat.")
+		endTrade(t, "n_trade_changed")
 		return
 	end
 	local function remove(d: any, items: { FinishedProduct })
@@ -144,8 +144,8 @@ local function execute(t: Trade)
 	DataService.sync(t.a)
 	DataService.sync(t.b)
 	endTrade(t, nil)
-	notify(t.a, "Schimb reușit! 🤝", "success")
-	notify(t.b, "Schimb reușit! 🤝", "success")
+	notify(t.a, "n_trade_ok", nil, "success")
+	notify(t.b, "n_trade_ok", nil, "success")
 	-- salvare imediata pentru ambii
 	task.spawn(DataService.save, t.a)
 	task.spawn(DataService.save, t.b)
@@ -209,7 +209,7 @@ local function onAction(p: Player, action: any, payload: any)
 		mine.accepted = false
 		t.countdownEnd = nil
 	elseif action == "cancel" then
-		endTrade(t, p.DisplayName .. " a anulat schimbul.")
+		endTrade(t, "n_trade_cancel_by", { name = p.DisplayName })
 		return
 	else
 		return
@@ -223,7 +223,7 @@ local function onRequest(p: Player, targetUserId: any)
 	end
 	local target = Players:GetPlayerByUserId(targetUserId)
 	if not target or target == p or trades[p] or trades[target] then
-		notify(p, "Jucătorul nu e disponibil pentru schimb.", "error")
+		notify(p, "n_trade_unavailable", nil, "error")
 		return
 	end
 	if not DataService.get(p) or not DataService.get(target) then
@@ -232,7 +232,7 @@ local function onRequest(p: Player, targetUserId: any)
 	pending[target] = pending[target] or {}
 	pending[target][p] = os.clock()
 	Remotes.event("TradeInvite"):FireClient(target, p.UserId, p.DisplayName)
-	notify(p, "Cerere trimisă către " .. target.DisplayName, "info")
+	notify(p, "n_trade_sent", { name = target.DisplayName }, "info")
 end
 
 local function onRespond(p: Player, fromUserId: any, accept: any)
@@ -247,11 +247,11 @@ local function onRespond(p: Player, fromUserId: any, accept: any)
 	local ts = reqs[from]
 	reqs[from] = nil
 	if os.clock() - ts > TradeConfig.RequestTimeout then
-		notify(p, "Cererea a expirat.", "info")
+		notify(p, "n_trade_expired", nil, "info")
 		return
 	end
 	if accept ~= true then
-		notify(from, p.DisplayName .. " a refuzat schimbul.", "info")
+		notify(from, "n_trade_declined", { name = p.DisplayName }, "info")
 		return
 	end
 	if trades[p] or trades[from] then
@@ -283,7 +283,7 @@ function TradeService.Start()
 	Players.PlayerRemoving:Connect(function(p: Player)
 		local t = trades[p]
 		if t then
-			endTrade(t, "Celălalt jucător a plecat.")
+			endTrade(t, "n_trade_left")
 		end
 		pending[p] = nil
 		for _, reqs in pending do

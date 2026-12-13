@@ -148,7 +148,7 @@ local function onPlace(player: Player, itemId: any, raft: any, slot: any)
 		return
 	end
 	if (data.inventarBaze[itemId] or 0) < 1 then
-		Remotes.event("Notify"):FireClient(player, "Nu mai ai " .. def.nume .. ".", "error")
+		Remotes.event("Notify"):FireClient(player, "n_no_base", { item = itemId }, "error")
 		return
 	end
 	if slotTaken(data, raft, slot) then
@@ -162,7 +162,7 @@ local function onPlace(player: Player, itemId: any, raft: any, slot: any)
 	end
 	local slotPos = CellarService.slotCFrame(c, raft, slot).Position
 	if (hrp.Position - slotPos).Magnitude > GameConfig.MaxInteractDistance then
-		Remotes.event("Notify"):FireClient(player, "Apropie-te de raft.", "info")
+		Remotes.event("Notify"):FireClient(player, "n_get_closer", nil, "info")
 		return
 	end
 
@@ -186,7 +186,7 @@ local function onPlace(player: Player, itemId: any, raft: any, slot: any)
 	spawnModel(player, placed, true)
 	Remotes.event("ItemPlaced"):FireAllClients(player.UserId, placed)
 	if placed.marimeMultiplicator >= MutationsConfig.Gigant.scalaMin then
-		Remotes.event("Notify"):FireClient(player, `✨ {MutationsConfig.Gigant.nume}! (x{placed.marimeMultiplicator})`, "rare")
+		Remotes.event("Notify"):FireClient(player, "n_giant", { mut = MutationsConfig.Gigant.id, scale = placed.marimeMultiplicator }, "rare")
 	end
 end
 

@@ -14,6 +14,7 @@ local GameConfig = require(Shared.Config.GameConfig)
 local ToolsConfig = require(Shared.Config.ToolsConfig)
 local ItemsConfig = require(Shared.Config.ItemsConfig)
 local Remotes = require(Shared.Remotes)
+local Locale = require(Shared.Locale)
 
 type PlayerData = Types.PlayerData
 
@@ -254,7 +255,7 @@ local function load(player: Player)
 	end
 
 	if loaded == nil then
-		player:Kick("Datele tale sunt încă deschise pe alt server. Încearcă din nou în câteva secunde.")
+		player:Kick(Locale.t("kick_locked", nil, Locale.langOf(player)))
 		return
 	end
 

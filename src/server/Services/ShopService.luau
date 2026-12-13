@@ -45,8 +45,8 @@ local function stockFor(p: Player): { [string]: number }
 	return s :: { [string]: number }
 end
 
-local function notify(p: Player, text: string, kind: string)
-	Remotes.event("Notify"):FireClient(p, text, kind)
+local function notify(p: Player, key: string, args: { [string]: any }?, kind: string)
+	Remotes.event("Notify"):FireClient(p, key, args, kind)
 end
 
 local function onBuyItem(p: Player, itemId: any)
@@ -59,16 +59,16 @@ local function onBuyItem(p: Player, itemId: any)
 		return
 	end
 	if not data.reteteDeblocate[itemId] then
-		notify(p, "Nu cunoști încă rețeta asta.", "error")
+		notify(p, "n_unknown_recipe", nil, "error")
 		return
 	end
 	local stock = stockFor(p)
 	if (stock[itemId] or 0) <= 0 then
-		notify(p, "Stoc epuizat. Revino la următoarea aprovizionare!", "error")
+		notify(p, "n_sold_out", nil, "error")
 		return
 	end
 	if data.bani < def.pretCumparare then
-		notify(p, "Nu ai destui bani.", "error")
+		notify(p, "n_no_money", nil, "error")
 		return
 	end
 	stock[itemId] -= 1
@@ -102,7 +102,7 @@ local function onSell(p: Player, uid: any)
 			DataService.mutate(p, function(d)
 				value = sellIndex(d, i)
 			end)
-			notify(p, `Vândut pentru {value} bani`, "success")
+			notify(p, "n_sold", { n = value }, "success")
 			return
 		end
 	end
@@ -119,7 +119,7 @@ local function onSellAll(p: Player)
 			total += sellIndex(d, i)
 		end
 	end)
-	notify(p, `Ai vândut tot pentru {total} bani!`, "success")
+	notify(p, "n_sold_all", { n = total }, "success")
 end
 
 local function onBuyTool(p: Player, toolId: any)
@@ -132,7 +132,7 @@ local function onBuyTool(p: Player, toolId: any)
 		return
 	end
 	if data.bani < def.pret then
-		notify(p, "Nu ai destui bani.", "error")
+		notify(p, "n_no_money", nil, "error")
 		return
 	end
 	DataService.mutate(p, function(d)
@@ -140,7 +140,7 @@ local function onBuyTool(p: Player, toolId: any)
 		d.unelte[toolId] = true
 		d.uneltaEchipata = toolId
 	end)
-	notify(p, def.nume .. " e a ta!", "rare")
+	notify(p, "n_tool_bought", { tool = toolId }, "rare")
 end
 
 local function onCraftTool(p: Player, toolId: any)
@@ -153,7 +153,7 @@ local function onCraftTool(p: Player, toolId: any)
 		return
 	end
 	if data.fragmenteUnelte < def.fragmenteNecesare then
-		notify(p, `Îți trebuie {def.fragmenteNecesare} fragmente.`, "error")
+		notify(p, "n_need_fragments", { n = def.fragmenteNecesare }, "error")
 		return
 	end
 	DataService.mutate(p, function(d)
@@ -161,7 +161,7 @@ local function onCraftTool(p: Player, toolId: any)
 		d.unelte[toolId] = true
 		d.uneltaEchipata = toolId
 	end)
-	notify(p, "Ai forjat " .. def.nume .. "!", "rare")
+	notify(p, "n_tool_forged", { tool = toolId }, "rare")
 end
 
 function ShopService.Start()

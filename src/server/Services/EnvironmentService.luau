@@ -74,7 +74,7 @@ local function mutationTick(ev: EnvironmentEventDef)
 			DataService.mutate(player, function(d)
 				d.statistici.mutatiiGasite[mutId] = true
 			end)
-			Remotes.event("Notify"):FireClient(player, `✨ {mut.nume}! ({#gained} produs{if #gained > 1 then "e" else ""}, x{mut.multiplicator})`, "rare")
+			Remotes.event("Notify"):FireClient(player, "n_mutation", { mut = mutId, n = #gained, mult = mut.multiplicator }, "rare")
 		end
 	end
 end

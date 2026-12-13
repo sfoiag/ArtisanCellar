@@ -13,6 +13,7 @@ local ItemsConfig = require(Shared.Config.ItemsConfig)
 local GameConfig = require(Shared.Config.GameConfig)
 local MutationsConfig = require(Shared.Config.MutationsConfig)
 local Signal = require(Shared.Modules.Signal)
+local Locale = require(Shared.Locale)
 
 local SoundController = require(script.Parent.SoundController)
 local Components = require(script.Parent.Parent.UI.Components)
@@ -154,7 +155,7 @@ local function buildLabel(rig: Rig)
 	string_.BorderSizePixel = 0
 	string_.Parent = group
 
-	local name = Components.label(paper, def.nume, UDim2.fromScale(0.92, 0.36), UDim2.fromScale(0.04, 0.05), ItemsConfig.RarityColors[def.raritate], Theme.Font)
+	local name = Components.label(paper, Locale.name(def), UDim2.fromScale(0.92, 0.36), UDim2.fromScale(0.04, 0.05), ItemsConfig.RarityColors[def.raritate], Theme.Font)
 	local mut = Components.label(paper, "", UDim2.fromScale(0.92, 0.2), UDim2.fromScale(0.04, 0.4), Theme.Cupru, Theme.FontText)
 
 	local barBg = Instance.new("Frame")
@@ -194,19 +195,19 @@ local function updateLabel(rig: Rig)
 	bar.BackgroundColor3 = if ready then Theme.Felinar else Theme.Muschi
 	local t = refs.time :: TextLabel
 	if ready then
-		t.Text = "<b>Gata de recoltat ✨</b>"
+		t.Text = Locale.t("label_ready")
 	elseif def then
 		t.Text = "⏳ " .. Components.formatTime((1 - progress) * def.timpMaturare / math.max(speed, 0.01))
 	end
 	local mutStr = (rig.model:GetAttribute("Mutations") :: string?) or ""
 	local names = {}
 	if rig.model:GetAttribute("Giant") then
-		table.insert(names, `Gigant x{rig.model:GetAttribute("Scale")}`)
+		table.insert(names, Locale.t("giant_tag", { scale = rig.model:GetAttribute("Scale") }))
 	end
 	for id in string.gmatch(mutStr, "[^,]+") do
 		local m = MutationsConfig.ById[id]
 		if m then
-			table.insert(names, m.nume)
+			table.insert(names, Locale.name(m))
 		end
 	end
 	local mutLbl = refs.mut :: TextLabel

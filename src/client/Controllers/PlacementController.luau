@@ -14,6 +14,7 @@ local Remotes = require(Shared.Remotes)
 local Spring = require(Shared.Modules.Spring)
 local ProductBuilder = require(Shared.Modules.ProductBuilder)
 local GameConfig = require(Shared.Config.GameConfig)
+local Locale = require(Shared.Locale)
 
 local ClientState = require(script.Parent.ClientState)
 local ShelfVisuals = require(script.Parent.ShelfVisuals)
@@ -154,7 +155,7 @@ local function onActivate()
 		local char = player.Character
 		local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if hrp and (hrp.Position - hoveredSlot.Position).Magnitude > GameConfig.MaxInteractDistance then
-			ClientState.notify("Apropie-te de raft.", "info")
+			ClientState.notify(Locale.t("n_get_closer"), "info")
 			SoundController.play("Error")
 			return
 		end

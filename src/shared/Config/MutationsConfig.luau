@@ -6,6 +6,8 @@ local list: { MutationDef } = {
 	{
 		id = "MucegaiAzuriu",
 		nume = "Mucegai Nobil Azuriu",
+		numeEn = "Noble Azure Mold",
+		descriereEn = "Fine blue-green veins, delicate as lace, smelling of the forest after rain.",
 		descriere = "Vene albastre-verzui, fine ca dantela, care miros a pădure după ploaie.",
 		multiplicator = 5,
 		eveniment = "Umiditate",
@@ -16,6 +18,8 @@ local list: { MutationDef } = {
 	{
 		id = "Cristalizat",
 		nume = "Cristalizat de Peșteră",
+		numeEn = "Cave Crystallized",
+		descriereEn = "Cold crystals slowly grow on the rind, sparkling like winter stars.",
 		descriere = "Cristale reci cresc încet pe coajă, sclipind ca stelele de iarnă.",
 		multiplicator = 10,
 		eveniment = "CurentRece",
@@ -26,6 +30,8 @@ local list: { MutationDef } = {
 	{
 		id = "Bioluminiscent",
 		nume = "Bioluminiscent Soot-Spirit",
+		numeEn = "Bioluminescent Soot-Spirit",
+		descriereEn = "Tiny spirits of light have nested inside and refuse to leave.",
 		descriere = "Mici spirite de lumină s-au cuibărit înăuntru și refuză să plece.",
 		multiplicator = 25,
 		eveniment = "Spori",
@@ -49,6 +55,7 @@ return {
 	Gigant = {
 		id = "Gigant",
 		nume = "Gigant Artizanal",
+		numeEn = "Artisan Giant",
 		sansa = 0.06,
 		scalaMin = 1.6,
 		scalaMax = 2.8,

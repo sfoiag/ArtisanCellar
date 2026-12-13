@@ -9,6 +9,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Theme = require(Shared.Theme)
 local GameConfig = require(Shared.Config.GameConfig)
 local Remotes = require(Shared.Remotes)
+local Locale = require(Shared.Locale)
+local HttpService = game:GetService("HttpService")
 local Types = require(Shared.Types)
 
 local Services = script.Parent
@@ -49,6 +51,13 @@ local root: Folder
 ------------------------------------------------------------------
 -- Helpers de constructie
 ------------------------------------------------------------------
+-- Text localizat pe client: atribut Loc_<Proprietate> = {k, a}; tag "Localized"
+local function localize(inst: Instance, prop: string, key: string, args: { [string]: any }?)
+	(inst :: any)[prop] = Locale.t(key, args, "en")
+	inst:SetAttribute("Loc_" .. prop, HttpService:JSONEncode({ k = key, a = args or {} }))
+	CollectionService:AddTag(inst, "Localized")
+end
+
 local function vary(c: Color3, amount: number): Color3
 	local h, s, v = c:ToHSV()
 	return Color3.fromHSV(h, math.clamp(s + rng:NextNumber(-amount, amount) * 0.5, 0, 1), math.clamp(v + rng:NextNumber(-amount, amount), 0, 1))
@@ -321,7 +330,7 @@ local function buildShelf(c: Cellar, raftIndex: number)
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.fromScale(1, 1)
 	lbl.BackgroundTransparency = 1
-	lbl.Text = "Raft " .. raftIndex
+	localize(lbl, "Text", "shelf_n", { n = raftIndex })
 	lbl.Font = Theme.Font
 	lbl.TextScaled = true
 	lbl.TextColor3 = Theme.Cerneala
@@ -371,14 +380,14 @@ local function buildUpgradeSign(c: Cellar, data: PlayerData)
 	lbl.Position = UDim2.fromScale(0.04, 0.05)
 	lbl.BackgroundTransparency = 1
 	lbl.RichText = true
-	lbl.Text = `<b>Raft nou</b>\n{cost} 🪙`
+	localize(lbl, "Text", "new_shelf_sign", { cost = cost })
 	lbl.Font = Theme.Font
 	lbl.TextScaled = true
 	lbl.TextColor3 = Theme.Cerneala
 	lbl.Parent = sg
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Construiește raft"
-	prompt.ObjectText = `{cost} bani`
+	localize(prompt, "ActionText", "prompt_build_shelf")
+	localize(prompt, "ObjectText", "prompt_cost", { cost = cost })
 	prompt.HoldDuration = 0.6
 	prompt.MaxActivationDistance = 10
 	prompt.RequiresLineOfSight = false
@@ -402,7 +411,7 @@ local function buildNameSign(c: Cellar)
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.fromScale(1, 1)
 	lbl.BackgroundTransparency = 1
-	lbl.Text = "Pivnița lui " .. c.owner.DisplayName
+	localize(lbl, "Text", "cellar_of", { name = c.owner.DisplayName })
 	lbl.Font = Theme.FontScris
 	lbl.TextScaled = true
 	lbl.TextColor3 = Theme.Cerneala
@@ -429,12 +438,12 @@ function CellarService.upgradeShelf(player: Player)
 		return
 	end
 	if shelfCount(data) >= GameConfig.MaxShelves then
-		Remotes.event("Notify"):FireClient(player, "Pivnița ta e deja plină de rafturi!", "info")
+		Remotes.event("Notify"):FireClient(player, "n_shelves_full", nil, "info")
 		return
 	end
 	local cost = GameConfig.ShelfUpgradeCost(data.nivelPivnita)
 	if data.bani < cost then
-		Remotes.event("Notify"):FireClient(player, `Îți mai trebuie {cost - math.floor(data.bani)} bani.`, "error")
+		Remotes.event("Notify"):FireClient(player, "n_need_money", { n = cost - math.floor(data.bani) }, "error")
 		return
 	end
 	DataService.mutate(player, function(d)
@@ -442,7 +451,7 @@ function CellarService.upgradeShelf(player: Player)
 		d.nivelPivnita += 1
 	end)
 	CellarService.rebuildShelves(player)
-	Remotes.event("Notify"):FireClient(player, "Un raft nou miroase a lemn proaspăt!", "success")
+	Remotes.event("Notify"):FireClient(player, "n_new_shelf", nil, "success")
 end
 
 ------------------------------------------------------------------

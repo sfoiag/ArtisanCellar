@@ -90,7 +90,7 @@ local function onHarvest(player: Player, uid: any)
 	end
 	local def = ItemsConfig.ById[p.itemId]
 	if not def or p.progres < def.timpMaturare then
-		Remotes.event("Notify"):FireClient(player, "Încă nu e gata. Răbdare de artizan!", "info")
+		Remotes.event("Notify"):FireClient(player, "n_not_ready", nil, "info")
 		return
 	end
 	local model = AgingService.getModel(player, uid)
@@ -104,7 +104,7 @@ local function onHarvest(player: Player, uid: any)
 	end
 	local slotPos = CellarService.slotCFrame(c, p.raftIndex, p.slotIndex).Position
 	if (hrp.Position - slotPos).Magnitude > GameConfig.MaxInteractDistance then
-		Remotes.event("Notify"):FireClient(player, "Apropie-te de raft.", "info")
+		Remotes.event("Notify"):FireClient(player, "n_get_closer", nil, "info")
 		return
 	end
 
