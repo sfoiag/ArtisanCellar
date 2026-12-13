@@ -71,13 +71,13 @@ Execută verificările în terminal pe acest laptop Windows și instalează auto
   - `BillboardGui` stil etichetă de pergament deasupra produsului (apare elegant doar când te apropii sau e gata de recoltat, pentru a păstra ecranul curat).
 
 ### FAZA 3: Evenimente de Mediu Magice (Mutații Dinamice)
-- [ ] **3.1 Sistem Evenimente (`src/server/Services/EnvironmentService.luau`):**
+- [x] **3.1 Sistem Evenimente (`src/server/Services/EnvironmentService.luau`):**
   - La fiecare 5–8 minute, activează un eveniment atmosferic pentru 2 minute:
     - *Briză Caldă de Vară* (accelerează maturarea cu 25%)
     - *Val de Umiditate din Pădure* (ceață verde-albăstruie + șansă Mucegai Nobil)
     - *Curent Rece de Munte* (cristale de gheață plutitoare + șansă Cristalizat)
     - *Spori Bioluminiscenți* (eveniment rar — luminițe plutitoare stil Ghibli + șansă mutație 25x)
-- [ ] **3.2 Efecte Vizuale pe Produse (`src/client/Controllers/MutationVisuals.luau`):**
+- [x] **3.2 Efecte Vizuale pe Produse (`src/client/Controllers/MutationVisuals.luau`):**
   - Transformă vizual produsele mutate (strălucire interioară, cristale crescute procedural pe roata de brânză, particule orbitale).
 
 ### FAZA 4: Recoltare cu Unelte & Dropuri Rare

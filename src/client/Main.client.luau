@@ -11,6 +11,7 @@ local ORDER = {
 	"ShelfVisuals",
 	"PlacementController",
 	"MutationVisuals",
+	"EnvironmentFX",
 	"HarvestFX",
 	"HUD",
 }
