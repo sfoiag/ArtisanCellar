@@ -75,6 +75,13 @@ function AgingService.getModel(player: Player, uid: string): Model?
 	return if m then m[uid] else nil
 end
 
+function AgingService.forgetModel(player: Player, uid: string)
+	local m = models[player]
+	if m then
+		m[uid] = nil
+	end
+end
+
 function AgingService.refreshModel(player: Player, p: PlacedItem)
 	local m = AgingService.getModel(player, p.uid)
 	if m then
