@@ -212,13 +212,16 @@ function C.button(parent: Instance, text: string, size: UDim2, pos: UDim2, onCli
 end
 
 -- Fereastra apare jucaus (scale + rotatie elastica)
-function C.popIn(frame: GuiObject)
+-- noTilt: ferestrele cu liste (Roblox nu mai decupeaza continutul cat timp parintele e rotit)
+function C.popIn(frame: GuiObject, noTilt: boolean?)
 	local target = frame.Size
 	frame.Size = UDim2.fromScale(target.X.Scale * 0.6, target.Y.Scale * 0.6)
-	frame.Rotation = -4
+	frame.Rotation = if noTilt then 0 else -4
 	frame.Visible = true
 	Spring.animate(frame, "Size", target, 0.42, 3.2)
-	Spring.animate(frame, "Rotation", 0, 0.35, 2.5)
+	if not noTilt then
+		Spring.animate(frame, "Rotation", 0, 0.35, 2.5)
+	end
 	SoundController.play("Open")
 end
 

@@ -50,6 +50,8 @@ local function defaultData(): PlayerData
 		plasate = {},
 		statistici = { recoltari = 0, mutatiiGasite = {}, baniTotal = 0 },
 		lastLogoutTimestamp = os.time(),
+		hookFacut = false,
+		caravana = { ciclu = -1, cumparat = {} },
 	}
 end
 
@@ -76,7 +78,7 @@ local function applyOffline(data: PlayerData)
 	end
 	for _, p in data.plasate do
 		local def = ItemsConfig.ById[p.itemId]
-		if def then
+		if def and not p.blocat then
 			p.progres = math.min(def.timpMaturare, (p.progres or 0) + elapsed * GameConfig.OfflineSpeed)
 		end
 	end
@@ -260,6 +262,9 @@ local function load(player: Player)
 	end
 
 	local data: PlayerData = loaded.data or defaultData()
+	if loaded.data and loaded.data.hookFacut == nil then
+		data.hookFacut = true -- jucator vechi: nu mai are nevoie de primul minut ghidat
+	end
 	reconcile(data, defaultData())
 	applyOffline(data)
 	profiles[player] = data

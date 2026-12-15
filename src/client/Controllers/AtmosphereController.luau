@@ -1,38 +1,74 @@
 --!strict
--- Detalii animate doar pe client, fara a atinge luminile (luminile raman statice,
--- ca sa nu mai apara aprinderi/stingeri): pendulul ceasului.
+-- Ambianta pe client: amesteca lin lumina de pivnita cu cea a satului la apus si anima
+-- pendulul ceasului si corpul felinarelor de afara. Luminile (PointLight) raman fixe.
 local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+local AtmosphereConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.AtmosphereConfig)
+local CellarController = require(script.Parent.CellarController)
 
 local AtmosphereController = {}
 
-type Pend = { model: Model, base: CFrame }
-local pendulums: { [Instance]: Pend } = {}
+type Sway = { model: Model, base: CFrame, speed: number, angle: number, phase: number }
+local swaying: { [Instance]: Sway } = {}
 
-local function add(inst: Instance)
-	if inst:IsA("Model") and inst.PrimaryPart then
-		pendulums[inst] = { model = inst, base = inst:GetPivot() }
+local function track(tag: string, speed: number, angle: number)
+	local function add(inst: Instance)
+		if inst:IsA("Model") and inst.PrimaryPart then
+			local base = inst:GetPivot()
+			swaying[inst] = { model = inst, base = base, speed = speed, angle = math.rad(angle), phase = base.Position.X * 0.37 }
+		end
+	end
+	CollectionService:GetInstanceAddedSignal(tag):Connect(add)
+	CollectionService:GetInstanceRemovedSignal(tag):Connect(function(m: Instance)
+		swaying[m] = nil
+	end)
+	for _, m in CollectionService:GetTagged(tag) do
+		add(m)
 	end
 end
 
 function AtmosphereController.Start()
-	for _, m in CollectionService:GetTagged("Pendulum") do
-		add(m)
-	end
-	CollectionService:GetInstanceAddedSignal("Pendulum"):Connect(add)
-	CollectionService:GetInstanceRemovedSignal("Pendulum"):Connect(function(m: Instance)
-		pendulums[m] = nil
-	end)
-	RunService.RenderStepped:Connect(function()
-		local a = math.sin(os.clock() * math.pi) * math.rad(9)
+	track("Pendulum", math.pi, 9)
+	track("SwayLantern", 1.1, 5)
+
+	local blend = 0 -- 0 = pivnita, 1 = afara
+	local applied = -1
+	local a, b = AtmosphereConfig.Interior, AtmosphereConfig.Exterior
+	RunService.RenderStepped:Connect(function(dt: number)
 		local cam = workspace.CurrentCamera
-		local camPos = if cam then cam.CFrame.Position else Vector3.zero
-		for m, p in pendulums do
+		if not cam then
+			return
+		end
+		local t = os.clock()
+		for m, s in swaying do
 			if m.Parent == nil then
-				pendulums[m] = nil
-			elseif (p.base.Position - camPos).Magnitude < 60 then
-				p.model:PivotTo(p.base * CFrame.Angles(0, 0, a))
+				swaying[m] = nil
+			elseif (s.base.Position - cam.CFrame.Position).Magnitude < 90 then
+				s.model:PivotTo(s.base * CFrame.Angles(0, 0, math.sin(t * s.speed + s.phase) * s.angle))
 			end
+		end
+
+		-- dupa personaj (camera poate iesi o clipa prin usa deschisa)
+		local eye = if cam.CameraType == Enum.CameraType.Scriptable then nil else CellarController.rootPosition(Players.LocalPlayer)
+		local target = if CellarController.cellarAt(eye or cam.CFrame.Position) then 0 else 1
+		local step = dt * AtmosphereConfig.BlendSpeed
+		blend += math.clamp(target - blend, -step, step)
+		if blend == applied then
+			return
+		end
+		applied = blend
+		local k = blend * blend * (3 - 2 * blend)
+		Lighting.Brightness = a.Brightness + (b.Brightness - a.Brightness) * k
+		Lighting.Ambient = a.Ambient:Lerp(b.Ambient, k)
+		Lighting.OutdoorAmbient = a.OutdoorAmbient:Lerp(b.OutdoorAmbient, k)
+		Lighting.ExposureCompensation = a.ExposureCompensation + (b.ExposureCompensation - a.ExposureCompensation) * k
+		local cc = Lighting:FindFirstChild("CozyGrade") :: ColorCorrectionEffect?
+		if cc then
+			cc.Saturation = a.Saturation + (b.Saturation - a.Saturation) * k
 		end
 	end)
 end

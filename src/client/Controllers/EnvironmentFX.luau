@@ -96,6 +96,17 @@ local function buildEmitters()
 		Acceleration = Vector3.new(0, 0.35, 0),
 		Drag = 2,
 	})
+	emitter("Eclipsa", {
+		Texture = SPARK,
+		Color = ColorSequence.new(Color3.fromHex("8E7BFF"), Color3.fromHex("F4E3A1")),
+		LightEmission = 1,
+		Size = ns(0.04, 0.22, 0.04),
+		Transparency = ns(1, 0, 1),
+		Lifetime = NumberRange.new(5, 9),
+		Rate = 30,
+		Speed = NumberRange.new(0.1, 0.4),
+		Drag = 1,
+	})
 end
 
 local function clearSpirits()

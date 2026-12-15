@@ -51,6 +51,18 @@ local list: { EnvironmentEventDef } = {
 		culoareCeata = Color3.fromHex("2E4A3A"),
 		densitateCeata = 0.3,
 	},
+	{
+		id = "Eclipsa",
+		nume = "Eclipsă",
+		numeEn = "Eclipse",
+		descriereEn = "The rarest event! Chance of Cosmic (x50) on your products!",
+		descriere = "Cel mai rar eveniment! Șansă de Cosmic (x50) pe produse!",
+		pondere = 3,
+		multiplicatorViteza = 1,
+		mutatie = "Cosmic",
+		culoareCeata = Color3.fromHex("3A2E5C"),
+		densitateCeata = 0.3,
+	},
 }
 
 local byId: { [string]: EnvironmentEventDef } = {}
@@ -62,6 +74,6 @@ return {
 	List = list,
 	ById = byId,
 	IntervalMin = 5 * 60,
-	IntervalMax = 8 * 60,
+	IntervalMax = 7 * 60,
 	Duration = 2 * 60,
 }

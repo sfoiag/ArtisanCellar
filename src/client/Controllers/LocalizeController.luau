@@ -23,11 +23,21 @@ local function apply(inst: Instance)
 	end
 end
 
+local function watch(inst: Instance)
+	apply(inst)
+	-- textele care se schimba pe parcurs (ex. usa incuiata / descuiata)
+	inst.AttributeChanged:Connect(function(name: string)
+		if string.sub(name, 1, 4) == "Loc_" then
+			apply(inst)
+		end
+	end)
+end
+
 function LocalizeController.Start()
+	CollectionService:GetInstanceAddedSignal("Localized"):Connect(watch)
 	for _, inst in CollectionService:GetTagged("Localized") do
-		apply(inst)
+		watch(inst)
 	end
-	CollectionService:GetInstanceAddedSignal("Localized"):Connect(apply)
 end
 
 return LocalizeController

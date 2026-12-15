@@ -4,6 +4,7 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared").Theme)
+local AtmosphereConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.AtmosphereConfig)
 
 local AtmosphereService = {}
 
@@ -20,7 +21,8 @@ end
 function AtmosphereService.Init()
 	-- Technology e setat din default.project.json (Future), nu e scriptabil la runtime
 	-- Interior inchis: lumina vine doar din candelabre, aplice si semineu (statice).
-	Lighting.ClockTime = 20.5
+	-- Afara (satul la apus), clientul amesteca lin spre presetul Exterior din AtmosphereConfig.
+	Lighting.ClockTime = AtmosphereConfig.ClockTime
 	Lighting.Brightness = 0
 	Lighting.Ambient = Color3.fromHex("3B2E26")
 	Lighting.OutdoorAmbient = Color3.fromHex("3B2E26")
@@ -40,6 +42,10 @@ function AtmosphereService.Init()
 	bloom.Intensity = 0.4
 	bloom.Threshold = 1.1
 	bloom.Size = 22
+
+	local rays = getOrCreate("SunRaysEffect", "VillageRays") :: SunRaysEffect
+	rays.Intensity = 0.06
+	rays.Spread = 0.7
 
 	local atm = getOrCreate("Atmosphere", "WarmHaze") :: Atmosphere
 	atm.Density = 0.18

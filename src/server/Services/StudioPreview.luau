@@ -46,6 +46,8 @@ local function previewData(): PlayerData
 		plasate = {},
 		statistici = { recoltari = 0, mutatiiGasite = {}, baniTotal = 0 },
 		lastLogoutTimestamp = os.time(),
+		hookFacut = true,
+		caravana = { ciclu = -1, cumparat = {} },
 	}
 end
 
@@ -74,6 +76,7 @@ local function run()
 		end
 	end
 	print("[PREVIEW] ready")
+	local origin = (CellarService.get(owner) :: any).origin
 	local cam = workspace.CurrentCamera
 	if not cam then
 		return
@@ -81,7 +84,7 @@ local function run()
 	task.wait(3)
 	for n, shot in SHOTS do
 		cam.CameraType = Enum.CameraType.Scriptable
-		cam.CFrame = CFrame.lookAt(shot.from, shot.to)
+		cam.CFrame = origin * CFrame.lookAt(shot.from, shot.to)
 		cam.FieldOfView = 70
 		print(`[PREVIEW] shot {n} {shot.name}`)
 		task.wait(5)
@@ -129,6 +132,7 @@ function StudioPreview.Start()
 	end
 	if workspace:GetAttribute("PreviewDemo") == true then
 		DataService.onLoaded(function(player: Player, data: PlayerData)
+			data.hookFacut = true
 			task.spawn(demoForPlayer, player, data)
 		end)
 	end

@@ -31,8 +31,17 @@ function AgingService.setSpeedProvider(fn: () -> number)
 	speedProvider = fn
 end
 
-function AgingService.getSpeed(): number
-	return speedProvider()
+-- Bonus per proprietar (ex. usa descuiata)
+local ownerBonus: (Player) -> number = function(_p: Player)
+	return 1
+end
+
+function AgingService.setOwnerBonus(fn: (Player) -> number)
+	ownerBonus = fn
+end
+
+function AgingService.getSpeed(player: Player): number
+	return speedProvider() * ownerBonus(player)
 end
 
 ------------------------------------------------------------------
@@ -41,9 +50,10 @@ end
 local function applyAttributes(model: Model, p: PlacedItem)
 	local def = ItemsConfig.ById[p.itemId]
 	local progress = if def then math.clamp(p.progres / def.timpMaturare, 0, 1) else 1
-	model:SetAttribute("Progress", math.floor(progress * 1000) / 1000)
-	model:SetAttribute("Ready", progress >= 1)
+	-- Progress ultimul: eticheta de pe client se redeseneaza la schimbarea lui
 	model:SetAttribute("Mutations", table.concat(p.mutatii, ","))
+	model:SetAttribute("Ready", progress >= 1)
+	model:SetAttribute("Progress", math.floor(progress * 1000) / 1000)
 end
 
 local function spawnModel(player: Player, p: PlacedItem, fresh: boolean)
@@ -60,7 +70,7 @@ local function spawnModel(player: Player, p: PlacedItem, fresh: boolean)
 	model:SetAttribute("Slot", p.slotIndex)
 	model:SetAttribute("Scale", p.marimeMultiplicator)
 	model:SetAttribute("Giant", p.marimeMultiplicator >= MutationsConfig.Gigant.scalaMin)
-	model:SetAttribute("Speed", speedProvider())
+	model:SetAttribute("Speed", AgingService.getSpeed(player))
 	if fresh then
 		model:SetAttribute("PlacedAt", workspace:GetServerTimeNow())
 	end
@@ -198,23 +208,18 @@ end
 ------------------------------------------------------------------
 -- Tick de maturare
 ------------------------------------------------------------------
-local lastSpeed = 1
 local function tick(dt: number)
-	local speed = speedProvider()
-	local speedChanged = speed ~= lastSpeed
-	lastSpeed = speed
 	for player, data in DataService.getAll() do
+		local speed = AgingService.getSpeed(player)
 		for _, p in data.plasate do
 			local def = ItemsConfig.ById[p.itemId]
-			if def and p.progres < def.timpMaturare then
+			if def and not p.blocat and p.progres < def.timpMaturare then
 				p.progres = math.min(def.timpMaturare, p.progres + dt * speed)
 				AgingService.refreshModel(player, p)
 			end
-			if speedChanged then
-				local m = AgingService.getModel(player, p.uid)
-				if m then
-					m:SetAttribute("Speed", speed)
-				end
+			local m = AgingService.getModel(player, p.uid)
+			if m and m:GetAttribute("Speed") ~= speed then
+				m:SetAttribute("Speed", speed)
 			end
 		end
 	end

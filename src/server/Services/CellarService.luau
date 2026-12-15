@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.Config.GameConfig)
+local OnboardingConfig = require(Shared.Config.OnboardingConfig)
 local Remotes = require(Shared.Remotes)
 local Types = require(Shared.Types)
 
@@ -13,12 +14,13 @@ local Services = script.Parent
 local DataService = require(Services.DataService)
 local AtmosphereService = require(Services.AtmosphereService)
 local CellarBuilder = require(script.Parent.Parent.Cellar.CellarBuilder)
+local VillageBuilder = require(script.Parent.Parent.Cellar.VillageBuilder)
 
 type PlayerData = Types.PlayerData
 
 local CellarService = {}
 
-local PLOT_SPACING = 140
+
 local HALF_W, HALF_L, WALL_H = CellarBuilder.HALF_W, CellarBuilder.HALF_L, CellarBuilder.WALL_H
 
 -- owner = Player sau (in previzualizare) un tabel { UserId, DisplayName }
@@ -35,6 +37,16 @@ export type Cellar = {
 local cellars: { [any]: Cellar } = {}
 local usedIndices: { [number]: boolean } = {}
 local root: Folder
+local plots: { [number]: VillageBuilder.Plot } = {}
+local village: Folder
+-- Poate refuza o vizita (ex. cineva dat afara cu matura)
+local visitGuard: (Player, any) -> boolean = function(_visitor: Player, _owner: any)
+	return true
+end
+
+function CellarService.setVisitGuard(fn: (Player, any) -> boolean)
+	visitGuard = fn
+end
 
 function CellarService.shelfCount(data: PlayerData): number
 	return math.min(GameConfig.MaxShelves, GameConfig.StartingShelves + data.nivelPivnita - 1)
@@ -83,6 +95,7 @@ local function buildUpgrade(c: Cellar, data: PlayerData)
 	prompt.RequiresLineOfSight = false
 	CellarBuilder.localize(prompt, "ActionText", "prompt_build_shelf")
 	CellarBuilder.localize(prompt, "ObjectText", "prompt_cost", { cost = cost })
+	prompt:AddTag("OwnerPrompt")
 	prompt.Parent = board
 	prompt.Triggered:Connect(function(p: Player)
 		if p == c.owner then
@@ -168,7 +181,7 @@ function CellarService.getByUserId(userId: number): Cellar?
 end
 
 function CellarService.spawnCFrame(c: Cellar): CFrame
-	return c.origin * CFrame.new(0, 3.5, HALF_L - 5)
+	return c.origin * CFrame.new(0, 3.5, HALF_L - 16)
 end
 
 function CellarService.isInside(c: Cellar, pos: Vector3): boolean
@@ -180,6 +193,7 @@ function CellarService.teleport(player: Player, c: Cellar)
 	local char = player.Character
 	if char then
 		char:PivotTo(CellarService.spawnCFrame(c))
+		Remotes.event("CameraFace"):FireClient(player)
 	end
 	player:SetAttribute("VisitingUserId", c.owner.UserId)
 end
@@ -187,10 +201,16 @@ end
 -- Construieste pivnita pentru un proprietar (Player sau proprietar de previzualizare)
 function CellarService.create(owner: any, data: PlayerData): Cellar
 	local index = allocIndex()
-	local origin = CFrame.new((index - 1) * PLOT_SPACING, 0, 0)
+	local plot = plots[index] or VillageBuilder.buildPlot(village, index)
+	plots[index] = plot
+	VillageBuilder.setVacant(plot, false)
+	local origin = plot.origin
 	local model = Instance.new("Model")
 	model.Name = "Cellar_" .. owner.UserId
 	model:SetAttribute("Owner", owner.UserId)
+	-- pentru client: in ce pivnita se afla cineva
+	model:SetAttribute("Origin", origin)
+	model:SetAttribute("HalfSize", Vector3.new(HALF_W + 1, WALL_H + CellarBuilder.VAULT_B + 2, HALF_L + 1))
 
 	local shelves = Instance.new("Folder")
 	shelves.Name = "Shelves"
@@ -215,6 +235,7 @@ function CellarService.create(owner: any, data: PlayerData): Cellar
 
 	local decor = CellarBuilder.buildRoom(model, origin, owner.DisplayName)
 	AtmosphereService.createDust(decor, origin * CFrame.new(0, 6, 0), Vector3.new(HALF_W * 2 - 4, 9, HALF_L * 2 - 6), 10)
+	CellarBuilder.setDoorState(model, false)
 	model.Parent = root
 	CellarService.rebuildShelves(owner, data)
 	return c
@@ -224,7 +245,10 @@ local function createForPlayer(player: Player, data: PlayerData)
 	local c = CellarService.create(player, data)
 	local function onChar(char: Model)
 		char:WaitForChild("HumanoidRootPart", 10)
-		CellarService.teleport(player, c)
+		player:SetAttribute("VisitingUserId", player.UserId)
+		task.delay(0.1, function()
+			Remotes.event("CameraFace"):FireClient(player)
+		end)
 		local hum = char:FindFirstChildOfClass("Humanoid")
 		if hum then
 			hum.Died:Connect(function()
@@ -233,6 +257,27 @@ local function createForPlayer(player: Player, data: PlayerData)
 			end)
 		end
 	end
+	-- punct de spawn propriu: motorul aseaza personajul dupa CharacterAdded, deci o simpla
+	-- teleportare de acolo ar fi anulata
+	local pad = Instance.new("SpawnLocation")
+	pad.Name = "CellarSpawn"
+	pad.Anchored = true
+	pad.CanCollide = false
+	pad.CanQuery = false
+	pad.CanTouch = false
+	pad.Transparency = 1
+	pad.Duration = 0
+	pad.Size = Vector3.new(4, 0.2, 4)
+	if data.hookFacut then
+		pad.CFrame = c.origin * CFrame.new(0, 0.12, HALF_L - 16)
+	else
+		-- prima intrare: aproape cu fata spre Mostenirea Maestrului (nu drept, altfel
+		-- personajul ar acoperi sagetile de pe podea)
+		local goal = c.origin:PointToObjectSpace(CellarService.slotCFrame(c, OnboardingConfig.Raft, OnboardingConfig.Slot).Position)
+		pad.CFrame = c.origin * CFrame.lookAt(Vector3.new(1, 0.12, goal.Z - 5), Vector3.new(goal.X, 0.12, goal.Z - 10))
+	end
+	pad.Parent = c.model
+	player.RespawnLocation = pad
 	player.CharacterAdded:Connect(onChar)
 	-- personajul apare abia dupa ce pivnita exista (nu cade in gol)
 	task.spawn(loadCharacter, player)
@@ -242,6 +287,7 @@ function CellarService.destroy(owner: any)
 	local c = cellars[owner]
 	if c then
 		c.model:Destroy()
+		VillageBuilder.setVacant(plots[c.index], true)
 		usedIndices[c.index] = nil
 		cellars[owner] = nil
 	end
@@ -251,13 +297,17 @@ function CellarService.Init()
 	root = Instance.new("Folder")
 	root.Name = "Cellars"
 	root.Parent = workspace
+	village = VillageBuilder.buildVillage()
+	for i = 1, VillageBuilder.MAIN_PLOTS do
+		plots[i] = VillageBuilder.buildPlot(village, i)
+	end
 
 	-- spawn neutru (jucatorii sunt mutati imediat in pivnita lor)
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "LobbySpawn"
 	spawn.Anchored = true
 	spawn.Size = Vector3.new(6, 1, 6)
-	spawn.CFrame = CFrame.new(0, -0.49, HALF_L - 5)
+	spawn.CFrame = CFrame.new(0, 0, 16)
 	spawn.Transparency = 1
 	spawn.CanCollide = false
 	spawn.Duration = 0
@@ -292,7 +342,7 @@ function CellarService.Start()
 			return
 		end
 		local target = CellarService.getByUserId(targetUserId)
-		if target then
+		if target and not player:GetAttribute("Whacked") and (target.owner == player or visitGuard(player, target.owner)) then
 			CellarService.teleport(player, target)
 		end
 	end)

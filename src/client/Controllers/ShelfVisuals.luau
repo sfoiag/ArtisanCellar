@@ -38,6 +38,7 @@ export type Rig = {
 	fallV: number,
 	extraScale: number, -- pentru umflare la recoltare
 	breathing: boolean,
+	growth: number, -- creste cu maturarea
 	sparkles: ParticleEmitter?,
 	glow: PointLight?,
 	billboard: BillboardGui?,
@@ -81,6 +82,7 @@ local function buildRig(model: Model): Rig?
 		fallV = 0,
 		extraScale = 1,
 		breathing = false,
+		growth = 1,
 		sparkles = nil,
 		glow = nil,
 		billboard = nil,
@@ -264,6 +266,11 @@ end
 local function updateState(rig: Rig)
 	local progress = (rig.model:GetAttribute("Progress") :: number?) or 0
 	local ready = rig.model:GetAttribute("Ready") == true
+	local growth = GameConfig.GrowthStart + (1 - GameConfig.GrowthStart) * progress
+	if math.abs(growth - rig.growth) > 0.002 or (ready and growth ~= rig.growth) then
+		rig.growth = growth
+		rig.dirty = true
+	end
 	local wasBreathing = rig.breathing
 	rig.breathing = progress >= GameConfig.SparkleThreshold
 	if rig.breathing then
@@ -416,7 +423,7 @@ local function step(dt: number)
 			animating = true
 		end
 		if animating or rig.dirty then
-			applyRig(rig, s, yOff)
+			applyRig(rig, s * rig.growth, yOff)
 			rig.dirty = animating
 		end
 

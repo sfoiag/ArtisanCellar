@@ -153,6 +153,30 @@ local builders: { [string]: (State, Random) -> () } = {
 		})
 		glow(st, def.culoare, def.stralucire)
 	end,
+	Cosmic = function(st, rng)
+		local def = MutationsConfig.ById.Cosmic
+		local colors = { def.culoare, Color3.fromHex("F4E3A1"), Color3.fromHex("6FC3FF") }
+		for i = 1, 7 do
+			local star = deco(st.folder, nil, Vector3.one * rng:NextNumber(0.14, 0.24), st.root.CFrame, colors[i % 3 + 1], Enum.Material.Neon)
+			table.insert(st.orbiters, {
+				part = star,
+				phase = i * 0.9,
+				radius = math.max(st.root.Size.X, st.root.Size.Z) * (0.65 + (i % 3) * 0.18),
+				speed = 1.4 - (i % 3) * 0.35,
+				height = ((i % 3) - 0.6) * 0.4 * st.root.Size.Y,
+			})
+		end
+		particles(st, {
+			Texture = SPARK,
+			Color = ColorSequence.new(def.culoare, colors[2]),
+			LightEmission = 1,
+			Size = NumberSequence.new(0.22, 0),
+			Lifetime = NumberRange.new(1, 2),
+			Rate = 9,
+			Speed = NumberRange.new(0.1, 0.5),
+		})
+		glow(st, def.culoare, def.stralucire)
+	end,
 	Gigant = function(st, _rng)
 		local def = MutationsConfig.Gigant
 		glow(st, def.culoare, 0.6)

@@ -25,6 +25,12 @@ return {
 	AgingTickInterval = 1,
 	SparkleThreshold = 0.9, -- peste 90% produsul pulseaza si scanteiaza
 
+	-- Crestere vizuala: produsul porneste de la aceasta fractie din marime
+	GrowthStart = 0.82,
+
+	-- Anunt pe tot serverul de la acest multiplicator de mutatii in sus
+	AnnounceMultiplier = 20,
+
 	-- Vanzare
 	SellMultiplier = 1,
 

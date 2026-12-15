@@ -12,7 +12,9 @@ local ORDER = {
 	"AgingService",
 	"EnvironmentService",
 	"HarvestService",
-	"ShopService",
+	"CaravanService",
+	"CellarSecurityService",
+	"OnboardingService",
 	"TradeService",
 }
 

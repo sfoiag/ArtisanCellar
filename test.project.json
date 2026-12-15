@@ -1,0 +1,19 @@
+{
+  "name": "ArtisanCellarTest",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": { "Shared": { "$path": "src/shared" } },
+    "ServerScriptService": {
+      "Server": { "$path": "src/server" },
+      "SelfTest": { "$path": "test/selftest.server.luau" }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Client": { "$path": "src/client" },
+        "SelfTest": { "$path": "test/selftest.client.luau" }
+      }
+    },
+    "Lighting": { "$properties": { "Technology": "Future" } },
+    "Workspace": { "$properties": { "StreamingEnabled": false } }
+  }
+}

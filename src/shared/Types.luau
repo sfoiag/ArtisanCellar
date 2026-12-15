@@ -31,6 +31,9 @@ export type PlacedItem = {
 	progres: number, -- secunde efective de maturare acumulate (tine cont de Briza)
 	mutatii: { string },
 	marimeMultiplicator: number,
+	valoareMul: number?, -- scade cand ti se fura mostre
+	mostre: number?, -- cate mostre s-au furat
+	blocat: boolean?, -- nu se matureaza singur (mostenirea din primul minut)
 }
 
 export type FinishedProduct = {
@@ -55,6 +58,8 @@ export type PlayerData = {
 	plasate: { PlacedItem },
 	statistici: { recoltari: number, mutatiiGasite: { [string]: boolean }, baniTotal: number },
 	lastLogoutTimestamp: number,
+	hookFacut: boolean, -- a trecut de primul minut ghidat
+	caravana: { ciclu: number, cumparat: { [string]: number } },
 }
 
 export type MutationDef = {
@@ -103,6 +108,7 @@ export type HarvestResult = {
 	mutatii: { string },
 	marimeMultiplicator: number,
 	drops: { { tip: string, valoare: number?, itemId: string? } },
+	perfect: boolean,
 }
 
 return {}

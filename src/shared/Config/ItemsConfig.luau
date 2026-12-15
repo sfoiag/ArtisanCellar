@@ -160,6 +160,26 @@ for _, item in list do
 	byId[item.id] = item
 end
 
+-- Produs special: nu se vinde si nu apare in Cartea de Retete, doar in primul minut de joc
+byId.MasterWheel = {
+	id = "MasterWheel",
+	nume = "Moștenirea Maestrului",
+	numeEn = "The Master's Heirloom",
+	descriere = "O roată de cașcaval auriu, lăsată de maestrul dinaintea ta.",
+	descriereEn = "A golden cheese wheel, left by the master before you.",
+	timpMaturare = 60,
+	pretCumparare = 0,
+	valoareBaza = 40,
+	raritate = "Legendar",
+	forma = "Roata",
+	culoare = rgb("FFD15C"),
+	culoareSecundara = rgb("D9A02E"),
+	culoareAccent = rgb("FAF0DC"),
+	marime = Vector3.new(2.4, 1.2, 2.4),
+	stocMagazin = { min = 0, max = 0 },
+	sansaMagazin = 0,
+}
+
 -- Retete deblocate de la inceput (restul vin din "Retete Pierdute")
 local starterRecipes = { "StrawberryJam", "Pickles", "Cheddar" }
 

@@ -5,9 +5,11 @@ ReplicatedStorage:WaitForChild("Shared")
 ReplicatedStorage:WaitForChild("Remotes")
 
 local ORDER = {
+	"LoadingScreen",
 	"ClientState",
 	"LocalizeController",
 	"SoundController",
+	"CellarController",
 	"AtmosphereController",
 	"ShelfVisuals",
 	"PlacementController",
@@ -16,6 +18,7 @@ local ORDER = {
 	"HarvestFX",
 	"HUD",
 	"Windows",
+	"CaravanHUD",
 }
 
 local root = script.Parent
