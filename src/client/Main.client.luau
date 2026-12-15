@@ -9,6 +9,7 @@ local ORDER = {
 	"ClientState",
 	"LocalizeController",
 	"SoundController",
+	"MusicController",
 	"CellarController",
 	"AtmosphereController",
 	"ShelfVisuals",
@@ -17,6 +18,7 @@ local ORDER = {
 	"EnvironmentFX",
 	"HarvestFX",
 	"HUD",
+	"BoardReveal",
 	"Windows",
 	"CaravanHUD",
 }

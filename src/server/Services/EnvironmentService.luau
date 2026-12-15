@@ -51,8 +51,26 @@ local function broadcast()
 	Remotes.event("EnvironmentChanged"):FireAllClients(id, endsAt)
 end
 
+-- Cine a avut produse in joc in evenimentul curent si daca a primit ceva
+local took: { [Player]: boolean } = {}
+
+-- La finalul evenimentului, cei fara noroc primesc un mic bonus pentru data viitoare
+function EnvironmentService.settleLuck()
+	for player, got in took do
+		if not got and DataService.get(player) then
+			local luck = 0
+			DataService.mutate(player, function(d)
+				d.norocMutatie = math.min(MutationsConfig.Luck.Max, d.norocMutatie + MutationsConfig.Luck.PerEvent)
+				luck = d.norocMutatie
+			end)
+			Remotes.event("Notify"):FireClient(player, "n_luck", { n = math.floor(luck * 100 + 0.5) }, "event")
+		end
+	end
+	table.clear(took)
+end
+
 -- Ruleaza sansele de mutatie pentru toate produsele de pe rafturi
-local function mutationTick(ev: EnvironmentEventDef)
+function EnvironmentService.mutationTick(ev: EnvironmentEventDef)
 	local mutId = ev.mutatie
 	if not mutId then
 		return
@@ -63,15 +81,21 @@ local function mutationTick(ev: EnvironmentEventDef)
 	end
 	for player, data in DataService.getAll() do
 		local gained = {}
+		local chance = mut.sansaPeTick * (1 + data.norocMutatie)
 		for _, p in data.plasate do
-			if #p.mutatii < MutationsConfig.MaxMutatii and not table.find(p.mutatii, mutId) and rng:NextNumber() < mut.sansaPeTick then
-				table.insert(p.mutatii, mutId)
-				AgingService.refreshModel(player, p)
-				table.insert(gained, p)
+			if not p.blocat and #p.mutatii < MutationsConfig.MaxMutatii and not table.find(p.mutatii, mutId) then
+				took[player] = took[player] or false
+				if rng:NextNumber() < chance then
+					table.insert(p.mutatii, mutId)
+					AgingService.refreshModel(player, p)
+					table.insert(gained, p)
+				end
 			end
 		end
 		if #gained > 0 then
+			took[player] = true
 			DataService.mutate(player, function(d)
+				d.norocMutatie = 0
 				d.statistici.mutatiiGasite[mutId] = true
 			end)
 			Remotes.event("Notify"):FireClient(player, "n_mutation", { mut = mutId, n = #gained, mult = mut.multiplicator }, "rare")
@@ -86,9 +110,10 @@ local function runEvent(ev: EnvironmentEventDef)
 	while workspace:GetServerTimeNow() < endsAt and current == ev do
 		task.wait(MutationsConfig.TickInterval)
 		if current == ev then
-			mutationTick(ev)
+			EnvironmentService.mutationTick(ev)
 		end
 	end
+	EnvironmentService.settleLuck()
 	current = nil
 	endsAt = 0
 	broadcast()

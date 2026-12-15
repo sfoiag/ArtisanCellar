@@ -152,6 +152,9 @@ local function onPlace(player: Player, itemId: any, raft: any, slot: any)
 	if type(itemId) ~= "string" or type(raft) ~= "number" or type(slot) ~= "number" then
 		return
 	end
+	if raft ~= raft or slot ~= slot then
+		return -- NaN ar trece de verificarile de interval si ar strica salvarea
+	end
 	raft, slot = math.floor(raft), math.floor(slot)
 	local data = DataService.get(player)
 	local c = CellarService.get(player)

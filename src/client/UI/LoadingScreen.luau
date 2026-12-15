@@ -13,7 +13,7 @@ local LoadingScreen = {}
 
 local gui: ScreenGui
 local back: Frame
-local parts: { TextLabel } = {}
+local title: TextLabel
 
 function LoadingScreen.Init()
 	gui = Instance.new("ScreenGui")
@@ -28,10 +28,7 @@ function LoadingScreen.Init()
 	back.BorderSizePixel = 0
 	back.Active = true
 	back.Parent = gui
-	parts = {
-		C.label(back, "Artisan Cellar", UDim2.fromScale(0.6, 0.12), UDim2.fromScale(0.2, 0.4), Theme.Felinar, Theme.Font),
-		C.label(back, "~  ~  ~", UDim2.fromScale(0.2, 0.05), UDim2.fromScale(0.4, 0.54), Theme.Auriu, Theme.Font),
-	}
+	title = C.label(back, "Artisan Cellar", UDim2.fromScale(0.6, 0.12), UDim2.fromScale(0.2, 0.44), Theme.Felinar, Theme.Font)
 end
 
 function LoadingScreen.Start()
@@ -39,9 +36,7 @@ function LoadingScreen.Start()
 	local char = player.Character or player.CharacterAdded:Wait()
 	char:WaitForChild("HumanoidRootPart", 20)
 	task.wait(AtmosphereConfig.LoadingTime)
-	for _, l in parts do
-		Spring.animate(l, "TextTransparency", 1, 1, 1.2)
-	end
+	Spring.animate(title, "TextTransparency", 1, 1, 1.2)
 	Spring.animate(back, "BackgroundTransparency", 1, 1, 0.8, function()
 		gui:Destroy()
 	end)

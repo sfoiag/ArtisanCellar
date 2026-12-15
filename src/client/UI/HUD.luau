@@ -17,6 +17,7 @@ local Locale = require(Shared.Locale)
 local C = require(script.Parent.Components)
 local ClientState = require(script.Parent.Parent.Controllers.ClientState)
 local SoundController = require(script.Parent.Parent.Controllers.SoundController)
+local MusicController = require(script.Parent.Parent.Controllers.MusicController)
 
 type PlayerData = Types.PlayerData
 
@@ -207,7 +208,7 @@ end
 -- Butoane laterale (folosite de ferestre)
 ------------------------------------------------------------------
 function HUD.addSideButton(text: string, icon: string, order: number, onClick: () -> ())
-	local b = C.button(sideBar, icon .. " " .. text, UDim2.fromScale(1, 0.2), UDim2.fromScale(0.5, 0.12 + (order - 1) * 0.24), onClick, Theme.Stejar)
+	local b = C.button(sideBar, icon .. " " .. text, UDim2.fromScale(1, 0.17), UDim2.fromScale(0.5, 0.1 + (order - 1) * 0.2), onClick, Theme.Stejar)
 	b.TextXAlignment = Enum.TextXAlignment.Left
 	return b
 end
@@ -255,6 +256,18 @@ function HUD.Init()
 	moneyLabel = C.label(moneyTag, "0", UDim2.fromScale(0.62, 0.7), UDim2.fromScale(0.32, 0.15), Theme.Pergament, Theme.Font)
 	moneyLabel.TextXAlignment = Enum.TextXAlignment.Left
 	C.label(moneyTag, "💰", UDim2.fromScale(0.24, 0.75), UDim2.fromScale(0.05, 0.12), Theme.Felinar, Theme.Font)
+
+	-- Muzica pornita / oprita
+	local music: TextButton
+	local function musicIcon()
+		music.Text = if MusicController.isMuted() then "🔇" else "🎵"
+	end
+	music = C.button(gui, "🎵", UDim2.fromScale(0.045, 0.07), UDim2.fromScale(0.21, 0.93), function()
+		MusicController.toggle()
+		musicIcon()
+	end, Theme.Stejar)
+	C.aspect(music, 1)
+	MusicController.onSynced(musicIcon)
 
 	-- Hotbar
 	hotbar = Instance.new("Frame")

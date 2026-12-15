@@ -48,10 +48,15 @@ local function defaultData(): PlayerData
 		reteteDeblocate = retete,
 		nivelPivnita = 1,
 		plasate = {},
-		statistici = { recoltari = 0, mutatiiGasite = {}, baniTotal = 0 },
+		statistici = { recoltari = 0, mutatiiGasite = {}, baniTotal = 0, platouri = 0 },
 		lastLogoutTimestamp = os.time(),
 		hookFacut = false,
 		caravana = { ciclu = -1, cumparat = {} },
+		norocMutatie = 0,
+		comenzi = {},
+		comandaSchimb = 0,
+		ultimulPlatou = "",
+		muzicaOprita = false,
 	}
 end
 
@@ -88,7 +93,16 @@ end
 -- Acces la stocare (cu fallback in memorie)
 ------------------------------------------------------------------
 local function update(key: string, transform: (any) -> any): (boolean, any)
-	if memoryMode or not store then
+	if not memoryMode and not store then
+		-- server real pornit cat timp DataStore era picat: reincearca, nu da date goale
+		pcall(function()
+			store = DataStoreService:GetDataStore(GameConfig.DataStoreName)
+		end)
+		if not store then
+			return false, "DataStore indisponibil"
+		end
+	end
+	if memoryMode then
 		local ok, result = pcall(transform, memoryStore[key])
 		if ok and result ~= nil then
 			memoryStore[key] = result
@@ -106,11 +120,14 @@ local function initStore()
 		return DataStoreService:GetDataStore(GameConfig.DataStoreName)
 	end)
 	if not ok then
-		warn("[DataService] DataStore indisponibil, folosesc memorie: ", result)
-		memoryMode = true
+		warn("[DataService] DataStore indisponibil: ", result)
+		memoryMode = RunService:IsStudio()
 		return
 	end
 	store = result
+	if not RunService:IsStudio() then
+		return -- pe servere reale nu se trece niciodata pe memorie (s-ar pierde progresul)
+	end
 	-- Test rapid: in Studio fara "Enable Studio Access to API Services" esueaza
 	local testOk, err = pcall(function()
 		return (result :: DataStore):GetAsync("__probe")
@@ -132,10 +149,10 @@ local function ensureLeaderstats(player: Player): IntValue
 		f.Parent = player
 		ls = f
 	end
-	local bani = (ls :: Instance):FindFirstChild("Bani") :: IntValue?
+	local bani = (ls :: Instance):FindFirstChild("Coins") :: IntValue?
 	if not bani then
 		local v = Instance.new("IntValue")
-		v.Name = "Bani"
+		v.Name = "Coins"
 		v.Parent = ls
 		bani = v
 	end
@@ -293,6 +310,12 @@ end
 
 function DataService.Init()
 	initStore()
+	Remotes.event("SetMusic").OnServerEvent:Connect(function(player: Player, on: any)
+		local data = profiles[player]
+		if data and type(on) == "boolean" then
+			data.muzicaOprita = not on
+		end
+	end)
 	Remotes.fn("GetInitialState").OnServerInvoke = function(player: Player)
 		-- asteapta putin incarcarea
 		local t = 0

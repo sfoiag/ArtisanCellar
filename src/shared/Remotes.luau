@@ -18,6 +18,8 @@ local EVENTS = {
 	"GlobalAnnounce", -- (key, args)
 	"CameraFace", -- () camera in spatele personajului dupa teleport
 	"Knocked", -- (directie | nil) lovit cu matura / revenire
+	"HeistMusic", -- (secunde) muzica intensa, pentru hot si pagubit
+	"BoardCrafted", -- (boardId, plata)
 	-- Client -> Server (doar intentii)
 	"PlaceItem", -- (itemId, raftIndex, slotIndex)
 	"Harvest", -- (uid)
@@ -35,6 +37,9 @@ local EVENTS = {
 	"TradeAction", -- (action, payload)
 	"SliceStop", -- (uid, t)
 	"BroomSwing", -- ()
+	"CraftBoard", -- (index comanda)
+	"RerollBoard", -- (index comanda)
+	"SetMusic", -- (pornita)
 }
 
 local FUNCTIONS = {

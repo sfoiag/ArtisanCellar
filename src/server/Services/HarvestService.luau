@@ -144,6 +144,9 @@ local function finish(player: Player, uid: string, perfect: boolean)
 			timestamp = os.time(),
 		})
 		d.statistici.recoltari += 1
+		if #p.mutatii == 0 then
+			d.norocMutatie = math.min(MutationsConfig.Luck.Max, d.norocMutatie + MutationsConfig.Luck.PerHarvest)
+		end
 		for _, id in p.mutatii do
 			d.statistici.mutatiiGasite[id] = true
 		end

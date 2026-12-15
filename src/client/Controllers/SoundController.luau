@@ -66,26 +66,4 @@ function SoundController.playAt(name: string, position: Vector3, pitchMul: numbe
 	end)
 end
 
--- Bucle ambientale (configurabile in AmbientConfig), cu fade-in lent
-function SoundController.Start()
-	local AmbientConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.AmbientConfig)
-	for _, a in AmbientConfig do
-		if a.id ~= "" then
-			local s = Instance.new("Sound")
-			s.Name = "Ambient_" .. a.name
-			s.SoundId = a.id
-			s.Volume = 0
-			s.Looped = true
-			s.Parent = SoundService
-			s:Play()
-			task.spawn(function()
-				for i = 1, 30 do
-					s.Volume = a.volume * i / 30
-					task.wait(0.1)
-				end
-			end)
-		end
-	end
-end
-
 return SoundController
