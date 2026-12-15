@@ -59,8 +59,15 @@ end
 
 local light, announced = nil, {}
 local started = false
+local musicStep = 0
 cmd.OnServerEvent:Connect(function(player, what, arg)
 	if what == "light" then light = arg return end
+	if what == "music" then
+		local calmOn, danger, loaded = arg[1], arg[2], arg[3]
+		musicStep += 1
+		check("music step " .. musicStep, loaded == 6 and (if musicStep == 2 then danger and not calmOn else calmOn and not danger), string.format("loaded=%d calm=%s danger=%s", loaded, tostring(calmOn), tostring(danger)))
+		return
+	end
 	if what == "sliceStart" then print("[TEST] slice started, aimed:", arg) return end
 	if what == "announce" then announced[arg] = true return end
 	if what ~= "ready" or started then return end
@@ -107,6 +114,7 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 		check("lost recipe announced", announced.ann_recipe)
 
 		-- 2. caravana
+		waitFor(function() return 300 - workspace:GetServerTimeNow() % 300 > 12 end, 20)
 		local before = data.inventarBaze.StrawberryJam or 0
 		money = data.bani
 		cmd:FireClient(player, "fire", "BuyItem", "StrawberryJam") task.wait(0.6)
@@ -198,6 +206,85 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 		check("timeout harvest, damaged value", p2 and p2.valoare == math.floor(18 * 50 * 0.85 + 0.5), p2 and p2.valoare)
 		task.wait(1.2)
 		check("big mutation announced", announced.ann_mutation) shot("announce")
+
+		-- 7b. platouri
+		check("3 orders ready", #data.comenzi == 3, table.concat(data.comenzi, ","))
+		local Boards, BM = require(Shared.Config.BoardsConfig), require(Shared.Modules.BoardMath)
+		local known = true
+		for _, b in data.comenzi do
+			for _, ing in Boards.ById[b].ingrediente do known = known and data.reteteDeblocate[ing.item] == true end
+		end
+		check("orders only use known recipes", known)
+		for _, b in Boards.List do
+			local n = 0
+			for _, ing in b.ingrediente do n += ing.n end
+			check("board pays above selling: " .. b.id, BM.multiplier(b) > 1.35 and n >= 3 and n <= 5, BM.multiplier(b))
+		end
+		check("luck: no bonus after mutated harvests", data.norocMutatie == 0, data.norocMutatie)
+		data.inventarProduseFinite = {}
+		data.comenzi = { "Snack", "Golden", "Royal" }
+		cmd:FireClient(player, "fire", "CraftBoard", 1) task.wait(0.5)
+		check("cannot craft without products", data.comenzi[1] == "Snack" and data.ultimulPlatou == "")
+		local function give(id, v)
+			table.insert(data.inventarProduseFinite, { uid = id .. v, itemId = id, mutatii = {}, marimeMultiplicator = 1, valoare = v, timestamp = 0 })
+		end
+		for _, id in { "StrawberryJam", "Pickles", "Cheddar", "Honey", "TruffleWheel", "Parmesan", "Balsamic", "Honey" } do give(id, 100) end
+		give("StrawberryJam", 500)
+		Data.sync(player)
+		cmd:FireClient(player, "open", "Platouri") task.wait(0.5) shot("boards")
+		cmd:FireClient(player, "open", "Platouri")
+		money = data.bani
+		cmd:FireClient(player, "fire", "CraftBoard", 1) task.wait(0.6)
+		check("craft pays sum x bonus, best products", data.bani - money == math.floor(700 * 1.5 + 0.5), data.bani - money)
+		check("products used up, new order drawn", #data.inventarProduseFinite == 6 and #data.comenzi == 3 and data.comenzi[1] ~= "Snack", data.comenzi[1])
+		task.wait(1.2) shot("reveal")
+		data.comenzi = { "Royal", "Golden", "Picnic" }
+		money = data.bani
+		cmd:FireClient(player, "fire", "CraftBoard", 1) task.wait(1.6)
+		check("royal board", data.bani - money == math.floor(400 * BM.multiplier(Boards.ById.Royal) + 0.5), data.bani - money)
+		check("royal announced", announced.ann_board) shot("royal")
+		local was = data.comenzi[2]
+		cmd:FireClient(player, "fire", "RerollBoard", 2) task.wait(0.4)
+		check("swap order", data.comenzi[2] ~= was)
+		was = data.comenzi[2]
+		cmd:FireClient(player, "fire", "RerollBoard", 2) task.wait(0.4)
+		check("swap has cooldown", data.comenzi[2] == was)
+		task.wait(3)
+		cmd:FireClient(player, "look", c.origin * CFrame.lookAt(Vector3.new(-3.2, 6.2, -2.1), Vector3.new(0, 3.5, -2.1))) task.wait(1) shot("tableboard")
+		cmd:FireClient(player, "look", nil)
+
+		-- 7c. noroc + muzica
+		local Mut = require(Shared.Config.MutationsConfig)
+		cmd:FireClient(player, "fire", "PlaceItem", "StrawberryJam", { 1, 3 }) task.wait(0.6)
+		local jam2 = data.plasate[1]
+		check("second jam placed", jam2)
+		local ev = require(Shared.Config.EnvironmentConfig).ById.Umiditate
+		local oldChance = Mut.ById.MucegaiAzuriu.sansaPeTick
+		Mut.ById.MucegaiAzuriu.sansaPeTick = 0
+		for i = 1, 20 do
+			Env.mutationTick(ev) Env.settleLuck()
+			if i == 1 then check("luck +10% after unlucky event", math.abs(data.norocMutatie - 0.1) < 1e-6, data.norocMutatie) end
+		end
+		check("luck capped", data.norocMutatie == Mut.Luck.Max, data.norocMutatie)
+		cmd:FireClient(player, "open", "Retete", "tab_mutations") task.wait(0.4) shot("luck")
+		cmd:FireClient(player, "open", "Retete")
+		-- 40% x (1 + 150%) = 100%: cu noroc plin trebuie sa iasa sigur
+		Mut.ById.MucegaiAzuriu.sansaPeTick = 0.4
+		Env.mutationTick(ev) Env.settleLuck()
+		check("full luck multiplies chance, then resets", data.norocMutatie == 0 and #jam2.mutatii == 1)
+		Mut.ById.MucegaiAzuriu.sansaPeTick = oldChance
+		jam2.mutatii = {} jam2.progres = 30
+		cmd:FireClient(player, "fire", "Harvest", jam2.uid)
+		check("plain harvest adds 3% luck", waitFor(function() return math.abs(data.norocMutatie - 0.03) < 1e-6 end, 6), data.norocMutatie)
+		task.wait(2)
+		data.inventarBaze.StrawberryJam = 5
+		cmd:FireClient(player, "fire", "PlaceItem", "StrawberryJam", { 0 / 0, 1 }) task.wait(0.5)
+		check("NaN shelf rejected", data.inventarBaze.StrawberryJam == 5 and #data.plasate == 0)
+		cmd:FireClient(player, "music") task.wait(0.6)
+		Remotes.event("HeistMusic"):FireClient(player, 4) task.wait(2.5)
+		cmd:FireClient(player, "music") task.wait(6)
+		cmd:FireClient(player, "music") task.wait(0.6)
+		check("music checks ran", musicStep == 3)
 
 		-- 8. eclipsa
 		Env.trigger("Eclipsa")

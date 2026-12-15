@@ -34,7 +34,17 @@ cmd.OnClientEvent:Connect(function(what, a, b, c)
 	elseif what == "fire" then
 		Remotes.event(a):FireServer(b, table.unpack(c or {}))
 	elseif what == "open" then
-		require(player.PlayerScripts.Client.UI.Windows).open(a)
+		require(player.PlayerScripts.Client.UI.Windows).open(a, b)
+	elseif what == "music" then
+		local calmOn, danger, loaded = false, false, 0
+		for _, s in game:GetService("SoundService"):GetChildren() do
+			if string.sub(s.Name, 1, 6) == "Music_" then
+				if s.IsLoaded and s.TimeLength > 60 then loaded += 1 end
+				local on = s.IsPlaying and s.Volume > 0.2
+				if s.Name == "Music_Roof Pursuit" then danger = on else calmOn = calmOn or on end
+			end
+		end
+		cmd:FireServer("music", { calmOn, danger, loaded })
 	elseif what == "light" then
 		cmd:FireServer("light", game.Lighting.Brightness)
 	elseif what == "look" then
@@ -46,3 +56,20 @@ cmd.OnClientEvent:Connect(function(what, a, b, c)
 	end
 end)
 cmd:FireServer("ready")
+
+-- un clic real pe fereastra de test nu trebuie sa influenteze rezultatele
+local shield = Instance.new("ScreenGui")
+shield.Name = "TestShield"
+shield.IgnoreGuiInset = true
+shield.ResetOnSpawn = false
+shield.DisplayOrder = 1000
+local catcher = Instance.new("TextButton")
+catcher.Size = UDim2.fromScale(1, 1)
+catcher.BackgroundTransparency = 1
+catcher.Text = ""
+catcher.Parent = shield
+shield.Parent = player.PlayerGui
+local State = require(player.PlayerScripts:WaitForChild("Client"):WaitForChild("Controllers"):WaitForChild("ClientState"))
+game:GetService("RunService").RenderStepped:Connect(function()
+	State.busy = true
+end)

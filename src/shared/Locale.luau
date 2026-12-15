@@ -14,6 +14,7 @@ local MutationsConfig = require(Config.MutationsConfig)
 local ToolsConfig = require(Config.ToolsConfig)
 local EnvironmentConfig = require(Config.EnvironmentConfig)
 local DropsConfig = require(Config.DropsConfig)
+local BoardsConfig = require(Config.BoardsConfig)
 
 export type Lang = string -- "ro" | "en"
 
@@ -168,6 +169,24 @@ local STRINGS: { [string]: { ro: string, en: string } } = {
 	n_whack_ok = { ro = "L-ai dat afară pe {name}!", en = "You swept {name} out!" },
 	n_banned = { ro = "Nu ești binevenit aici încă {n}s.", en = "You're not welcome here for {n}s." },
 
+	-- Platouri (comenzi speciale)
+	side_boards = { ro = "Platouri", en = "Boards" },
+	win_boards = { ro = "Comenzi de Platouri", en = "Charcuterie Orders" },
+	prompt_board = { ro = "Pregătește un platou", en = "Prepare a board" },
+	btn_craft = { ro = "Servește!", en = "Serve!" },
+	btn_reroll = { ro = "Alta", en = "Swap" },
+	board_bonus = { ro = "Bonus platou x{mult}", en = "Board bonus x{mult}" },
+	board_collect = { ro = "Mai ai de recoltat", en = "Keep harvesting" },
+	board_done = { ro = "Platou servit!", en = "Board served!" },
+	n_board_missing = { ro = "Îți mai lipsesc produse pentru platoul ăsta.", en = "You're still missing products for this board." },
+	n_board_wait = { ro = "Poți schimba altă comandă în {n} min.", en = "You can swap another order in {n} min." },
+	ann_board = { ro = "<b>{name}</b> a servit: {board}!", en = "<b>{name}</b> served the {board}!" },
+
+	-- Noroc la mutatii
+	luck_head = { ro = "Norocul tău la mutații: +{n}%", en = "Your mutation luck: +{n}%" },
+	luck_info = { ro = "Crește cât timp nu primești mutații și revine la 0 când primești una.", en = "Grows while you get no mutations and resets when you get one." },
+	n_luck = { ro = "Nicio mutație de data asta. Norocul tău crește: +{n}%", en = "No mutation this time. Your luck grows: +{n}%" },
+
 	-- Anunturi pe server
 	ann_mutation = { ro = "<b>{name}</b> a recoltat {item} {mut} (x{mult})!", en = "<b>{name}</b> harvested a {mut} {item} (x{mult})!" },
 	ann_recipe = { ro = "<b>{name}</b> a găsit o Rețetă Pierdută: {item}!", en = "<b>{name}</b> found a Lost Recipe: {item}!" },
@@ -220,6 +239,8 @@ local function lookupDef(kind: string, id: string): any
 		return MutationsConfig.ById[id]
 	elseif kind == "tool" then
 		return ToolsConfig.ById[id]
+	elseif kind == "board" then
+		return BoardsConfig.ById[id]
 	elseif kind == "event" then
 		return EnvironmentConfig.ById[id]
 	elseif kind == "drop" then

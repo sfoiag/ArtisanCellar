@@ -2,6 +2,7 @@
 -- Ferestre tip pagina de jurnal de artizan: Inventar, Carte de Retete, Magazin, Vizite, Trading.
 -- Clientul doar afiseaza si trimite intentii; serverul valideaza tot.
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -10,11 +11,14 @@ local Remotes = require(Shared.Remotes)
 local ItemsConfig = require(Shared.Config.ItemsConfig)
 local ToolsConfig = require(Shared.Config.ToolsConfig)
 local MutationsConfig = require(Shared.Config.MutationsConfig)
+local BoardsConfig = require(Shared.Config.BoardsConfig)
+local BoardMath = require(Shared.Modules.BoardMath)
 local Types = require(Shared.Types)
 local Locale = require(Shared.Locale)
 
 local C = require(script.Parent.Components)
 local HUD = require(script.Parent.HUD)
+local BoardReveal = require(script.Parent.BoardReveal)
 local ClientState = require(script.Parent.Parent.Controllers.ClientState)
 local SoundController = require(script.Parent.Parent.Controllers.SoundController)
 
@@ -23,7 +27,7 @@ type FinishedProduct = Types.FinishedProduct
 
 local player = Players.LocalPlayer
 
-local Windows = {}
+local Windows = { open = nil :: any, close = nil :: any }
 
 local gui: ScreenGui
 local window: Frame
@@ -229,10 +233,13 @@ pages.Retete = {
 			for _, m in MutationsConfig.List do
 				table.insert(list, m)
 			end
-			local at = rows(#list, 0.22)
+			local at = rows(#list + 1, 0.22)
+			local head = card(at(1))
+			C.label(head, Locale.t("luck_head", { n = math.floor(d.norocMutatie * 100 + 0.5) }), UDim2.fromScale(0.9, 0.36), UDim2.fromScale(0.05, 0.12), Theme.Cupru, Theme.Font)
+			C.label(head, Locale.t("luck_info"), UDim2.fromScale(0.9, 0.3), UDim2.fromScale(0.05, 0.54), Theme.Stejar, Theme.FontText)
 			for i, m in list do
 				local known = d.statistici.mutatiiGasite[m.id] == true
-				local f = card(at(i))
+				local f = card(at(i + 1))
 				local orb = Instance.new("Frame")
 				orb.Size = UDim2.fromScale(0.12, 0.7)
 				orb.Position = UDim2.fromScale(0.03, 0.15)
@@ -310,6 +317,95 @@ pages.Magazin = {
 	end,
 }
 
+-- COMENZI DE PLATOURI
+local BOARD_VELVET: { [string]: { Color3 } } = {
+	Comun = { Color3.fromHex("7A5A3C"), Color3.fromHex("4A3322") },
+	Rar = { Color3.fromHex("3F6B52"), Color3.fromHex("1F3A2C") },
+	Epic = { Color3.fromHex("54406E"), Color3.fromHex("2B2040") },
+	Legendar = { Color3.fromHex("6E2E2A"), Color3.fromHex("35141A") },
+	Mitic = { Color3.fromHex("2F3A55"), Color3.fromHex("12151F") },
+}
+
+pages.Platouri = {
+	title = "win_boards",
+	render = function()
+		local d = ClientState.data
+		if not d then
+			return
+		end
+		local at = rows(#d.comenzi, 0.49)
+		for i, id in d.comenzi do
+			local board = BoardsConfig.ById[id]
+			if not board then
+				continue
+			end
+			local chosen, have = BoardMath.pick(d.inventarProduseFinite, board)
+			local f = card(at(i))
+			-- platoul 3D pe catifea
+			local velvet = Instance.new("Frame")
+			velvet.Size = UDim2.fromScale(0.4, 0.88)
+			velvet.Position = UDim2.fromScale(0.015, 0.06)
+			velvet.BackgroundColor3 = Color3.new(1, 1, 1)
+			velvet.ZIndex = 4
+			velvet.Parent = f
+			C.corner(velvet, 0.08)
+			C.stroke(velvet, Theme.Auriu, 2)
+			local v = BOARD_VELVET[board.raritate]
+			C.gradient(velvet, v[1], v[2])
+			BoardReveal.viewport(velvet, id, UDim2.fromScale(1, 0.94), UDim2.fromScale(0, 0.03))
+
+			local function left(text: string, w: number, h: number, x: number, y: number, color: Color3, font: Enum.Font): TextLabel
+				local l = C.label(f, text, UDim2.fromScale(w, h), UDim2.fromScale(x, y), color, font)
+				l.TextXAlignment = Enum.TextXAlignment.Left
+				return l
+			end
+			left(Locale.name(board), 0.4, 0.15, 0.435, 0.06, ItemsConfig.RarityColors[board.raritate], Theme.Font)
+			left(`<i>{Locale.desc(board)}</i>`, 0.54, 0.1, 0.435, 0.215, Theme.Stejar, Theme.FontText)
+			local tag = C.label(f, Locale.rarity(board.raritate), UDim2.fromScale(0.13, 0.11), UDim2.fromScale(0.855, 0.08), Theme.Pergament, Theme.Font)
+			tag.BackgroundTransparency = 0
+			tag.BackgroundColor3 = ItemsConfig.RarityColors[board.raritate]
+			C.corner(tag, 0.5)
+			local pad = Instance.new("UIPadding")
+			pad.PaddingLeft = UDim.new(0.1, 0)
+			pad.PaddingRight = UDim.new(0.1, 0)
+			pad.PaddingTop = UDim.new(0.08, 0)
+			pad.PaddingBottom = UDim.new(0.08, 0)
+			pad.Parent = tag
+
+			-- ingrediente
+			for k, ing in board.ingrediente do
+				local count = math.min(have[ing.item] or 0, ing.n)
+				local ok = count >= ing.n
+				local chip = Instance.new("Frame")
+				chip.Size = UDim2.fromScale(0.128, 0.34)
+				chip.Position = UDim2.fromScale(0.435 + (k - 1) * 0.138, 0.345)
+				chip.BackgroundColor3 = if ok then Color3.fromHex("DDE6C8") else Theme.PergamentInchis
+				chip.ZIndex = 4
+				chip.Parent = f
+				C.corner(chip, 0.14)
+				C.stroke(chip, if ok then Theme.Salvie else Theme.Stejar, 2, if ok then 0 else 0.5)
+				HUD.viewport(chip, ing.item, UDim2.fromScale(0.9, 0.64), UDim2.fromScale(0.05, 0.02))
+				C.label(chip, `{count}/{ing.n}`, UDim2.fromScale(0.9, 0.3), UDim2.fromScale(0.05, 0.67), if ok then Theme.Salvie else Theme.Cupru, Theme.Font).ZIndex = 6
+			end
+
+			local pay = if chosen then BoardMath.reward(chosen, board) else BoardMath.baseReward(board)
+			left(`{if chosen then "" else "~"}{C.formatMoney(pay)} 💰`, 0.25, 0.13, 0.435, 0.72, Theme.Cerneala, Theme.Font)
+			left(Locale.t("board_bonus", { mult = BoardMath.multiplier(board) }), 0.24, 0.08, 0.435, 0.855, Theme.Salvie, Theme.Font)
+			if chosen then
+				smallButton(f, Locale.t("btn_craft"), UDim2.fromScale(0.19, 0.21), UDim2.fromScale(0.79, 0.725), function()
+					Windows.close()
+					Remotes.event("CraftBoard"):FireServer(i)
+				end, Theme.Salvie)
+			else
+				C.label(f, Locale.t("board_collect"), UDim2.fromScale(0.19, 0.1), UDim2.fromScale(0.79, 0.78), Theme.Stejar, Theme.FontText)
+			end
+			smallButton(f, Locale.t("btn_reroll"), UDim2.fromScale(0.095, 0.21), UDim2.fromScale(0.685, 0.725), function()
+				Remotes.event("RerollBoard"):FireServer(i)
+			end, Theme.Stejar)
+		end
+	end,
+}
+
 -- VIZITE & SCHIMBURI
 pages.Vizite = {
 	title = "win_neighbors",
@@ -371,7 +467,7 @@ local function buildTabs()
 	end
 end
 
-function Windows.open(name: string)
+function Windows.open(name: string, tab: string?)
 	if current == name then
 		Windows.close()
 		return
@@ -381,12 +477,12 @@ function Windows.open(name: string)
 		return
 	end
 	local d = ClientState.data
-	if name == "Magazin" and d and not d.hookFacut then
+	if (name == "Magazin" or name == "Platouri") and d and not d.hookFacut then
 		ClientState.notify(Locale.t("n_shop_locked"), "info")
 		return
 	end
 	current = name
-	currentTab = if page.tabs then page.tabs[1] else nil
+	currentTab = tab or (if page.tabs then page.tabs[1] else nil)
 	titleLbl.Text = Locale.t(page.title)
 	buildTabs()
 	render()
@@ -677,8 +773,16 @@ function Windows.Start()
 	HUD.addSideButton(Locale.t("side_shop"), "🧺", 3, function()
 		Windows.open("Magazin")
 	end)
-	HUD.addSideButton(Locale.t("side_neighbors"), "🏡", 4, function()
+	HUD.addSideButton(Locale.t("side_boards"), "🍇", 4, function()
+		Windows.open("Platouri")
+	end)
+	HUD.addSideButton(Locale.t("side_neighbors"), "🏡", 5, function()
 		Windows.open("Vizite")
+	end)
+	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt)
+		if prompt.Name == "BoardPrompt" and current ~= "Platouri" then
+			Windows.open("Platouri")
+		end
 	end)
 
 	ClientState.DataChanged:Connect(function()

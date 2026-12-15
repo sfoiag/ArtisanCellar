@@ -15,6 +15,7 @@ local ORDER = {
 	"CaravanService",
 	"CellarSecurityService",
 	"OnboardingService",
+	"BoardService",
 	"TradeService",
 }
 

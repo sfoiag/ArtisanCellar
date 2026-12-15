@@ -20,6 +20,7 @@ local B = {}
 ------------------------------------------------------------------
 B.HALF_W = 17
 B.HALF_L = 40
+B.BOARD_SPOT = CFrame.new(0, 3.35, -2.15) * CFrame.Angles(0, math.rad(90), 0) -- pe masa de degustare
 B.WALL_H = 10
 B.VAULT_B = 7 -- inaltimea boltii eliptice peste peretele drept
 B.SLOT_SPACING = 3.2
@@ -776,7 +777,7 @@ local function buildCenter(decor: Instance, o: CFrame)
 		neon(ball(m, "Flame", Vector3.new(0.12, 0.22, 0.12), tip * CFrame.new(0, 0.72, 0), C.flame, Enum.Material.Neon))
 	end
 	-- clopot de sticla cu branza
-	local cl = t * CFrame.new(0, 3.35, -3)
+	local cl = t * CFrame.new(0, 3.35, -4.2)
 	V(m, "ClocheBoard", cl, 0, 0.12, 1.4, C.walnutLight, Enum.Material.Wood)
 	local wedge = Instance.new("WedgePart")
 	wedge.Size = Vector3.new(0.3, 0.45, 0.6)
@@ -796,6 +797,18 @@ local function buildCenter(decor: Instance, o: CFrame)
 	P(m, "LedgerR", Vector3.new(0.65, 0.08, 0.9), lg * CFrame.new(0.33, 0.04, 0) * CFrame.Angles(0, 0, math.rad(-4)), C.cream, Enum.Material.SmoothPlastic)
 	P(m, "LedgerCover", Vector3.new(1.4, 0.03, 0.96), lg * CFrame.new(0, -0.015, 0), C.leather, Enum.Material.Leather)
 	V(m, "Inkwell", t * CFrame.new(-0.8, 3.35, 3.4), 0, 0.3, 0.3, C.soot, Enum.Material.Glass)
+	-- locul unde se pregatesc platourile
+	local spot = P(m, "BoardSpot", Vector3.new(2.4, 0.4, 1.6), o * B.BOARD_SPOT, C.marble, Enum.Material.SmoothPlastic)
+	spot.Transparency = 1
+	spot.CastShadow = false
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "BoardPrompt"
+	prompt.MaxActivationDistance = 8
+	prompt.RequiresLineOfSight = false
+	B.localize(prompt, "ActionText", "prompt_board")
+	B.localize(prompt, "ObjectText", "win_boards")
+	prompt:AddTag("OwnerPrompt")
+	prompt.Parent = spot
 	noQuery(m)
 	m.Parent = decor
 end

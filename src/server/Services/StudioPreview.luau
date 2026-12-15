@@ -44,10 +44,15 @@ local function previewData(): PlayerData
 		reteteDeblocate = {},
 		nivelPivnita = 3,
 		plasate = {},
-		statistici = { recoltari = 0, mutatiiGasite = {}, baniTotal = 0 },
+		statistici = { recoltari = 0, mutatiiGasite = {}, baniTotal = 0, platouri = 0 },
 		lastLogoutTimestamp = os.time(),
 		hookFacut = true,
 		caravana = { ciclu = -1, cumparat = {} },
+		norocMutatie = 0,
+		comenzi = {},
+		comandaSchimb = 0,
+		ultimulPlatou = "",
+		muzicaOprita = false,
 	}
 end
 

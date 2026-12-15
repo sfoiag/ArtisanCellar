@@ -98,8 +98,12 @@ Fără hărți goale sau blocuri gri. Construiește din cod un mediu care arată
 - **Iteme ușor de înțeles**, fără alcool (Dulceață de Căpșuni, Castraveți Murați, Cheddar, Miere de Flori, Sirop de Arțar, Oțet Balsamic, Parmezan, Roată cu Trufe), cu nume simple pentru mutații, evenimente și unelte.
 - **Joc bilingv RO/EN**: orice text nou merge în `src/shared/Locale.luau`.
 - **Rulare continuă**: fără oprire între faze; branch separat, merge local în `main`, push.
+- **Platouri (charcuterie)**: comenzi speciale din produse existente, plătite după raritate (`BoardsConfig`, `BoardService`).
+- **Muzică**: calmă pe fundal, intensă la furt pentru hoț și păgubit (`MusicConfig`).
+- **Noroc la mutații**: șansa crește puțin cât timp jucătorul nu primește mutații și revine la 0 când primește una (`MutationsConfig.Luck`).
 - Fără suprafețe coplanare (z-fighting). Ferestrele cu liste nu se rotesc la animație (Roblox nu mai decupează conținutul).
 
 ## VERIFICARE
 - `check.ps1` = luau-lsp + selene.
-- `test.project.json` + `test/` = auto-test în Play (hook, tăiere, caravană, ușă, furtișag, mătură, vizită, evenimente); scrie `[TEST]` în Output. Nu intră în jocul final.
+- `test.project.json` + `test/` = auto-test în Play (hook, tăiere, caravană, ușă, furtișag, mătură, vizită, evenimente, platouri, noroc, muzică); scrie `[TEST]` în Output. Nu intră în jocul final.
+- `LANSARE.md` = pașii de publicare pe Roblox.

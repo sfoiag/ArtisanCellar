@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared.Types)
 local SecurityConfig = require(Shared.Config.SecurityConfig)
+local MusicConfig = require(Shared.Config.MusicConfig)
 local ItemsConfig = require(Shared.Config.ItemsConfig)
 local ToolsConfig = require(Shared.Config.ToolsConfig)
 local Remotes = require(Shared.Remotes)
@@ -30,6 +31,11 @@ local tasted: { [Player]: { [string]: number } } = {} -- hot -> uid -> cand
 
 local function notify(p: Player, key: string, args: { [string]: any }?, kind: string)
 	Remotes.event("Notify"):FireClient(p, key, args, kind)
+end
+
+local function heistMusic(a: Player, b: Player, seconds: number)
+	Remotes.event("HeistMusic"):FireClient(a, seconds)
+	Remotes.event("HeistMusic"):FireClient(b, seconds)
 end
 
 local function rootOf(p: Player): BasePart?
@@ -133,6 +139,7 @@ function CellarSecurityService.steal(thief: Player, owner: Player, uid: string):
 		d.bani += gain
 		d.statistici.baniTotal += gain
 	end)
+	heistMusic(thief, owner, MusicConfig.StealTail)
 	notify(thief, "n_stole", { n = gain }, "success")
 	notify(owner, "n_thief_done", { name = thief.DisplayName, item = itemId }, "error")
 	return true
@@ -154,6 +161,7 @@ local function addPrompt(owner: Player, model: Model, uid: string)
 	prompt.PromptButtonHoldBegan:Connect(function(thief: Player)
 		if not stealBlocked(thief, owner, uid) then
 			began[thief] = os.clock()
+			heistMusic(thief, owner, SecurityConfig.HoldSeconds + MusicConfig.HoldTail)
 			notify(owner, "n_thief", { name = thief.DisplayName }, "alert")
 		end
 	end)
@@ -261,6 +269,7 @@ function CellarSecurityService.whack(owner: Player, victim: Player)
 	local restore = ragdoll(char)
 	hum.PlatformStand = true
 	Remotes.event("Knocked"):FireClient(victim, (dir + Vector3.new(0, 0.7, 0)) * SecurityConfig.Knockback)
+	heistMusic(victim, owner, MusicConfig.WhackTail)
 	notify(victim, "n_whacked", { name = owner.DisplayName }, "error")
 	notify(owner, "n_whack_ok", { name = victim.DisplayName }, "success")
 	task.delay(SecurityConfig.RagdollTime, function()

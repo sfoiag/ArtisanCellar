@@ -56,10 +56,15 @@ export type PlayerData = {
 	reteteDeblocate: { [string]: boolean },
 	nivelPivnita: number,
 	plasate: { PlacedItem },
-	statistici: { recoltari: number, mutatiiGasite: { [string]: boolean }, baniTotal: number },
+	statistici: { recoltari: number, mutatiiGasite: { [string]: boolean }, baniTotal: number, platouri: number },
 	lastLogoutTimestamp: number,
 	hookFacut: boolean, -- a trecut de primul minut ghidat
 	caravana: { ciclu: number, cumparat: { [string]: number } },
+	norocMutatie: number, -- bonus adunat cat timp nu primesti mutatii (0.5 = +50% sansa)
+	comenzi: { string }, -- platourile comandate acum
+	comandaSchimb: number, -- cand a fost schimbata ultima data o comanda
+	ultimulPlatou: string, -- expus pe masa din pivnita ("" = niciunul)
+	muzicaOprita: boolean,
 }
 
 export type MutationDef = {
