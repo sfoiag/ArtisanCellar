@@ -263,19 +263,22 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 		Mut.ById.MucegaiAzuriu.sansaPeTick = 0
 		for i = 1, 20 do
 			Env.mutationTick(ev) Env.settleLuck()
-			if i == 1 then check("luck +10% after unlucky event", math.abs(data.norocMutatie - 0.1) < 1e-6, data.norocMutatie) end
+			if i == 1 then check("luck grows after unlucky event", math.abs(data.norocMutatie - Mut.Luck.PerEvent) < 1e-6, data.norocMutatie) end
 		end
 		check("luck capped", data.norocMutatie == Mut.Luck.Max, data.norocMutatie)
 		cmd:FireClient(player, "open", "Retete", "tab_mutations") task.wait(0.4) shot("luck")
 		cmd:FireClient(player, "open", "Retete")
-		-- 40% x (1 + 150%) = 100%: cu noroc plin trebuie sa iasa sigur
-		Mut.ById.MucegaiAzuriu.sansaPeTick = 0.4
+		for _, id in { "Bioluminiscent", "Cosmic" } do
+			check("luck never boosts " .. id, Env.chanceFor(id, Mut.Luck.Max) == Mut.ById[id].sansaPeTick)
+		end
+		-- cu noroc plin sansa trece de 100%: trebuie sa iasa sigur
+		Mut.ById.MucegaiAzuriu.sansaPeTick = 1.01 / (1 + Mut.Luck.Max)
 		Env.mutationTick(ev) Env.settleLuck()
 		check("full luck multiplies chance, then resets", data.norocMutatie == 0 and #jam2.mutatii == 1)
 		Mut.ById.MucegaiAzuriu.sansaPeTick = oldChance
 		jam2.mutatii = {} jam2.progres = 30
 		cmd:FireClient(player, "fire", "Harvest", jam2.uid)
-		check("plain harvest adds 3% luck", waitFor(function() return math.abs(data.norocMutatie - 0.03) < 1e-6 end, 6), data.norocMutatie)
+		check("plain harvest adds luck", waitFor(function() return math.abs(data.norocMutatie - Mut.Luck.PerHarvest) < 1e-6 end, 6), data.norocMutatie)
 		task.wait(2)
 		data.inventarBaze.StrawberryJam = 5
 		cmd:FireClient(player, "fire", "PlaceItem", "StrawberryJam", { 0 / 0, 1 }) task.wait(0.5)

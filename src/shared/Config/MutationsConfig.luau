@@ -66,9 +66,11 @@ return {
 	-- Noroc adunat: cat timp nu primesti mutatii, sansele cresc putin cate putin (relativ la
 	-- sansa de baza) si revin la normal cand primesti una
 	Luck = {
-		PerHarvest = 0.03, -- produs recoltat fara nicio mutatie
-		PerEvent = 0.1, -- eveniment de mutatie din care nu ai primit nimic
-		Max = 1.5, -- cel mult +150%
+		PerHarvest = 0.01, -- produs recoltat fara nicio mutatie
+		PerEvent = 0.05, -- eveniment de mutatie din care nu ai primit nimic
+		Max = 0.5, -- cel mult +50%
+		-- mutatiile mari raman mereu la sansa de baza, ca sa fie cu adevarat rare
+		Excluded = { Bioluminiscent = true, Cosmic = true } :: { [string]: boolean },
 	},
 	-- Gigant Artizanal: se ruleaza la plasare
 	Gigant = {

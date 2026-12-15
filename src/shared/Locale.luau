@@ -184,7 +184,7 @@ local STRINGS: { [string]: { ro: string, en: string } } = {
 
 	-- Noroc la mutatii
 	luck_head = { ro = "Norocul tău la mutații: +{n}%", en = "Your mutation luck: +{n}%" },
-	luck_info = { ro = "Crește cât timp nu primești mutații și revine la 0 când primești una.", en = "Grows while you get no mutations and resets when you get one." },
+	luck_info = { ro = "Crește până primești o mutație. Luminos și Cosmic rămân mereu la fel de rare.", en = "Grows until you get a mutation. Glowing and Cosmic always stay just as rare." },
 	n_luck = { ro = "Nicio mutație de data asta. Norocul tău crește: +{n}%", en = "No mutation this time. Your luck grows: +{n}%" },
 
 	-- Anunturi pe server
