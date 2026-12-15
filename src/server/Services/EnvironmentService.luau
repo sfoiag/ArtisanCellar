@@ -69,6 +69,11 @@ function EnvironmentService.settleLuck()
 	table.clear(took)
 end
 
+function EnvironmentService.chanceFor(mutId: string, luck: number): number
+	local base = MutationsConfig.ById[mutId].sansaPeTick
+	return if MutationsConfig.Luck.Excluded[mutId] then base else base * (1 + luck)
+end
+
 -- Ruleaza sansele de mutatie pentru toate produsele de pe rafturi
 function EnvironmentService.mutationTick(ev: EnvironmentEventDef)
 	local mutId = ev.mutatie
@@ -81,7 +86,7 @@ function EnvironmentService.mutationTick(ev: EnvironmentEventDef)
 	end
 	for player, data in DataService.getAll() do
 		local gained = {}
-		local chance = mut.sansaPeTick * (1 + data.norocMutatie)
+		local chance = EnvironmentService.chanceFor(mutId, data.norocMutatie)
 		for _, p in data.plasate do
 			if not p.blocat and #p.mutatii < MutationsConfig.MaxMutatii and not table.find(p.mutatii, mutId) then
 				took[player] = took[player] or false
