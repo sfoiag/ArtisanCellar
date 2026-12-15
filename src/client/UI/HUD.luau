@@ -72,6 +72,7 @@ local KIND_COLORS: { [string]: Color3 } = {
 	error = Color3.fromHex("9C4A3A"),
 	rare = Theme.Auriu,
 	event = Theme.Noapte,
+	alert = Color3.fromHex("C2302A"),
 }
 
 function HUD.toast(text: string, kind: string)
@@ -89,6 +90,8 @@ function HUD.toast(text: string, kind: string)
 	C.popIn(f)
 	if kind == "error" then
 		SoundController.play("Error")
+	elseif kind == "alert" then
+		SoundController.play("Bell", 1.4)
 	elseif kind == "rare" then
 		SoundController.play("Crystal")
 	end
@@ -143,7 +146,7 @@ local function rebuildHotbar(data: PlayerData)
 		end
 	end
 	local n = #wanted
-	local w = 1 / math.max(n, 1)
+	local w = math.min(0.125, 1 / math.max(n, 1))
 	for i, id in wanted do
 		local b = slots[id]
 		if not b then
@@ -177,7 +180,7 @@ local function rebuildHotbar(data: PlayerData)
 			b = nb
 		end
 		local btn = b :: TextButton
-		btn.Position = UDim2.fromScale(w * (i - 0.5), btn.Position.Y.Scale)
+		btn.Position = UDim2.fromScale(0.5 + w * (i - (n + 1) / 2), btn.Position.Y.Scale)
 		local newSize = UDim2.fromScale(math.min(0.12, w * 0.9), 0.9)
 		sizeSetters[id](newSize)
 		local count = btn:FindFirstChild("Count") :: TextLabel
@@ -247,11 +250,11 @@ function HUD.Init()
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	-- Bani (eticheta de lemn agatata)
-	moneyTag = C.woodTag(gui, "Money", UDim2.fromScale(0.16, 0.075), UDim2.fromScale(0.1, 0.06))
+	moneyTag = C.woodTag(gui, "Money", UDim2.fromScale(0.16, 0.075), UDim2.fromScale(0.1, 0.93))
 	C.aspect(moneyTag, 3.4)
 	moneyLabel = C.label(moneyTag, "0", UDim2.fromScale(0.62, 0.7), UDim2.fromScale(0.32, 0.15), Theme.Pergament, Theme.Font)
 	moneyLabel.TextXAlignment = Enum.TextXAlignment.Left
-	C.label(moneyTag, "🪙", UDim2.fromScale(0.24, 0.75), UDim2.fromScale(0.05, 0.12), Theme.Felinar, Theme.Font)
+	C.label(moneyTag, "💰", UDim2.fromScale(0.24, 0.75), UDim2.fromScale(0.05, 0.12), Theme.Felinar, Theme.Font)
 
 	-- Hotbar
 	hotbar = Instance.new("Frame")
@@ -269,7 +272,7 @@ function HUD.Init()
 	toastHolder.Name = "Toasts"
 	toastHolder.BackgroundTransparency = 1
 	toastHolder.AnchorPoint = Vector2.new(0.5, 0)
-	toastHolder.Position = UDim2.fromScale(0.5, 0.11)
+	toastHolder.Position = UDim2.fromScale(0.5, 0.26)
 	toastHolder.Size = UDim2.fromScale(0.3, 0.32)
 	toastHolder.Parent = gui
 	C.aspect(toastHolder, 2.6)
@@ -284,13 +287,13 @@ function HUD.Init()
 	sideBar.Name = "SideBar"
 	sideBar.BackgroundTransparency = 1
 	sideBar.AnchorPoint = Vector2.new(0, 0.5)
-	sideBar.Position = UDim2.fromScale(0.012, 0.5)
+	sideBar.Position = UDim2.fromScale(0.012, 0.62)
 	sideBar.Size = UDim2.fromScale(0.13, 0.36)
 	sideBar.Parent = gui
 	C.aspect(sideBar, 0.75)
 
 	-- Banner eveniment
-	envBanner = C.parchment(gui, "EnvBanner", UDim2.fromScale(0.26, 0.07), UDim2.fromScale(0.5, 0.06), 5.5)
+	envBanner = C.parchment(gui, "EnvBanner", UDim2.fromScale(0.24, 0.06), UDim2.fromScale(0.5, 0.125), 5.5)
 	envBanner.Visible = false
 	envTitle = C.label(envBanner, "", UDim2.fromScale(0.7, 0.7), UDim2.fromScale(0.05, 0.15), Theme.Cerneala, Theme.Font)
 	envTimer = C.label(envBanner, "", UDim2.fromScale(0.2, 0.6), UDim2.fromScale(0.76, 0.2), Theme.Cupru, Theme.Font)

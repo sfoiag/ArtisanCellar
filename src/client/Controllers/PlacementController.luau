@@ -148,6 +148,9 @@ local function update(dt: number)
 end
 
 local function onActivate()
+	if ClientState.busy then
+		return
+	end
 	local selected = ClientState.selectedBase
 	if selected and hoveredSlot then
 		local raft = hoveredSlot:GetAttribute("Raft")

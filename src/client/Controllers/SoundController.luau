@@ -32,7 +32,7 @@ function SoundController.play(name: string, pitchMul: number?)
 		return
 	end
 	local s = base:Clone()
-	s.PlaybackSpeed = def.pitch * (pitchMul or 1) * (0.95 + math.random() * 0.1)
+	s.PlaybackSpeed = def.pitch * (pitchMul or 1) * (0.92 + math.random() * 0.16)
 	s.Parent = SoundService
 	s:Play()
 	s.Ended:Once(function()
@@ -57,7 +57,7 @@ function SoundController.playAt(name: string, position: Vector3, pitchMul: numbe
 	local s = Instance.new("Sound")
 	s.SoundId = def.id
 	s.Volume = def.volume * 1.4
-	s.PlaybackSpeed = def.pitch * (pitchMul or 1) * (0.95 + math.random() * 0.1)
+	s.PlaybackSpeed = def.pitch * (pitchMul or 1) * (0.92 + math.random() * 0.16)
 	s.RollOffMaxDistance = 80
 	s.Parent = att
 	s:Play()

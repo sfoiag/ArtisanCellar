@@ -1,48 +1,57 @@
 --!strict
--- Magazin cu restock global la 5 minute, vanzare produse finite, unelte (cumparare/forjare din fragmente).
-local Players = game:GetService("Players")
+-- Caravana: marfa noua la fiecare 5 minute, sincron pe toate serverele (ceas global, stoc din seed-ul ciclului).
+-- Tot aici: vanzare produse finite, unelte (cumparare/forjare din fragmente).
+
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ItemsConfig = require(Shared.Config.ItemsConfig)
 local ToolsConfig = require(Shared.Config.ToolsConfig)
-local ShopConfig = require(Shared.Config.ShopConfig)
+local CaravanConfig = require(Shared.Config.CaravanConfig)
 local GameConfig = require(Shared.Config.GameConfig)
 local Remotes = require(Shared.Remotes)
 
 local Services = script.Parent
 local DataService = require(Services.DataService)
 
-local ShopService = {}
+local CaravanService = {}
 
-local rng = Random.new()
--- stoc per jucator (fiecare are propriul stoc din acelasi restock, ca sa nu se "fure")
+-- Stocul ciclului e acelasi pentru toti; cumparaturile fiecaruia se scad din el
+-- (salvate in date, ca iesirea si reintrarea sa nu reumple stocul).
 local globalStock: { [string]: number } = {}
-local playerStock: { [Player]: { [string]: number } } = {}
+local cycle = -1
 local nextRestock = 0
 
-local function restock()
+local function stockFor(p: Player): { [string]: number }
+	local stock = table.clone(globalStock)
+	local data = DataService.get(p)
+	if data and data.caravana.ciclu == cycle then
+		for id, n in data.caravana.cumparat do
+			if stock[id] then
+				stock[id] = math.max(0, stock[id] - n)
+			end
+		end
+	end
+	return stock
+end
+
+local function restock(newCycle: number)
+	cycle = newCycle
+	nextRestock = (cycle + 1) * CaravanConfig.Interval
 	table.clear(globalStock)
+	local rng = Random.new(cycle)
 	for _, item in ItemsConfig.List do
 		if rng:NextNumber() < item.sansaMagazin then
 			globalStock[item.id] = rng:NextInteger(item.stocMagazin.min, item.stocMagazin.max)
 		end
 	end
-	nextRestock = workspace:GetServerTimeNow() + ShopConfig.RestockInterval
-	table.clear(playerStock)
-	for _, p in Players:GetPlayers() do
-		playerStock[p] = table.clone(globalStock)
-		Remotes.event("ShopSync"):FireClient(p, playerStock[p], nextRestock)
+	for p in DataService.getAll() do
+		Remotes.event("ShopSync"):FireClient(p, stockFor(p), nextRestock)
 	end
 end
 
-local function stockFor(p: Player): { [string]: number }
-	local s = playerStock[p]
-	if not s then
-		s = table.clone(globalStock)
-		playerStock[p] = s
-	end
-	return s :: { [string]: number }
+local function currentCycle(): number
+	return math.floor(workspace:GetServerTimeNow() / CaravanConfig.Interval)
 end
 
 local function notify(p: Player, key: string, args: { [string]: any }?, kind: string)
@@ -58,6 +67,10 @@ local function onBuyItem(p: Player, itemId: any)
 	if not def or not data then
 		return
 	end
+	if not data.hookFacut then
+		notify(p, "n_shop_locked", nil, "info")
+		return
+	end
 	if not data.reteteDeblocate[itemId] then
 		notify(p, "n_unknown_recipe", nil, "error")
 		return
@@ -71,12 +84,15 @@ local function onBuyItem(p: Player, itemId: any)
 		notify(p, "n_no_money", nil, "error")
 		return
 	end
-	stock[itemId] -= 1
 	DataService.mutate(p, function(d)
+		if d.caravana.ciclu ~= cycle then
+			d.caravana = { ciclu = cycle, cumparat = {} }
+		end
+		d.caravana.cumparat[itemId] = (d.caravana.cumparat[itemId] or 0) + 1
 		d.bani -= def.pretCumparare
 		d.inventarBaze[itemId] = (d.inventarBaze[itemId] or 0) + 1
 	end)
-	Remotes.event("ShopSync"):FireClient(p, stock, nextRestock)
+	Remotes.event("ShopSync"):FireClient(p, stockFor(p), nextRestock)
 end
 
 local function sellIndex(data: any, i: number): number
@@ -164,14 +180,12 @@ local function onCraftTool(p: Player, toolId: any)
 	notify(p, "n_tool_forged", { tool = toolId }, "rare")
 end
 
-function ShopService.Start()
-	restock()
+function CaravanService.Start()
+	restock(currentCycle())
 	DataService.onLoaded(function(p: Player)
 		Remotes.event("ShopSync"):FireClient(p, stockFor(p), nextRestock)
 	end)
-	Players.PlayerRemoving:Connect(function(p: Player)
-		playerStock[p] = nil
-	end)
+
 	Remotes.event("BuyItem").OnServerEvent:Connect(onBuyItem)
 	Remotes.event("SellProduct").OnServerEvent:Connect(onSell)
 	Remotes.event("SellAll").OnServerEvent:Connect(onSellAll)
@@ -179,12 +193,13 @@ function ShopService.Start()
 	Remotes.event("CraftTool").OnServerEvent:Connect(onCraftTool)
 	task.spawn(function()
 		while true do
-			task.wait(1)
-			if workspace:GetServerTimeNow() >= nextRestock then
-				restock()
+			task.wait(0.25)
+			local now = currentCycle()
+			if now ~= cycle then
+				restock(now)
 			end
 		end
 	end)
 end
 
-return ShopService
+return CaravanService

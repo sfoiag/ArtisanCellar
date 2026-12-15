@@ -94,6 +94,8 @@ local function ball(parent: Instance, name: string, size: Vector3, cf: CFrame, c
 	return p
 end
 
+B.P, B.V, B.ball = P, V, ball
+
 local function neon(p: Part)
 	p.Material = Enum.Material.Neon
 	p.CastShadow = false
@@ -115,7 +117,7 @@ function B.localize(inst: Instance, prop: string, key: string, args: { [string]:
 	CollectionService:AddTag(inst, "Localized")
 end
 
-local function surfaceText(part: BasePart, face: Enum.NormalId, ppStud: number, color: Color3, font: Enum.Font): TextLabel
+function B.surfaceText(part: BasePart, face: Enum.NormalId, ppStud: number, color: Color3, font: Enum.Font): TextLabel
 	local sg = Instance.new("SurfaceGui")
 	sg.Face = face
 	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -454,7 +456,7 @@ end
 ------------------------------------------------------------------
 -- Zona de intrare: usa dubla, topiari, ceas cu pendul, portrete
 ------------------------------------------------------------------
-local function buildEntrance(decor: Instance, o: CFrame)
+local function buildEntrance(decor: Instance, o: CFrame, ownerName: string)
 	local zf = HALF_L
 	-- tocul usii
 	for _, sx in { -1, 1 } do
@@ -462,18 +464,64 @@ local function buildEntrance(decor: Instance, o: CFrame)
 	end
 	P(decor, "DoorHead", Vector3.new(7.8, 0.7, 0.6), o * CFrame.new(0, 9.25, zf - 0.3), C.walnutDark, Enum.Material.Wood, true)
 	P(decor, "Pediment", Vector3.new(8.4, 0.25, 0.8), o * CFrame.new(0, 9.725, zf - 0.4), C.walnut, Enum.Material.Wood)
-	-- usile (in golul din perete)
+	-- usile (in golul din perete): fiecare canat e un model cu balamaua ca PrimaryPart,
+	-- rotit pe client (tag "CellarDoor"); Swing = unghiul cand e deschisa
 	for _, sx in { -1, 1 } do
+		local door = Instance.new("Model")
+		door.Name = "CellarDoor"
+		local hinge = P(door, "Hinge", Vector3.new(0.1, 0.1, 0.1), o * CFrame.new(sx * 3.02, 4.3, zf + 0.55), C.brass, Enum.Material.Metal)
+		hinge.Transparency = 1
+		door.PrimaryPart = hinge
 		local leafCF = o * CFrame.new(sx * 1.6, 4.3, zf + 0.55)
-		P(decor, "DoorLeaf", Vector3.new(3.18, 8.6, 0.3), leafCF, C.walnut, Enum.Material.Wood, true)
-		for _, py in { -2.0, 1.9 } do
-			P(decor, "DoorPanel", Vector3.new(2.3, 3.0, 0.06), leafCF * CFrame.new(0, py, -0.18), C.walnutLight, Enum.Material.Wood)
-			P(decor, "DoorInset", Vector3.new(1.8, 2.5, 0.05), leafCF * CFrame.new(0, py, -0.235), C.walnut, Enum.Material.Wood)
+		P(door, "DoorLeaf", Vector3.new(3.18, 8.6, 0.3), leafCF, C.walnut, Enum.Material.Wood, true)
+		for _, face in { -1, 1 } do
+			for _, py in { -2.0, 1.9 } do
+				P(door, "DoorPanel", Vector3.new(2.3, 3.0, 0.06), leafCF * CFrame.new(0, py, face * 0.18), C.walnutLight, Enum.Material.Wood)
+				P(door, "DoorInset", Vector3.new(1.8, 2.5, 0.05), leafCF * CFrame.new(0, py, face * 0.235), C.walnut, Enum.Material.Wood)
+			end
+			P(door, "Handle", Vector3.new(0.1, 1.1, 0.1), leafCF * CFrame.new(-sx * 1.2, -0.3, face * 0.32), C.brass, Enum.Material.Metal)
+			ball(door, "Knob", Vector3.new(0.22, 0.22, 0.22), leafCF * CFrame.new(-sx * 1.2, -0.3, face * 0.42), C.brass, Enum.Material.Metal)
 		end
-		local handle = P(decor, "Handle", Vector3.new(0.1, 1.1, 0.1), leafCF * CFrame.new(-sx * 1.2, -0.3, -0.32), C.brass, Enum.Material.Metal)
-		handle.CanQuery = false
-		ball(decor, "Knob", Vector3.new(0.22, 0.22, 0.22), leafCF * CFrame.new(-sx * 1.2, -0.3, -0.42), C.brass, Enum.Material.Metal)
+		door:SetAttribute("Swing", -sx * 88)
+		noQuery(door)
+		door.Parent = decor
+		CollectionService:AddTag(door, "CellarDoor")
 	end
+
+	-- comutatorul usii: felinar rosu (incuiat) / verde (descuiat), langa tocul drept
+	local sw = o * CFrame.new(-4.5, 3.7, zf)
+	P(decor, "SwitchPlate", Vector3.new(0.9, 1.5, 0.12), sw * CFrame.new(0, 0, -0.06), C.walnutDark, Enum.Material.Wood)
+	P(decor, "SwitchTrim", Vector3.new(0.7, 1.3, 0.06), sw * CFrame.new(0, 0, -0.14), C.brass, Enum.Material.Metal)
+	local lamp = ball(decor, "DoorLamp", Vector3.new(0.5, 0.5, 0.5), sw * CFrame.new(0, 0.25, -0.32), C.flame, Enum.Material.Neon)
+	neon(lamp)
+	P(decor, "SwitchLever", Vector3.new(0.12, 0.5, 0.12), sw * CFrame.new(0, -0.32, -0.28) * CFrame.Angles(math.rad(35), 0, 0), C.brass, Enum.Material.Metal)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "DoorPrompt"
+	prompt.HoldDuration = 0.4
+	prompt.MaxActivationDistance = 8
+	prompt.RequiresLineOfSight = false
+	B.localize(prompt, "ObjectText", "prompt_door")
+	CollectionService:AddTag(prompt, "OwnerPrompt")
+	prompt.Parent = lamp
+
+	-- pe fatada: felinare cu aceeasi culoare si placuta cu numele + starea usii
+	for _, sx in { -1, 1 } do
+		local fl = o * CFrame.new(sx * 5.2, 6.4, zf + 2.05)
+		P(decor, "FrontLampBracket", Vector3.new(0.2, 0.9, 0.5), fl * CFrame.new(0, 0.3, 0.25), C.walnutDark, Enum.Material.Wood)
+		P(decor, "FrontLampCap", Vector3.new(0.7, 0.12, 0.7), fl * CFrame.new(0, 0.42, 0.75), C.brassDark, Enum.Material.Metal)
+		neon(ball(decor, "DoorLamp", Vector3.new(0.55, 0.55, 0.55), fl * CFrame.new(0, 0.05, 0.75), C.flame, Enum.Material.Neon))
+	end
+	local plate = P(decor, "FrontSign", Vector3.new(8, 1.9, 0.2), o * CFrame.new(0, 11.2, zf + 2.2), C.walnutDark, Enum.Material.Wood)
+	P(decor, "FrontSignTrim", Vector3.new(8.3, 2.2, 0.1), o * CFrame.new(0, 11.2, zf + 2.1), C.brass, Enum.Material.Metal)
+	local title = B.surfaceText(plate, Enum.NormalId.Back, 40, C.gold, Enum.Font.Garamond)
+	title.Size = UDim2.fromScale(0.9, 0.52)
+	title.Position = UDim2.fromScale(0.05, 0.06)
+	B.localize(title, "Text", "cellar_of", { name = ownerName })
+	local state = title:Clone()
+	state.Name = "DoorStateText"
+	state.Size = UDim2.fromScale(0.9, 0.3)
+	state.Position = UDim2.fromScale(0.05, 0.62)
+	state.Parent = title.Parent
 	-- aplice langa usa
 	for _, sx in { -1, 1 } do
 		sconce(decor, o * CFrame.new(sx * 5, 6.2, zf))
@@ -766,7 +814,7 @@ function B.buildRoom(model: Model, o: CFrame, ownerName: string)
 	-- podea de parchet
 	P(shell, "Floor", Vector3.new(HALF_W * 2 + 2, 1, HALF_L * 2 + 2), o * CFrame.new(0, -0.5, 0), C.floor, Enum.Material.WoodPlanks, true)
 	buildWalls(shell, o)
-	buildEntrance(decor, o)
+	buildEntrance(decor, o, ownerName)
 	buildFireplace(decor, o)
 	buildCenter(decor, o)
 	chandelier(decor, o, -12)
@@ -776,11 +824,45 @@ function B.buildRoom(model: Model, o: CFrame, ownerName: string)
 	local sign = P(decor, "NameSign", Vector3.new(8.6, 1.3, 0.2), o * CFrame.new(0, 10.75, HALF_L - 0.1), C.walnutDark, Enum.Material.Wood)
 	sign.CanQuery = false
 	P(decor, "NameSignTrim", Vector3.new(8.9, 1.6, 0.1), o * CFrame.new(0, 10.75, HALF_L - 0.05), C.brass, Enum.Material.Metal).CanQuery = false
-	local lbl = surfaceText(sign, Enum.NormalId.Front, 40, C.gold, Enum.Font.Garamond)
+	local lbl = B.surfaceText(sign, Enum.NormalId.Front, 40, C.gold, Enum.Font.Garamond)
 	B.localize(lbl, "Text", "cellar_of", { name = ownerName })
 
 	-- praf auriu in aer
 	return decor
+end
+
+-- Rosu = incuiat, verde = descuiat (felinare, placuta, prompt, coliziune)
+function B.setDoorState(cellar: Model, open: boolean)
+	cellar:SetAttribute("DoorOpen", open)
+	local color = if open then h("7BD66B") else h("E2503F")
+	for _, d in cellar:GetDescendants() do
+		if d.Name == "DoorLamp" and d:IsA("BasePart") then
+			d.Color = color
+		elseif d.Name == "DoorLeaf" and d:IsA("BasePart") then
+			d.CanCollide = not open
+		elseif d.Name == "DoorStateText" and d:IsA("TextLabel") then
+			d.TextColor3 = color
+			B.localize(d, "Text", if open then "door_open_sign" else "door_locked_sign")
+		elseif d.Name == "DoorPrompt" then
+			B.localize(d, "ActionText", if open then "prompt_lock" else "prompt_unlock")
+		end
+	end
+end
+
+-- Matura de nuiele; cf = locul de prindere, coada de-a lungul Y
+function B.buildBroom(cf: CFrame, color: Color3): Model
+	local m = Instance.new("Model")
+	m.Name = "Broom"
+	V(m, "Handle", cf, -1.2, 4.4, 0.16, C.walnutLight, Enum.Material.Wood)
+	V(m, "Binding", cf, 3.0, 0.35, 0.42, C.rugRed, Enum.Material.Fabric)
+	local rng = Random.new(5)
+	for i = 1, 14 do
+		local a = i * 2.4
+		local r = 0.04 + (i % 4) * 0.05
+		P(m, "Twig", Vector3.new(0.09, 1.5, 0.09), cf * CFrame.new(math.cos(a) * r, 3.9, math.sin(a) * r) * CFrame.Angles(rng:NextNumber(-0.22, 0.22), 0, rng:NextNumber(-0.22, 0.22)), color, Enum.Material.Wood)
+	end
+	noQuery(m)
+	return m
 end
 
 ------------------------------------------------------------------
@@ -831,7 +913,7 @@ function B.buildShelf(parent: Instance, o: CFrame, raftIndex: number): Model
 	P(m, "CorniceTop", Vector3.new(L + 0.8, 0.18, D + 0.6), cf * CFrame.new(0, 9.99, -0.3), C.walnutDark, Enum.Material.Wood)
 	-- placuta de alama gravata
 	local plaque = P(m, "Plaque", Vector3.new(2.0, 0.55, 0.04), cf * CFrame.new(0, 1.25, -D / 2 - 0.1), C.brass, Enum.Material.Metal)
-	local lbl = surfaceText(plaque, Enum.NormalId.Front, 60, C.walnutDark, Enum.Font.Garamond)
+	local lbl = B.surfaceText(plaque, Enum.NormalId.Front, 60, C.walnutDark, Enum.Font.Garamond)
 	B.localize(lbl, "Text", "shelf_n", { n = raftIndex })
 	for _, d in m:GetDescendants() do
 		if d:IsA("BasePart") and d.Name ~= "Board" then
@@ -862,7 +944,7 @@ function B.buildLockedBay(parent: Instance, o: CFrame, raftIndex: number, cost: 
 	V(m, "LecternPole", ec, 0.12, 2.6, 0.14, C.brass, Enum.Material.Metal, true)
 	local board = P(m, "Board", Vector3.new(2.6, 1.5, 0.12), ec * CFrame.new(0, 3.2, 0) * CFrame.Angles(math.rad(-20), 0, 0), C.walnutDark, Enum.Material.Wood)
 	local face = P(m, "Face", Vector3.new(2.3, 1.2, 0.03), board.CFrame * CFrame.new(0, 0, -0.075), C.cream, Enum.Material.SmoothPlastic)
-	local lbl = surfaceText(face, Enum.NormalId.Front, 60, C.walnutDark, Enum.Font.Garamond)
+	local lbl = B.surfaceText(face, Enum.NormalId.Front, 60, C.walnutDark, Enum.Font.Garamond)
 	B.localize(lbl, "Text", "new_shelf_sign", { cost = cost })
 	noQuery(m)
 	m.Parent = parent

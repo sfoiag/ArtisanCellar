@@ -14,6 +14,7 @@ local ClientState = {
 	selectedBase = nil :: string?,
 	environment = nil :: string?,
 	environmentEndsAt = 0,
+	busy = false, -- mini-jocul de taiere e pe ecran
 	DataChanged = Signal.new() :: Signal.Signal<PlayerData>,
 	SelectionChanged = Signal.new() :: Signal.Signal<string?>,
 	EnvironmentChanged = Signal.new() :: Signal.Signal<string?, number>,

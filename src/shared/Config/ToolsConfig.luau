@@ -50,4 +50,6 @@ return {
 	List = list,
 	ById = byId,
 	Default = "CutitMaslin",
+	-- Unealta speciala: o are fiecare proprietar, doar in propria pivnita
+	Broom = { id = "Matura", nume = "Mătură de Nuiele", numeEn = "Twig Broom", culoare = Color3.fromHex("B98B4E") },
 }

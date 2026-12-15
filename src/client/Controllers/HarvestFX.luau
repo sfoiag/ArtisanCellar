@@ -14,6 +14,7 @@ local Spring = require(Shared.Modules.Spring)
 local ItemsConfig = require(Shared.Config.ItemsConfig)
 local MutationsConfig = require(Shared.Config.MutationsConfig)
 local DropsConfig = require(Shared.Config.DropsConfig)
+local SliceConfig = require(Shared.Config.SliceConfig)
 local Locale = require(Shared.Locale)
 
 local ShelfVisuals = require(script.Parent.ShelfVisuals)
@@ -120,16 +121,24 @@ local function shatter(model: Model)
 	e.Rate = 0
 	e.Parent = att
 	e:Emit(40)
-	local light = Instance.new("PointLight")
-	light.Color = Theme.Felinar
-	light.Range = 14
-	light.Brightness = 4
-	light.Parent = att
-	Spring.animate(light, "Brightness", 0, 1, 1.5)
+
 	Debris:AddItem(att, 2)
 end
 
-local function playFX(ownerId: number, uid: string, isMine: boolean)
+-- Hitstop: o clipa inghetata, alb stralucitor, inainte de spargere
+local function hitstop(model: Model)
+	local flash = Instance.new("Highlight")
+	flash.FillColor = Color3.fromHex("FFF3C4")
+	flash.FillTransparency = 0.1
+	flash.OutlineColor = Color3.fromHex("FFC531")
+	flash.DepthMode = Enum.HighlightDepthMode.Occluded
+	flash.Parent = model
+	SoundController.playAt("Crystal", model:GetPivot().Position, 1.3)
+	task.wait(SliceConfig.Hitstop)
+	flash:Destroy()
+end
+
+local function playFX(ownerId: number, uid: string, isMine: boolean, perfect: boolean)
 	local model = findProduct(ownerId, uid)
 	if not model then
 		return
@@ -137,13 +146,16 @@ local function playFX(ownerId: number, uid: string, isMine: boolean)
 	ShelfVisuals.inflate(model, INFLATE_TIME)
 	SoundController.playAt("Pop", model:GetPivot().Position, 1.2)
 	task.delay(INFLATE_TIME, function()
+		if perfect then
+			hitstop(model)
+		end
 		shatter(model)
 		SoundController.playAt("Harvest", model:GetPivot().Position)
 		if isMine then
 			local char = player.Character
 			local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if hrp and (hrp.Position - model:GetPivot().Position).Magnitude < 25 then
-				shake = 0.9
+				shake = if perfect then 1.25 else 0.9
 			end
 		end
 	end)
@@ -156,8 +168,11 @@ local DROP_NAMES: { [string]: string } = {}
 local DROP_COLORS: { [string]: Color3 } = {}
 for _, d in DropsConfig.List do
 	DROP_NAMES[d.id] = Locale.name(d)
-	DROP_COLORS[d.id] = d.culoare
+	DROP_COLORS[d.id] = d.culoare:Lerp(Theme.StejarInchis, 0.55) -- citibil pe pergament
 end
+
+DROP_NAMES.DarulMaestrului = Locale.t("drop_bonus")
+DROP_COLORS.DarulMaestrului = Theme.Auriu:Lerp(Theme.StejarInchis, 0.4)
 
 local function showCard(r: HarvestResult)
 	local def = ItemsConfig.ById[r.itemId]
@@ -165,8 +180,8 @@ local function showCard(r: HarvestResult)
 		return
 	end
 	local card = C.parchment(cardGui, "RewardCard", UDim2.fromScale(0.24, 0.34), UDim2.fromScale(0.5, 1.3), 0.78)
-	card.ZIndex = 10
-	C.label(card, Locale.t("card_title"), UDim2.fromScale(0.8, 0.1), UDim2.fromScale(0.1, 0.04), Theme.Cupru, Theme.Font)
+
+	C.label(card, if r.perfect then Locale.t("card_perfect", { mult = SliceConfig.ValueBonus }) else Locale.t("card_title"), UDim2.fromScale(0.8, 0.1), UDim2.fromScale(0.1, 0.04), Theme.Cupru, Theme.Font)
 	local HUD = require(script.Parent.Parent.UI.HUD) :: any
 	HUD.viewport(card, r.itemId, UDim2.fromScale(0.6, 0.34), UDim2.fromScale(0.2, 0.13))
 	C.label(card, Locale.name(def), UDim2.fromScale(0.86, 0.1), UDim2.fromScale(0.07, 0.48), ItemsConfig.RarityColors[def.raritate], Theme.Font)
@@ -191,7 +206,7 @@ local function showCard(r: HarvestResult)
 			local it = ItemsConfig.ById[d.itemId]
 			text ..= ": " .. (if it then Locale.name(it) else d.itemId)
 		elseif d.valoare and d.tip ~= "FragmentUnealta" then
-			text ..= ` +{C.formatMoney(d.valoare)} 🪙`
+			text ..= ` +{C.formatMoney(d.valoare)} 💰`
 		end
 		C.label(card, "• " .. text, UDim2.fromScale(0.86, 0.065), UDim2.fromScale(0.07, y), DROP_COLORS[d.tip] or Theme.Cupru, Theme.Font)
 		y += 0.07
@@ -239,8 +254,8 @@ function HarvestFX.Start()
 	cardGui.Parent = player:WaitForChild("PlayerGui")
 	bindShake()
 
-	Remotes.event("HarvestFX").OnClientEvent:Connect(function(ownerId: number, uid: string)
-		playFX(ownerId, uid, ownerId == player.UserId)
+	Remotes.event("HarvestFX").OnClientEvent:Connect(function(ownerId: number, uid: string, perfect: boolean)
+		playFX(ownerId, uid, ownerId == player.UserId, perfect == true)
 	end)
 	Remotes.event("HarvestResult").OnClientEvent:Connect(function(r: HarvestResult)
 		task.delay(INFLATE_TIME + 0.15, showCard, r)

@@ -14,6 +14,10 @@ local EVENTS = {
 	"Notify", -- (text, kind)
 	"TradeUpdate", -- (tradeState | nil)
 	"TradeInvite", -- (fromUserId, fromName)
+	"SliceStart", -- (uid, goldStart, goldSize)
+	"GlobalAnnounce", -- (key, args)
+	"CameraFace", -- () camera in spatele personajului dupa teleport
+	"Knocked", -- (directie | nil) lovit cu matura / revenire
 	-- Client -> Server (doar intentii)
 	"PlaceItem", -- (itemId, raftIndex, slotIndex)
 	"Harvest", -- (uid)
@@ -29,6 +33,8 @@ local EVENTS = {
 	"TradeRequest", -- (targetUserId)
 	"TradeRespond", -- (fromUserId, accept)
 	"TradeAction", -- (action, payload)
+	"SliceStop", -- (uid, t)
+	"BroomSwing", -- ()
 }
 
 local FUNCTIONS = {

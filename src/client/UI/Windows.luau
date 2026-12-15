@@ -170,7 +170,7 @@ pages.Inventar = {
 					end
 				end
 				C.label(f, if #tags > 0 then table.concat(tags, " · ") else Locale.t("classic"), UDim2.fromScale(0.52, 0.26), UDim2.fromScale(0.19, 0.45), Theme.Salvie, Theme.FontText).TextXAlignment = Enum.TextXAlignment.Left
-				C.label(f, C.formatMoney(pr.valoare) .. " 🪙", UDim2.fromScale(0.3, 0.24), UDim2.fromScale(0.19, 0.72), Theme.Cupru, Theme.Font).TextXAlignment = Enum.TextXAlignment.Left
+				C.label(f, C.formatMoney(pr.valoare) .. " 💰", UDim2.fromScale(0.3, 0.24), UDim2.fromScale(0.19, 0.72), Theme.Cupru, Theme.Font).TextXAlignment = Enum.TextXAlignment.Left
 				smallButton(f, Locale.t("btn_sell"), UDim2.fromScale(0.22, 0.55), UDim2.fromScale(0.75, 0.22), function()
 					Remotes.event("SellProduct"):FireServer(pr.uid)
 				end, Theme.Cupru)
@@ -201,7 +201,7 @@ pages.Inventar = {
 						end, Theme.Salvie)
 					end
 				else
-					smallButton(f, `{C.formatMoney(t.pret)} 🪙`, UDim2.fromScale(0.28, 0.4), UDim2.fromScale(0.69, 0.08), function()
+					smallButton(f, `{C.formatMoney(t.pret)} 💰`, UDim2.fromScale(0.28, 0.4), UDim2.fromScale(0.69, 0.08), function()
 						Remotes.event("BuyTool"):FireServer(t.id)
 					end, Theme.Cupru)
 					if t.fragmenteNecesare > 0 then
@@ -300,7 +300,7 @@ pages.Magazin = {
 			C.label(f, if known then Locale.name(item) else Locale.t("unknown_recipe_item"), UDim2.fromScale(0.5, 0.38), UDim2.fromScale(0.19, 0.06), ItemsConfig.RarityColors[item.raritate]).TextXAlignment = Enum.TextXAlignment.Left
 			C.label(f, Locale.t("shop_line", { stock = stock, time = C.formatTime(item.timpMaturare), value = C.formatMoney(item.valoareBaza) }), UDim2.fromScale(0.52, 0.28), UDim2.fromScale(0.19, 0.5), Theme.Stejar, Theme.FontText).TextXAlignment = Enum.TextXAlignment.Left
 			if known and stock > 0 then
-				smallButton(f, `{C.formatMoney(item.pretCumparare)} 🪙`, UDim2.fromScale(0.24, 0.55), UDim2.fromScale(0.73, 0.22), function()
+				smallButton(f, `{C.formatMoney(item.pretCumparare)} 💰`, UDim2.fromScale(0.24, 0.55), UDim2.fromScale(0.73, 0.22), function()
 					Remotes.event("BuyItem"):FireServer(item.id)
 				end, if d.bani >= item.pretCumparare then Theme.Salvie else Theme.PiatraInchisa)
 			else
@@ -380,12 +380,17 @@ function Windows.open(name: string)
 	if not page then
 		return
 	end
+	local d = ClientState.data
+	if name == "Magazin" and d and not d.hookFacut then
+		ClientState.notify(Locale.t("n_shop_locked"), "info")
+		return
+	end
 	current = name
 	currentTab = if page.tabs then page.tabs[1] else nil
 	titleLbl.Text = Locale.t(page.title)
 	buildTabs()
 	render()
-	C.popIn(window)
+	C.popIn(window, true)
 end
 
 function Windows.close()
@@ -410,7 +415,7 @@ local function renderTrade()
 		return
 	end
 	if not tradeWin.Visible then
-		C.popIn(tradeWin)
+		C.popIn(tradeWin, true)
 	end
 	local me = if st.a.userId == player.UserId then st.a else st.b
 	local them = if me == st.a then st.b else st.a
@@ -430,7 +435,7 @@ local function renderTrade()
 			b.Position = UDim2.fromScale(0.02, y)
 			b.BackgroundColor3 = Theme.Pergament
 			b.AutoButtonColor = false
-			b.Text = `{if def then Locale.name(def) else pr.itemId} · {C.formatMoney(pr.valoare)}🪙`
+			b.Text = `{if def then Locale.name(def) else pr.itemId} · {C.formatMoney(pr.valoare)}💰`
 			b.TextScaled = true
 			b.Font = Theme.FontText
 			b.TextColor3 = Theme.Cerneala
@@ -445,7 +450,7 @@ local function renderTrade()
 			end
 			y += 0.12
 		end
-		C.label(col, `+ {C.formatMoney(side.bani)} 🪙`, UDim2.fromScale(0.9, 0.1), UDim2.fromScale(0.05, math.min(y, 0.88)), Theme.Cupru, Theme.Font).ZIndex = 12
+		C.label(col, `+ {C.formatMoney(side.bani)} 💰`, UDim2.fromScale(0.9, 0.1), UDim2.fromScale(0.05, math.min(y, 0.88)), Theme.Cupru, Theme.Font).ZIndex = 12
 	end
 	fill(tradeRefs.mine, me, true)
 	fill(tradeRefs.theirs, them, false)
@@ -638,7 +643,7 @@ function Windows.Init()
 	C.stroke(spine, Theme.StejarInchis, 2)
 
 	titleLbl = C.label(window, "", UDim2.fromScale(0.7, 0.08), UDim2.fromScale(0.15, 0.03), Theme.Cerneala, Theme.FontScris)
-	C.button(window, "✕", UDim2.fromScale(0.07, 0.08), UDim2.fromScale(0.93, 0.07), Windows.close, Color3.fromHex("9C4A3A"))
+	C.button(window, "X", UDim2.fromScale(0.07, 0.08), UDim2.fromScale(0.93, 0.07), Windows.close, Color3.fromHex("9C4A3A"))
 
 	tabsBar = Instance.new("Frame")
 	tabsBar.BackgroundTransparency = 1

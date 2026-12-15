@@ -39,6 +39,18 @@ local list: { MutationDef } = {
 		culoare = Color3.fromHex("B8FF8A"),
 		stralucire = 2,
 	},
+	{
+		id = "Cosmic",
+		nume = "Cosmic",
+		numeEn = "Cosmic",
+		descriereEn = "A slice of the night sky, with stars circling around it.",
+		descriere = "O bucată din cerul nopții, cu stele care se rotesc în jur.",
+		multiplicator = 50,
+		eveniment = "Eclipsa",
+		sansaPeTick = 0.004,
+		culoare = Color3.fromHex("8E7BFF"),
+		stralucire = 2.5,
+	},
 }
 
 local byId: { [string]: MutationDef } = {}

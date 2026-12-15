@@ -22,7 +22,7 @@ local STRINGS: { [string]: { ro: string, en: string } } = {
 	hint_place = { ro = "<i>Alege o bază, apoi click pe un raft · Q = anulează</i>", en = "<i>Pick a base, then click a shelf · Q = cancel</i>" },
 	side_journal = { ro = "Jurnal", en = "Journal" },
 	side_recipes = { ro = "Rețete", en = "Recipes" },
-	side_shop = { ro = "Magazin", en = "Shop" },
+	side_shop = { ro = "Caravana", en = "Caravan" },
 	side_neighbors = { ro = "Vecini", en = "Neighbors" },
 
 	-- Etichete produse
@@ -31,12 +31,12 @@ local STRINGS: { [string]: { ro: string, en: string } } = {
 
 	-- Card recompensa
 	card_title = { ro = "Recoltă!", en = "Harvest!" },
-	card_value = { ro = "Valoare: <b>{value}</b> 🪙", en = "Value: <b>{value}</b> 🪙" },
+	card_value = { ro = "Valoare: <b>{value}</b> 💰", en = "Value: <b>{value}</b> 💰" },
 
 	-- Ferestre
 	win_inventory = { ro = "Jurnal · Inventar", en = "Journal · Inventory" },
 	win_recipes = { ro = "Cartea de Rețete", en = "Book of Recipes" },
-	win_shop = { ro = "Magazinul Satului", en = "Village Shop" },
+	win_shop = { ro = "Marfa Caravanei", en = "Caravan Goods" },
 	win_neighbors = { ro = "Vecinii de Pivniță", en = "Cellar Neighbors" },
 	tab_bases = { ro = "Baze", en = "Bases" },
 	tab_products = { ro = "Produse", en = "Products" },
@@ -46,7 +46,7 @@ local STRINGS: { [string]: { ro: string, en: string } } = {
 	no_bases = { ro = "<i>Nu ai baze. Treci pe la Magazin!</i>", en = "<i>No bases left. Visit the Shop!</i>" },
 	base_line = { ro = "x{count} · maturare {time}", en = "x{count} · aging {time}" },
 	btn_place = { ro = "Plasează", en = "Place" },
-	products_head = { ro = "{count} produse · total <b>{total}</b> 🪙", en = "{count} products · total <b>{total}</b> 🪙" },
+	products_head = { ro = "{count} produse · total <b>{total}</b> 💰", en = "{count} products · total <b>{total}</b> 💰" },
 	btn_sell_all = { ro = "Vinde tot", en = "Sell all" },
 	btn_sell = { ro = "Vinde", en = "Sell" },
 	classic = { ro = "<i>clasic</i>", en = "<i>classic</i>" },
@@ -59,7 +59,7 @@ local STRINGS: { [string]: { ro: string, en: string } } = {
 	giant_desc = { ro = "Uneori, produsele cresc neobișnuit de mari.", en = "Sometimes, products grow unusually large." },
 	giant_mult = { ro = "x{min}–{max} mărime", en = "x{min}–{max} size" },
 	undiscovered = { ro = "<i>Nedescoperită încă…</i>", en = "<i>Not yet discovered…</i>" },
-	recipe_info = { ro = "{rarity} · {time}\n~{value} 🪙", en = "{rarity} · {time}\n~{value} 🪙" },
+	recipe_info = { ro = "{rarity} · {time}\n~{value} 💰", en = "{rarity} · {time}\n~{value} 💰" },
 	lost_recipe = { ro = "<i>Rețetă pierdută…</i>", en = "<i>Lost recipe…</i>" },
 	restock_in = { ro = "Aprovizionare nouă în {time}", en = "New stock in {time}" },
 	unknown_recipe_item = { ro = "??? (rețetă necunoscută)", en = "??? (unknown recipe)" },
@@ -76,7 +76,7 @@ local STRINGS: { [string]: { ro: string, en: string } } = {
 	trade_mine = { ro = "Oferta ta (click = scoate):", en = "Your offer (click = remove):" },
 	trade_theirs = { ro = "{name} oferă:", en = "{name} offers:" },
 	trade_avail = { ro = "Produsele tale (click = adaugă):", en = "Your products (click = add):" },
-	trade_money = { ro = "bani 🪙", en = "coins 🪙" },
+	trade_money = { ro = "bani 💰", en = "coins 💰" },
 	trade_lock = { ro = "Blochează 🔒", en = "Lock 🔒" },
 	trade_unlock = { ro = "Deblochează", en = "Unlock" },
 	trade_accept = { ro = "Acceptă ✔", en = "Accept ✔" },
@@ -128,6 +128,49 @@ local STRINGS: { [string]: { ro: string, en: string } } = {
 	n_trade_declined = { ro = "{name} a refuzat schimbul.", en = "{name} declined the trade." },
 	n_trade_left = { ro = "Celălalt jucător a plecat.", en = "The other player left." },
 	kick_locked = { ro = "Datele tale sunt încă deschise pe alt server. Încearcă din nou în câteva secunde.", en = "Your data is still open on another server. Please try again in a few seconds." },
+
+	-- Caravana
+	caravan_title = { ro = "Caravana sosește în", en = "Caravan arrives in" },
+	caravan_here = { ro = "Marfă nouă la Caravană!", en = "Fresh goods at the Caravan!" },
+	caravan_sign = { ro = "Caravana", en = "The Caravan" },
+	prompt_shop = { ro = "Vezi marfa", en = "Browse goods" },
+	n_shop_locked = { ro = "Taie întâi Moștenirea Maestrului!", en = "Slice the Master's Heirloom first!" },
+
+	-- Primul minut
+	guide_go = { ro = "Moștenirea Maestrului te așteaptă!", en = "The Master's Heirloom awaits!" },
+	guide_slice = { ro = "E gata! Atinge roata ca s-o tai", en = "It's ready! Tap the wheel to slice it" },
+	drop_bonus = { ro = "Darul Maestrului", en = "The Master's Gift" },
+
+	-- Taiere
+	slice_hint = { ro = "Oprește acul în zona aurie!", en = "Stop the needle in the gold!" },
+	slice_perfect = { ro = "TĂIETURĂ DE MAESTRU!", en = "MASTER SLICE!" },
+	slice_near = { ro = "Atât de aproape!", en = "So close!" },
+	slice_ok = { ro = "Tăietură bună", en = "Good slice" },
+	card_perfect = { ro = "Tăietură de Maestru x{mult}", en = "Master Slice x{mult}" },
+
+	-- Usa, mostre, matura
+	prompt_unlock = { ro = "Descuie (+35% viteză)", en = "Unlock (+35% speed)" },
+	prompt_lock = { ro = "Încuie ușa", en = "Lock the door" },
+	prompt_door = { ro = "Ușa pivniței", en = "Cellar door" },
+	prompt_steal = { ro = "Ciupește o mostră", en = "Sneak a sample" },
+	door_open_sign = { ro = "Deschis", en = "Open" },
+	door_locked_sign = { ro = "Încuiat", en = "Locked" },
+	plot_free = { ro = "Pivniță liberă", en = "Empty cellar" },
+	btn_broom = { ro = "Mătura!", en = "Broom!" },
+	n_door_open = { ro = "Ușă descuiată: +35% viteză, dar păzește bunătățile!", en = "Door unlocked: +35% speed, but guard your goods!" },
+	n_door_locked = { ro = "Ușă încuiată. Totul e în siguranță.", en = "Door locked. Everything is safe." },
+	n_door_wait = { ro = "Poți încuia din nou în {n}s.", en = "You can lock again in {n}s." },
+	n_thief = { ro = "{name} îți gustă din bunătăți! Pune mâna pe mătură!", en = "{name} is tasting your goods! Grab the broom!" },
+	n_thief_done = { ro = "{name} a ciupit o mostră din {item}.", en = "{name} took a sample of your {item}." },
+	n_stole = { ro = "Ai ciupit o mostră: +{n} bani", en = "You took a sample: +{n} coins" },
+	n_sample_wait = { ro = "Ai gustat deja din asta. Mai așteaptă puțin.", en = "You already tasted this one. Wait a bit." },
+	n_whacked = { ro = "{name} te-a dat afară cu mătura!", en = "{name} swept you out with the broom!" },
+	n_whack_ok = { ro = "L-ai dat afară pe {name}!", en = "You swept {name} out!" },
+	n_banned = { ro = "Nu ești binevenit aici încă {n}s.", en = "You're not welcome here for {n}s." },
+
+	-- Anunturi pe server
+	ann_mutation = { ro = "<b>{name}</b> a recoltat {item} {mut} (x{mult})!", en = "<b>{name}</b> harvested a {mut} {item} (x{mult})!" },
+	ann_recipe = { ro = "<b>{name}</b> a găsit o Rețetă Pierdută: {item}!", en = "<b>{name}</b> found a Lost Recipe: {item}!" },
 
 	-- Raritati
 	rarity_Comun = { ro = "Comun", en = "Common" },
