@@ -15,7 +15,6 @@ local Types = require(Shared.Types)
 local Config = require(Shared.Config.MonetizationConfig)
 local UpgradesPlusConfig = require(Shared.Config.UpgradesPlusConfig)
 local Remotes = require(Shared.Remotes)
-local CellarBuilder = require(script.Parent.Parent.Cellar.CellarBuilder)
 
 local Services = script.Parent
 local DataService = require(Services.DataService)
@@ -23,8 +22,7 @@ local CellarService = require(Services.CellarService)
 local AgingService = require(Services.AgingService)
 local CaravanService = require(Services.CaravanService)
 local EnvironmentService = require(Services.EnvironmentService)
-local RankService = require(Services.RankService)
-local ShowcaseService = require(Services.ShowcaseService)
+local VipService = require(Services.VipService)
 
 type PlayerData = Types.PlayerData
 type RobuxDef = Config.RobuxDef
@@ -150,11 +148,10 @@ end
 ------------------------------------------------------------------
 -- Pass-uri
 ------------------------------------------------------------------
-local function waitForCellar(p: Player): CellarService.Cellar?
+local function waitForCellar(p: Player)
 	while p.Parent and not CellarService.get(p) do
 		task.wait(0.1)
 	end
-	return CellarService.get(p)
 end
 
 -- bought = cumparat chiar acum: tema se pune singura
@@ -165,14 +162,7 @@ function MonetizationService.activate(p: Player, passId: string, bought: boolean
 	end
 	p:SetAttribute("Pass_" .. passId, true)
 	if passId == "VIP_Patron" then
-		task.spawn(function()
-			local c = waitForCellar(p)
-			if c then
-				CellarBuilder.setVip(c.model)
-				ShowcaseService.addSecond(p)
-			end
-		end)
-		RankService.refresh(p)
+		task.spawn(VipService.activate, p)
 	elseif def.tema and bought then
 		local tema: string = def.tema
 		DataService.mutate(p, function(d)

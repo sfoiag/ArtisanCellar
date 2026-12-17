@@ -47,7 +47,7 @@ local function showTitle(p: Player)
 	stroke.Parent = label
 	local vip = p:GetAttribute("Pass_VIP_Patron") == true
 	if vip then
-		bb.Size = UDim2.fromScale(6.2, 0.78)
+		bb.Size = UDim2.fromScale(7.4, 0.82)
 		label.TextColor3 = Color3.new(1, 1, 1)
 		local shine = Instance.new("UIGradient")
 		shine.Rotation = 90

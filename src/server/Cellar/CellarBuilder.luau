@@ -1081,6 +1081,24 @@ function B.buildBroom(cf: CFrame, color: Color3, gold: boolean?): Model
 		e.Speed = NumberRange.new(0.5, 1.5)
 		e.SpreadAngle = Vector2.new(180, 180)
 		e.Parent = handle
+		-- dara aurie la lovire (X-ul cilindrului e de-a lungul cozii, nuielele la capatul +X)
+		local tip, mid = Instance.new("Attachment"), Instance.new("Attachment")
+		tip.Position = Vector3.new(2.5, 0, 0)
+		mid.Position = Vector3.new(0.7, 0, 0)
+		tip.Parent = handle
+		mid.Parent = handle
+		local trail = Instance.new("Trail")
+		trail.Name = "GoldTrail"
+		trail.Attachment0 = tip
+		trail.Attachment1 = mid
+		trail.Color = ColorSequence.new(h("FFF0B8"), h("F0A92E"))
+		trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(0.5, 0.7), NumberSequenceKeypoint.new(1, 1) })
+		trail.WidthScale = NumberSequence.new(1, 0.15)
+		trail.LightEmission = 0.8
+		trail.LightInfluence = 0
+		trail.Lifetime = 0.28
+		trail.FaceCamera = true
+		trail.Parent = handle
 	end
 	noQuery(m)
 	return m

@@ -119,6 +119,7 @@ function CellarService.rebuildShelves(owner: any, dataOverride: PlayerData?)
 		buildSlots(c, i)
 	end
 	buildUpgrade(c, data)
+	PropsBuilder.dressShelves(c.shelves, c.origin, data.cellarTheme)
 end
 
 -- Tema si obiectele imbunatatirilor cumparate (UpgradesPlusConfig). Se apeleaza dupa orice
@@ -153,6 +154,7 @@ function CellarService.refreshUpgrades(owner: any, dataOverride: PlayerData?)
 	c.model:SetAttribute("Spirits", table.concat(data.spiritsHired, ",")) -- spiridusul e desenat pe client
 	CellarBuilder.applyTheme(c.model, data.cellarTheme)
 	PropsBuilder.themeProps(c.model, c.origin, data.cellarTheme)
+	PropsBuilder.dressShelves(c.shelves, c.origin, data.cellarTheme)
 end
 
 function CellarService.upgradeShelf(player: Player)

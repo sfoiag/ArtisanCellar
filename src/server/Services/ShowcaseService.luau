@@ -225,11 +225,25 @@ local function setup(player: Player, data: PlayerData, index: number)
 	ShowcaseService.refresh(player, index)
 end
 
--- Al doilea piedestal (Patron VIP)
+-- Al doilea piedestal si lumina aurie de peste amandoua (Patron VIP)
 function ShowcaseService.addSecond(player: Player)
 	local data = DataService.get(player)
 	if data then
 		setup(player, data, 2)
+		local c = CellarService.get(player)
+		while c and player.Parent and not c.model:FindFirstChild("Showcase") do
+			task.wait(0.1)
+		end
+		if not c then
+			return
+		end
+		for _, which in STANDS do
+			local stand = c.model:FindFirstChild(which.model)
+			local spot = stand and stand:FindFirstChild("Spot") :: BasePart?
+			if stand and spot and not stand:FindFirstChild("VipLight") then
+				PropsBuilder.vipLight(stand, spot.CFrame)
+			end
+		end
 	end
 end
 
