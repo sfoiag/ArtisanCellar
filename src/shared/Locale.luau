@@ -15,12 +15,14 @@ local ToolsConfig = require(Config.ToolsConfig)
 local EnvironmentConfig = require(Config.EnvironmentConfig)
 local DropsConfig = require(Config.DropsConfig)
 local BoardsConfig = require(Config.BoardsConfig)
+local UpgradesPlusConfig = require(Config.UpgradesPlusConfig)
 
 export type Lang = string -- "ro" | "en"
 
 local STRINGS: { [string]: { ro: string, en: string } } = {
 	-- HUD
 	hint_place = { ro = "<i>Alege o bază, apoi click pe un raft · Q = anulează</i>", en = "<i>Pick a base, then click a shelf · Q = cancel</i>" },
+	hint_place_touch = { ro = "<i>Alege o bază, apoi atinge un raft</i>", en = "<i>Pick a base, then tap a shelf</i>" },
 	side_journal = { ro = "Jurnal", en = "Journal" },
 	side_recipes = { ro = "Rețete", en = "Recipes" },
 	side_shop = { ro = "Caravana", en = "Caravan" },
@@ -135,6 +137,17 @@ local STRINGS: { [string]: { ro: string, en: string } } = {
 	caravan_here = { ro = "Marfă nouă la Caravană!", en = "Fresh goods at the Caravan!" },
 	caravan_sign = { ro = "Caravana", en = "The Caravan" },
 	prompt_shop = { ro = "Vezi marfa", en = "Browse goods" },
+	btn_restock = { ro = "Reîmprospătează", en = "Refresh stock" },
+	restock_hint = { ro = "Prețul se dublează, apoi revine la fiecare Caravană.", en = "The price doubles, then resets with every Caravan." },
+	tab_climate = { ro = "🔥 Microclimat", en = "🔥 Microclimate" },
+	tab_spirits = { ro = "🏮 Spirite & Capcane", en = "🏮 Spirits & Traps" },
+	tab_themes = { ro = "🎨 Tematici", en = "🎨 Themes" },
+	extra_owned = { ro = "✔ Cumpărat", en = "✔ Owned" },
+	extra_active = { ro = "✔ Activă", en = "✔ Active" },
+	extra_use = { ro = "Folosește", en = "Use" },
+	rank_recipes = { ro = "Rețete lipsă: {n}", en = "Recipes left: {n}" },
+	n_restocked = { ro = "Caravana a scos altă marfă!", en = "The Caravan brought out fresh goods!" },
+	n_scroll = { ro = "Pergamentul ascundea rețeta: {item}!", en = "The scroll held a recipe: {item}!" },
 	n_shop_locked = { ro = "Taie întâi Moștenirea Maestrului!", en = "Slice the Master's Heirloom first!" },
 
 	-- Primul minut
@@ -177,6 +190,12 @@ local STRINGS: { [string]: { ro: string, en: string } } = {
 	n_guard = { ro = "Gnomul cu Felinar te-a dat afară!", en = "The Lantern Gnome threw you out!" },
 	n_guard_ok = { ro = "Gnomul cu Felinar l-a dat afară pe {name}!", en = "The Lantern Gnome threw {name} out!" },
 
+	-- Ranguri si imbunatatiri
+	rank_title = { ro = "{rank}", en = "{rank}" },
+	n_rank_up = { ro = "Rang nou: {rank}!", en = "New rank: {rank}!" },
+	ann_rank = { ro = "{name} a ajuns {rank}!", en = "{name} is now a {rank}!" },
+	n_upgrade_bought = { ro = "{upgrade} e acum în pivnița ta!", en = "{upgrade} is now in your cellar!" },
+
 	-- Piedestalul de muzeu
 	showcase = { ro = "Piedestalul de Onoare", en = "Showcase Pedestal" },
 	showcase_put = { ro = "Expune cel mai valoros produs", en = "Display your most valuable product" },
@@ -201,8 +220,10 @@ local STRINGS: { [string]: { ro: string, en: string } } = {
 	ann_board = { ro = "<b>{name}</b> a servit: {board}!", en = "<b>{name}</b> served the {board}!" },
 
 	-- Noroc la mutatii
-	luck_head = { ro = "Norocul tău la mutații: +{n}%", en = "Your mutation luck: +{n}%" },
-	luck_info = { ro = "Crește până primești o mutație. Luminos și Cosmic rămân mereu la fel de rare.", en = "Grows until you get a mutation. Glowing and Cosmic always stay just as rare." },
+	luck_low = { ro = "Aerul din pivniță e liniștit.", en = "The cellar air is calm." },
+	luck_mid = { ro = "Se simte ceva în aer…", en = "Something is in the air…" },
+	luck_high = { ro = "Pivnița foșnește de magie…", en = "The cellar hums with magic…" },
+	luck_info = { ro = "Mutațiile apar când vor ele. Răbdarea ajută.", en = "Mutations come when they please. Patience helps." },
 	n_luck = { ro = "Nicio mutație de data asta. Norocul tău crește: +{n}%", en = "No mutation this time. Your luck grows: +{n}%" },
 
 	-- Anunturi pe server
@@ -259,6 +280,14 @@ local function lookupDef(kind: string, id: string): any
 		return ToolsConfig.ById[id]
 	elseif kind == "board" then
 		return BoardsConfig.ById[id]
+	elseif kind == "upgrade" then
+		return UpgradesPlusConfig.MicroclimateById[id] or UpgradesPlusConfig.SpiritsById[id] or UpgradesPlusConfig.TrapsById[id] or UpgradesPlusConfig.ThemesById[id]
+	elseif kind == "rank" then
+		for _, r in UpgradesPlusConfig.Ranks do
+			if r.id == id then
+				return r
+			end
+		end
 	elseif kind == "event" then
 		return EnvironmentConfig.ById[id]
 	elseif kind == "drop" then

@@ -1,0 +1,144 @@
+--!strict
+-- "Pivnita mea": microclimat, spirite si capcane, tematici. Clientul trimite doar id-ul;
+-- pretul si ce detii se verifica in ExtrasService.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Theme = require(Shared.Theme)
+local Types = require(Shared.Types)
+local Remotes = require(Shared.Remotes)
+local Locale = require(Shared.Locale)
+local Config = require(Shared.Config.UpgradesPlusConfig)
+local C = require(script.Parent.Components)
+local HUD = require(script.Parent.HUD)
+local Layout = require(script.Parent.Layout)
+local Windows = require(script.Parent.Windows)
+local ClientState = require(script.Parent.Parent.Controllers.ClientState)
+local SpiritController = require(script.Parent.Parent.Controllers.SpiritController)
+
+type UpgradeDef = Types.UpgradeDef
+
+local CellarExtrasUI = {}
+
+local CLASSIC = { Color3.fromHex("A5654A"), Color3.fromHex("5A3322"), Color3.fromHex("7A4A2E") }
+
+local function frame(parent: Instance, size: UDim2, pos: UDim2): Frame
+	local f = Instance.new("Frame")
+	f.Size = size
+	f.Position = pos
+	f.BackgroundColor3 = Color3.new(1, 1, 1)
+	f.BorderSizePixel = 0
+	f.ZIndex = 4
+	f.Parent = parent
+	return f
+end
+
+-- Obiectul 3D adevarat, pe catifea (modelele sunt puse de server in ReplicatedStorage)
+local function preview(parent: Instance, def: UpgradeDef)
+	C.gradient(parent, Color3.fromHex("6E2E2A"), Color3.fromHex("35141A"))
+	local model: Model?
+	if def.id == "SootDuster" then
+		model = SpiritController.model()
+	else
+		local folder = ReplicatedStorage:FindFirstChild("UpgradeModels")
+		local source = folder and folder:FindFirstChild(def.id)
+		model = if source then source:Clone() :: Model else nil
+	end
+	if not model then
+		return
+	end
+	local vp = Instance.new("ViewportFrame")
+	vp.Size = UDim2.fromScale(1, 1)
+	vp.BackgroundTransparency = 1
+	vp.LightColor = Color3.fromHex("FFE3BC")
+	vp.LightDirection = Vector3.new(0.6, -1.2, 1)
+	vp.Ambient = Color3.fromHex("9A8872")
+	vp.ZIndex = 5
+	model.Parent = vp
+	local cf, size = model:GetBoundingBox()
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 28
+	local dir = model:GetPivot():VectorToWorldSpace(Vector3.new(0.45, if def.id == "ButterFloor" then 1.1 else 0.35, -1)).Unit
+	cam.CFrame = CFrame.lookAt(cf.Position + dir * size.Magnitude * 2.05, cf.Position)
+	cam.Parent = vp
+	vp.CurrentCamera = cam
+	vp.Parent = parent
+end
+
+-- Perete / lemn / podea
+local function swatch(parent: Frame, def: UpgradeDef)
+	local a = def.aspect
+	local colors = if a then { a.Pereti.culoare, (a.Accent or a.Panouri).culoare, a.Podea.culoare } else CLASSIC
+	parent.ClipsDescendants = true
+	for i, spec in { { 0, 0.5 }, { 0.5, 0.2 }, { 0.7, 0.3 } } do
+		frame(parent, UDim2.fromScale(1, spec[2]), UDim2.fromScale(0, spec[1])).BackgroundColor3 = colors[i]
+	end
+end
+
+local function render(tab: string?)
+	local d = ClientState.data
+	if not d then
+		return
+	end
+	local list: { UpgradeDef } = {}
+	local owned: { [string]: boolean } = {}
+	for _, ids in { d.microclimateItems, d.spiritsHired, d.activeTraps, d.unlockedThemes } :: { { string } } do
+		for _, id in ids do
+			owned[id] = true
+		end
+	end
+	if tab == "tab_climate" then
+		list = Config.Microclimate
+	elseif tab == "tab_spirits" then
+		list = table.clone(Config.Spirits)
+		table.move(Config.Traps, 1, #Config.Traps, #list + 1, list)
+	else
+		list = Config.Themes
+	end
+	local touch = Layout.touch()
+	-- totul incape fara derulare; pe telefon pe doua coloane
+	local height = Windows.bodyHeight()
+	local at = if touch then Windows.grid(#list, 2, height / 2) else Windows.rows(#list, height / math.max(3, #list))
+	for i, def in list do
+		local f = Windows.card(at(i))
+		local art = frame(f, UDim2.fromScale(if touch then 0.23 else 0.17, 0.8), UDim2.fromScale(0.025, 0.1))
+		C.aspect(art, 1)
+		C.corner(art, 0.14)
+		C.stroke(art, Theme.Auriu, 2)
+		if tab == "tab_themes" then
+			swatch(art, def)
+		else
+			preview(art, def)
+		end
+		local x, w = if touch then 0.28 else 0.21, if touch then 0.36 else 0.46
+		local name = C.label(f, Locale.name(def), UDim2.fromScale(w, if touch then 0.32 else 0.34), UDim2.fromScale(x, 0.1), Theme.Cerneala, Theme.Font)
+		name.TextXAlignment = Enum.TextXAlignment.Left
+		local desc = C.label(f, Locale.desc(def), UDim2.fromScale(w, if touch then 0.46 else 0.4), UDim2.fromScale(x, if touch then 0.44 else 0.48), Theme.Stejar, Theme.FontText)
+		desc.TextXAlignment = Enum.TextXAlignment.Left
+		desc.TextYAlignment = Enum.TextYAlignment.Top
+		local size, pos = UDim2.fromScale(if touch then 0.32 else 0.28, if touch then 0.5 else 0.56), UDim2.fromScale(if touch then 0.66 else 0.7, if touch then 0.25 else 0.22)
+		if def.id == d.cellarTheme or (owned[def.id] and tab ~= "tab_themes") then
+			C.label(f, Locale.t(if tab == "tab_themes" then "extra_active" else "extra_owned"), UDim2.fromScale(size.X.Scale, 0.3), UDim2.fromScale(pos.X.Scale, 0.35), Theme.Salvie, Theme.Font)
+		elseif owned[def.id] then
+			Windows.smallButton(f, Locale.t("extra_use"), size, pos, function()
+				Remotes.event("SetTheme"):FireServer(def.id)
+			end, Theme.Cupru)
+		else
+			Windows.smallButton(f, `{C.formatMoney(def.pret)} 💰`, size, pos, function()
+				Remotes.event("BuyUpgrade"):FireServer(def.id)
+			end, if d.bani >= def.pret then Theme.Salvie else Theme.PiatraInchisa)
+		end
+	end
+end
+
+function CellarExtrasUI.Init()
+	Windows.register("Pivnita", { title = "my_cellar", tabs = { "tab_climate", "tab_spirits", "tab_themes" }, render = render })
+end
+
+function CellarExtrasUI.Start()
+	HUD.addSideButton(Locale.t("my_cellar"), "🏛️", 5, function()
+		Windows.open("Pivnita")
+	end)
+end
+
+return CellarExtrasUI

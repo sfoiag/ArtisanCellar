@@ -15,6 +15,7 @@ local Types = require(Shared.Types)
 local Locale = require(Shared.Locale)
 
 local C = require(script.Parent.Components)
+local Layout = require(script.Parent.Layout)
 local ClientState = require(script.Parent.Parent.Controllers.ClientState)
 local SoundController = require(script.Parent.Parent.Controllers.SoundController)
 local MusicController = require(script.Parent.Parent.Controllers.MusicController)
@@ -208,8 +209,25 @@ end
 -- Butoane laterale (folosite de ferestre)
 ------------------------------------------------------------------
 function HUD.addSideButton(text: string, icon: string, order: number, onClick: () -> ())
-	local b = C.button(sideBar, icon .. " " .. text, UDim2.fromScale(1, 0.17), UDim2.fromScale(0.5, 0.1 + (order - 1) * 0.2), onClick, Theme.Stejar)
-	b.TextXAlignment = Enum.TextXAlignment.Left
+	local b = C.button(sideBar, "", UDim2.fromScale(1, 0.145), UDim2.fromScale(0.5, 0.5), onClick, Theme.Stejar)
+	b.Name = text
+	local pad = b:FindFirstChildOfClass("UIPadding") :: UIPadding
+	Layout.bind(function(touch: boolean)
+		if touch then
+			-- doar simboluri, 3 x 2, sub bani si rang
+			b.Text = icon
+			b.TextXAlignment = Enum.TextXAlignment.Center
+			b.Position = UDim2.fromScale(1 / 6 + ((order - 1) % 3) / 3, 0.25 + ((order - 1) // 3) * 0.5)
+			C.resize(b, UDim2.fromScale(0.31, 0.465))
+		else
+			b.Text = icon .. " " .. text
+			b.TextXAlignment = Enum.TextXAlignment.Left
+			b.Position = UDim2.fromScale(0.5, 1 / 12 + (order - 1) / 6)
+			C.resize(b, UDim2.fromScale(1, 0.145))
+		end
+		pad.PaddingTop = UDim.new(if touch then 0.14 else 0.18, 0)
+		pad.PaddingBottom = pad.PaddingTop
+	end)
 	return b
 end
 
@@ -251,8 +269,7 @@ function HUD.Init()
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	-- Bani (eticheta de lemn agatata)
-	moneyTag = C.woodTag(gui, "Money", UDim2.fromScale(0.16, 0.075), UDim2.fromScale(0.1, 0.93))
-	C.aspect(moneyTag, 3.4)
+	moneyTag = C.woodTag(gui, "Money", UDim2.fromScale(0.155, 0.072), UDim2.fromScale(0, 0))
 	moneyLabel = C.label(moneyTag, "0", UDim2.fromScale(0.62, 0.7), UDim2.fromScale(0.32, 0.15), Theme.Pergament, Theme.Font)
 	moneyLabel.TextXAlignment = Enum.TextXAlignment.Left
 	C.label(moneyTag, "💰", UDim2.fromScale(0.24, 0.75), UDim2.fromScale(0.05, 0.12), Theme.Felinar, Theme.Font)
@@ -262,11 +279,17 @@ function HUD.Init()
 	local function musicIcon()
 		music.Text = if MusicController.isMuted() then "🔇" else "🎵"
 	end
-	music = C.button(gui, "🎵", UDim2.fromScale(0.045, 0.07), UDim2.fromScale(0.21, 0.93), function()
+	music = C.button(gui, "🎵", UDim2.fromScale(0.042, 0.072), UDim2.fromScale(0, 0), function()
 		MusicController.toggle()
 		musicIcon()
 	end, Theme.Stejar)
 	C.aspect(music, 1)
+	Layout.bind(function(touch: boolean)
+		moneyTag.Size = if touch then UDim2.fromScale(0.145, 0.12) else UDim2.fromScale(0.155, 0.072)
+		moneyTag.Position = if touch then UDim2.fromScale(0.0875, 0.08) else UDim2.fromScale(0.0975, 0.897)
+		C.resize(music, if touch then UDim2.fromScale(0.05, 0.12) else UDim2.fromScale(0.042, 0.072))
+		music.Position = if touch then UDim2.fromScale(0.19, 0.08) else UDim2.fromScale(0.204, 0.897)
+	end)
 	MusicController.onSynced(musicIcon)
 
 	-- Hotbar
@@ -278,7 +301,13 @@ function HUD.Init()
 	hotbar.Size = UDim2.fromScale(0.6, 0.14)
 	hotbar.Parent = gui
 	C.aspect(hotbar, 8)
-	C.label(gui, Locale.t("hint_place"), UDim2.fromScale(0.4, 0.025), UDim2.fromScale(0.3, 0.825), Theme.Pergament, Theme.FontText).ZIndex = 1
+	local hint = C.label(gui, "", UDim2.fromScale(0.4, 0.025), UDim2.fromScale(0.3, 0.825), Theme.Pergament, Theme.FontText)
+	hint.ZIndex = 1
+	Layout.bind(function(touch: boolean)
+		hint.Text = Locale.t(if touch then "hint_place_touch" else "hint_place")
+		hint.Size = UDim2.fromScale(0.4, if touch then 0.04 else 0.025)
+		hint.Position = UDim2.fromScale(0.3, if touch then 0.81 else 0.825)
+	end)
 
 	-- Notificari
 	toastHolder = Instance.new("Frame")
@@ -299,11 +328,14 @@ function HUD.Init()
 	sideBar = Instance.new("Frame")
 	sideBar.Name = "SideBar"
 	sideBar.BackgroundTransparency = 1
-	sideBar.AnchorPoint = Vector2.new(0, 0.5)
-	sideBar.Position = UDim2.fromScale(0.012, 0.62)
-	sideBar.Size = UDim2.fromScale(0.13, 0.36)
 	sideBar.Parent = gui
-	C.aspect(sideBar, 0.75)
+	local ratio = C.aspect(sideBar, 1)
+	Layout.bind(function(touch: boolean)
+		sideBar.AnchorPoint = if touch then Vector2.zero else Vector2.new(0, 1)
+		sideBar.Position = if touch then UDim2.fromScale(0.015, 0.245) else UDim2.fromScale(0.02, 0.845)
+		sideBar.Size = if touch then UDim2.fromScale(0.2, 0.36) else UDim2.fromScale(0.14, 0.42)
+		ratio.AspectRatio = if touch then 1.5 else 0.66
+	end)
 
 	-- Banner eveniment
 	envBanner = C.parchment(gui, "EnvBanner", UDim2.fromScale(0.24, 0.06), UDim2.fromScale(0.5, 0.045), 5.5)

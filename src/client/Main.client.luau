@@ -17,9 +17,12 @@ local ORDER = {
 	"MutationVisuals",
 	"EnvironmentFX",
 	"HarvestFX",
+	"Layout",
 	"HUD",
+	"RankBarHUD",
 	"BoardReveal",
 	"Windows",
+	"CellarExtrasUI",
 	"CaravanHUD",
 }
 

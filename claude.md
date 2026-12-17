@@ -102,7 +102,12 @@ Fără hărți goale sau blocuri gri. Construiește din cod un mediu care arată
 - **Muzică**: calmă pe fundal, intensă la furt pentru hoț și păgubit (`MusicConfig`).
 - **Noroc la mutații**: șansa crește puțin cât timp jucătorul nu primește mutații și revine la 0 când primește una (`MutationsConfig.Luck`).
 - **Viteză de maturare**: toate bonusurile se adună (`SpeedMath`). Un produs poate fi furat o singură dată. Banii se câștigă doar prin `DataService.earn`.
-- **Îmbunătățiri 3D** (`UpgradesPlusConfig`): obiectele se construiesc în `PropsBuilder`; după orice schimbare în date se apelează `CellarService.refreshUpgrades`. Spiridușul, albinele și gnomul sunt animate în `SpiritController`, impacturile în `VFX`. Capcanele au pauză (`reincarcare`), ca ușa descuiată să rămână un risc. Cumpărarea nu există încă în joc.
+- **Îmbunătățiri 3D** (`UpgradesPlusConfig`): obiectele se construiesc în `PropsBuilder`; după orice schimbare în date se apelează `CellarService.refreshUpgrades`. Spiridușul, albinele și gnomul sunt animate în `SpiritController`, impacturile în `VFX`. Capcanele au pauză (`reincarcare`), ca ușa descuiată să rămână un risc. Cumpărarea se face din fereastra „Pivnița mea” (`CellarExtrasUI` → `ExtrasService`, care validează tot).
+- **Norocul la mutații nu se arată ca procent**, doar ca atmosferă (`luck_low/mid/high`), ca să rămână surpriza.
+- **Caravana**: reîmprospătarea costă 500 × 2^n și revine la fiecare ciclu; stocul personal iese din ciclu + jucător + n, deci reintrarea nu-l schimbă. Pergamentul Sigilat dă o rețetă nedescoperită (`CaravanConfig.Scroll`).
+- **Ranguri**: `RankMath` (comun), `RankService` (titlu deasupra numelui), `RankBarHUD`.
+- **Telefon**: aranjarea trece prin `UI/Layout.luau` (`Layout.bind`); machetele aprobate sunt în `design/`.
+- **Tablouri**: naturi moarte din domeniul public (`PaintingsConfig`, surse în `assets/paintings/SURSE.md`).
 - **HUD**: cronometrul Caravanei stă dreapta-jos (pe telefon dreapta-sus); sus-centru apar doar evenimentele, temporar.
 - **Comenzi de test în Studio** (chat): `/tot`, `/tema WhiteMarble`, `/event Umiditate`, `/bani 5000`, `/gata`.
 - Fără suprafețe coplanare (z-fighting). Ferestrele cu liste nu se rotesc la animație (Roblox nu mai decupează conținutul).

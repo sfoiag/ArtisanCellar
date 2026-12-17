@@ -19,6 +19,11 @@ TOOLS = [("CiocanCupru", 2500, 5), ("DaltaRunica", 40000, 15)]
 SHELVES = [(f"Raft {n+2}", int(250 * 2.6 ** (n - 1))) for n in range(1, 7)]
 EVENTS = [(40, None, 0, 0), (30, "blue", .012, 5), (22, "ice", .008, 10), (8, "glow", .006, 25), (3, "cosmic", .004, 50)]
 
+RC = re.search(r"return (\d+) \* 2 \^ count", (CFG / "CaravanConfig.luau").read_text(encoding="utf-8")); RC = int(RC.group(1))
+SCROLL_P = num(re.search(r"sansaMagazin = ([\d.]+)", (CFG / "CaravanConfig.luau").read_text(encoding="utf-8")).group(1))
+SCROLL_COST = lambda n: 2500 if n <= 5 else 8000 if n == 6 else 25000
+def roll(R): return {i: R.randint(d["lo"], d["hi"]) if R.random() < d["p"] else 0 for i, d in enumerate(ITEMS)}
+
 def play(seed, prof, days, skip=()):
     R = random.Random(seed)
     own, rec, shelves, tool, frag = set(), {0, 1, 2, 3}, 2, 0, 0
@@ -31,7 +36,7 @@ def play(seed, prof, days, skip=()):
             for m in range(ses):
                 online += 1
                 passive = (.2 if "Hearth" in own else 0) + (.15 if "SootDuster" in own else 0)
-                if m % 5 == 0: stock = {i: R.randint(d["lo"], d["hi"]) if R.random() < d["p"] else 0 for i, d in enumerate(ITEMS)}
+                if m % 5 == 0: stock = roll(R); rr = 0; scroll = R.random() < SCROLL_P
                 nextev -= 1
                 if ev is None and nextev <= 0: ev = R.choices(EVENTS, [e[0] for e in EVENTS])[0]; evend = 2; got = False
                 speed = 1 + prof["door"] + passive + (.25 if ev and ev[1] is None else 0)
@@ -61,10 +66,16 @@ def play(seed, prof, days, skip=()):
                 left = ses - m
                 free = shelves * 4 - len(plasate)
                 order = sorted(rec, key=lambda i: -(ITEMS[i]["val"] - ITEMS[i]["cost"]) / (1 if left <= 6 else max(1.5, ITEMS[i]["t"])))
-                for i in order:
-                    while free > 0 and stock[i] > 0 and bani >= ITEMS[i]["cost"]:
-                        stock[i] -= 1; free -= 1; bani -= ITEMS[i]["cost"]
-                        plasate.append(dict(i=i, g=0, m={}, s=R.uniform(1.6, 2.8) if R.random() < .06 else R.uniform(.9, 1.15)))
+                while True:
+                    if scroll and len(rec) < 8 and bani >= SCROLL_COST(len(rec)) * 1.5: bani -= SCROLL_COST(len(rec)); scroll = False; rec.add(R.choice([i for i in range(8) if i not in rec]))
+                    for i in order:
+                        while free > 0 and stock[i] > 0 and bani >= ITEMS[i]["cost"]:
+                            stock[i] -= 1; free -= 1; bani -= ITEMS[i]["cost"]
+                            plasate.append(dict(i=i, g=0, m={}, s=R.uniform(1.6, 2.8) if R.random() < .06 else R.uniform(.9, 1.15)))
+                    # reimprospatare: doar daca bazele asteptate aduc mai mult decat costa
+                    gain = sum(ITEMS[i]["p"] * (ITEMS[i]["lo"] + ITEMS[i]["hi"]) / 2 * (ITEMS[i]["val"] - ITEMS[i]["cost"]) for i in rec)
+                    if not prof.get("reroll") or free < 4 or RC * 2 ** rr > .5 * gain or bani < RC * 2 ** rr * 3: break
+                    bani -= RC * 2 ** rr; rr += 1; stock = roll(R); scroll = R.random() < SCROLL_P
                 while todo and bani >= todo[0][1] * 1.2:
                     n, c = todo.pop(0); bani -= c; at[n] = online
                     if n.startswith("Raft"): shelves += 1
@@ -81,6 +92,7 @@ def play(seed, prof, days, skip=()):
 PROFILES = {
     "Relaxat: 2 x 20 min/zi, usa incuiata, 25% perfecte, fara platouri": dict(sessions=2, minutes=20, door=0, perfect=.25, board=1, boardshare=0, days=30),
     "Pasionat: 2 x 60 min/zi, usa descuiata, 60% perfecte, jumatate in platouri": dict(sessions=2, minutes=60, door=.35, perfect=.6, board=1.8, boardshare=.5, days=30),
+    "Pasionat + reimprospateaza stocul": dict(sessions=2, minutes=60, door=.35, perfect=.6, board=1.8, boardshare=.5, days=30, reroll=True),
 }
 if __name__ == "__main__":
     N = 60

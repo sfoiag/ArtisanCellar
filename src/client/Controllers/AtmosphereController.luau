@@ -32,7 +32,7 @@ local function track(tag: string, speed: number, angle: number)
 end
 
 function AtmosphereController.Start()
-	track("Pendulum", math.pi, 9)
+	track("Pendulum", math.pi, 5)
 	track("SwayLantern", 1.1, 5)
 
 	local blend = 0 -- 0 = pivnita, 1 = afara
