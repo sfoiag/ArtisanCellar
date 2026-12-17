@@ -1,9 +1,10 @@
 --!strict
--- Banner sus-centru: cat mai e pana soseste Caravana (ceas global). Ultimele secunde pulseaza
+-- Banner dreapta-jos (pe telefon dreapta-sus, jos e butonul de saritura): cat mai e pana soseste Caravana (ceas global). Ultimele secunde pulseaza
 -- si ticaie; la 00:00 suna clopotelul si explodeaza confetti aurii.
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Theme = require(Shared.Theme)
@@ -22,10 +23,13 @@ local gui: ScreenGui
 local banner: Frame
 local timer: TextLabel
 local title: TextLabel
-local BASE = UDim2.fromScale(0.21, 0.075)
+local BASE = UDim2.fromScale(0.19, 0.07)
+local CORNER = UDim2.fromScale(0.895, 0.93)
+local CORNER_TOUCH = UDim2.fromScale(0.895, 0.045)
 local CONFETTI = { Theme.Auriu, Theme.Felinar, Theme.Cupru, Theme.Pergament }
 
 local function burst()
+	local up = if banner.Position.Y.Scale > 0.5 then -1 else 1 -- spre interiorul ecranului
 	for i = 1, 30 do
 		local p = Instance.new("Frame")
 		p.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -38,7 +42,7 @@ local function burst()
 		C.corner(p, if i % 2 == 0 then 0.5 else 0.15)
 		local a = math.random() * math.pi * 2
 		local r = 0.08 + math.random() * 0.14
-		Spring.animate(p, "Position", banner.Position + UDim2.fromScale(math.cos(a) * r, 0.05 + math.abs(math.sin(a)) * r), 0.9, 1.6)
+		Spring.animate(p, "Position", banner.Position + UDim2.fromScale(math.cos(a) * r, up * (0.05 + math.abs(math.sin(a)) * r)), 0.9, 1.6)
 		Spring.animate(p, "Rotation", math.random(-260, 260), 1, 1)
 		task.delay(0.7 + math.random() * 0.4, function()
 			Spring.animate(p, "BackgroundTransparency", 1, 1, 2, function()
@@ -84,7 +88,12 @@ function CaravanHUD.Init()
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 2
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	banner = C.parchment(gui, "Caravan", BASE, UDim2.fromScale(0.5, 0.045), 4.6)
+	banner = C.parchment(gui, "Caravan", BASE, CORNER, 4.6)
+	local function place()
+		banner.Position = if UserInputService.PreferredInput == Enum.PreferredInput.Touch then CORNER_TOUCH else CORNER
+	end
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(place)
+	place()
 	title = C.label(banner, Locale.t("caravan_title"), UDim2.fromScale(0.56, 0.5), UDim2.fromScale(0.05, 0.25), Theme.Cerneala, Theme.Font)
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	timer = C.label(banner, "5:00", UDim2.fromScale(0.3, 0.68), UDim2.fromScale(0.65, 0.16), Theme.Cupru, Theme.Font)

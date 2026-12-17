@@ -13,7 +13,7 @@ local SoundController = require(script.Parent.Parent.Controllers.SoundController
 
 local GlobalAnnouncement = {}
 
-local Y = 0.205
+local Y = 0.125
 local gui: ScreenGui
 local queue: { string } = {}
 local showing = false
