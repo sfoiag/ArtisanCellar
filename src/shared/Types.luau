@@ -71,6 +71,7 @@ export type PlayerData = {
 	spiritsHired: { string },
 	cellarTheme: string,
 	unlockedThemes: { string },
+	unlockedFloors: { basement: boolean, upperGallery: boolean },
 	showcaseItem: FinishedItem?,
 	showcaseItem2: FinishedItem?, -- al doilea piedestal (Patron VIP)
 	activeTraps: { string },
@@ -94,6 +95,8 @@ export type UpgradeDef = {
 	alungaHoti: boolean?,
 	durata: number?, -- secunde
 	reincarcare: number?, -- secunde de pauza intre doua declansari
+	camp: string?, -- etaje: campul din unlockedFloors
+	rafturi: { number }?, -- etaje: indicii rafturilor de acolo
 	gamepass: string?, -- teme: se obtine doar prin pass-ul din MonetizationConfig
 	lumina: { flacara: Color3, lumina: Color3 }?, -- teme: culoarea felinarelor
 	aspect: { [string]: { culoare: Color3, material: Enum.Material } }?, -- teme: zona pivnitei -> infatisare

@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ProductBuilder = require(Shared.Modules.ProductBuilder)
+local CellarSpace = require(Shared.Modules.CellarSpace)
 local CellarBuilder = require(script.Parent.CellarBuilder)
 local AtmosphereService = require(script.Parent.Parent.Services.AtmosphereService)
 
@@ -16,7 +17,8 @@ local h = Color3.fromHex
 
 local Village = {}
 
-export type Plot = { origin: CFrame, model: Model, boards: Model }
+export type Plot = { origin: CFrame, model: Model, boards: Model, plugs: { [string]: BasePart }, lawn: BasePart? }
+local lawns: { [number]: BasePart } = {}
 
 Village.MAIN_PLOTS = 8
 local INNER_R = 108 -- distanta de la centru la mijlocul pivnitei
@@ -24,6 +26,7 @@ local OUTER_R = 222
 local PLAZA_R = 24
 local HILL_A, HILL_B = 23, 20 -- semiaxele dealului (latime, inaltime)
 local FRONT = CellarBuilder.HALF_L + 2 -- z-ul fatadei
+local BACK_X, BACK_HALF, BACK_TOP = CellarSpace.STAIR_DOOR.upperGallery, 2.2, 7.4 -- golurile scarilor din spate
 
 local GRASS = { h("6E9B4B"), h("79A653"), h("648F45") }
 local STONE = { h("9C9486"), h("A89F8F"), h("8E8779") }
@@ -84,7 +87,21 @@ function Village.buildPlot(parent: Instance, index: number): Plot
 		for _, sx in { -1, 1 } do
 			P(m, "Facade", Vector3.new(hw - 3.2, 3, 1), o * CFrame.new(sx * (3.2 + (hw - 3.2) / 2), row[1] + 1.5, FRONT - 0.5), STONE[i], Enum.Material.Cobblestone, true)
 		end
-		P(m, "BackFill", Vector3.new(hw * 2, 3, 1), o * CFrame.new(0, row[1] + 1.5, -FRONT + 0.5), GRASS[i], Enum.Material.Grass, true)
+		-- spatele dealului, cu doua goluri pentru usile scarilor
+		for _, span in { { -hw, -BACK_X - BACK_HALF }, { -BACK_X + BACK_HALF, BACK_X - BACK_HALF }, { BACK_X + BACK_HALF, hw } } do
+			P(m, "BackFill", Vector3.new(span[2] - span[1], 3, 1), o * CFrame.new((span[1] + span[2]) / 2, row[1] + 1.5, -FRONT + 0.5), GRASS[i], Enum.Material.Grass, true)
+		end
+		local top = row[1] + 3
+		if top > BACK_TOP then
+			for _, sx in { -1, 1 } do
+				P(m, "BackFill", Vector3.new(BACK_HALF * 2, top - BACK_TOP, 1), o * CFrame.new(sx * BACK_X, (top + BACK_TOP) / 2, -FRONT + 0.5), GRASS[i], Enum.Material.Grass, true)
+			end
+		end
+	end
+	-- dopurile de iarba stau in goluri cat timp etajul nu e cumparat
+	local plugs: { [string]: BasePart } = {}
+	for id, x in CellarSpace.STAIR_DOOR do
+		plugs[id] = P(m, "BackPlug", Vector3.new(BACK_HALF * 2, BACK_TOP, 1), o * CFrame.new(x, BACK_TOP / 2, -FRONT + 0.5), GRASS[1], Enum.Material.Grass, true)
 	end
 	for i, y in { 9, 10.5, 12, 13.5, 15, 16.5, 18 } do
 		local hw = halfWidth(y + 0.75)
@@ -154,7 +171,50 @@ function Village.buildPlot(parent: Instance, index: number): Plot
 	boards.Parent = m
 
 	m.Parent = parent
-	return { origin = o, model = m, boards = boards }
+	return { origin = o, model = m, boards = boards, plugs = plugs, lawn = lawns[index] }
+end
+
+-- Galeria sta pe culme (cosul de fum urca deasupra acoperisului), Crama are nevoie de groapa din spate
+function Village.setFloors(plot: Plot, upper: boolean, basement: boolean)
+	plot.plugs.upperGallery.Parent = if upper then nil else plot.model
+	plot.plugs.basement.Parent = if basement then nil else plot.model
+	if plot.lawn then
+		plot.lawn.Parent = if basement then nil else plot.model
+	end
+	for _, p in plot.model:GetChildren() do
+		if p:IsA("BasePart") and (p.Name == "Chimney" or p.Name == "ChimneyCap") then
+			local base = (p:GetAttribute("Base") or p.CFrame) :: CFrame
+			p:SetAttribute("Base", base)
+			p.CFrame = base + Vector3.new(0, if upper then 18 else 0, 0)
+		end
+	end
+end
+
+-- Pajistea: un disc pana in spatele primului inel, apoi bucati drepte care ocolesc gropile scarilor.
+-- Bucatile vecine se suprapun putin, la inaltimi usor diferite (fara z-fighting).
+local function meadow(f: Instance)
+	local disc = P(f, "Meadow", Vector3.new(4, 299, 299), CFrame.new(0, -2.15, 0) * CFrame.Angles(0, 0, math.rad(90)), GRASS[1], Enum.Material.Grass, true)
+	disc.Shape = Enum.PartType.Cylinder
+	local function ring(first: number, count: number, r: number, inner: number, outer: number, drop: number)
+		local tan = math.tan(math.pi / count)
+		local hole0, hole1 = r + FRONT, r + FRONT + 5.7
+		for i = 1, count do
+			local o = Village.plotCFrame(first + i - 1) * CFrame.new(0, 0, r) -- centrul satului, cu -Z spre exterior
+			local y = -2.15 - drop - (i % 2) * 0.02
+			local function slab(x0: number, x1: number, z0: number, z1: number): BasePart
+				return P(f, "Meadow", Vector3.new(x1 - x0, 4, z1 - z0), o * CFrame.new((x0 + x1) / 2, y, -(z0 + z1) / 2), GRASS[1], Enum.Material.Grass, true)
+			end
+			local w = hole1 * tan + 1
+			slab(-w, w, inner, hole0)
+			slab(-w, -18, hole0, hole1)
+			slab(18, w, hole0, hole1)
+			slab(1.5, 18, hole0, hole1)
+			lawns[first + i - 1] = slab(-18, 1.5, hole0, hole1)
+			slab(-outer * tan - 1, outer * tan + 1, hole1, outer)
+		end
+	end
+	ring(1, Village.MAIN_PLOTS, INNER_R, 137, 172, 0.02)
+	ring(Village.MAIN_PLOTS + 1, 16, OUTER_R, 165, 340, 0.06)
 end
 
 function Village.setVacant(plot: Plot, vacant: boolean)
@@ -266,8 +326,7 @@ function Village.buildVillage(): Folder
 	local f = Instance.new("Folder")
 	f.Name = "Village"
 	local up = CFrame.Angles(0, 0, math.rad(90))
-	local ground = P(f, "Meadow", Vector3.new(4, 680, 680), CFrame.new(0, -2.15, 0) * up, GRASS[1], Enum.Material.Grass, true)
-	ground.Shape = Enum.PartType.Cylinder
+	meadow(f)
 	local plaza = P(f, "Plaza", Vector3.new(1, PLAZA_R * 2, PLAZA_R * 2), CFrame.new(0, -0.38, 0) * up, STONE[2], Enum.Material.Cobblestone, true)
 	plaza.Shape = Enum.PartType.Cylinder
 	local pathLen = INNER_R - FRONT - PLAZA_R + 2.5

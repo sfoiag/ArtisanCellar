@@ -65,6 +65,7 @@ local function defaultData(): PlayerData
 		spiritsHired = {},
 		cellarTheme = UpgradesPlusConfig.DefaultTheme,
 		unlockedThemes = { UpgradesPlusConfig.DefaultTheme },
+		unlockedFloors = { basement = false, upperGallery = false },
 		showcaseItem = nil,
 		showcaseItem2 = nil,
 		activeTraps = {},
@@ -84,6 +85,11 @@ local function reconcile(data: any, template: any)
 		end
 	end
 	-- sub-structuri cu forma fixa
+	for k, v in template.unlockedFloors do
+		if data.unlockedFloors[k] == nil then
+			data.unlockedFloors[k] = v
+		end
+	end
 	for k, v in template.statistici do
 		if data.statistici[k] == nil then
 			data.statistici[k] = if type(v) == "table" then table.clone(v) else v
@@ -97,10 +103,11 @@ local function applyOffline(data: PlayerData)
 	if elapsed <= 0 then
 		return
 	end
-	local speed = GameConfig.OfflineSpeed * SpeedMath.speed(SpeedMath.passiveBonus(data))
+	local passive = SpeedMath.passiveBonus(data)
 	for _, p in data.plasate do
 		local def = ItemsConfig.ById[p.itemId]
 		if def and not p.blocat then
+			local speed = GameConfig.OfflineSpeed * SpeedMath.speed(passive + SpeedMath.shelfBonus(data, p.raftIndex))
 			p.progres = math.min(def.timpMaturare, (p.progres or 0) + elapsed * speed)
 		end
 	end

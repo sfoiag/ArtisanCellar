@@ -45,8 +45,11 @@ end
 
 local function mySlots(): { Instance }
 	local list = {}
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 	for _, s in CollectionService:GetTagged("CellarSlot") do
-		if s:GetAttribute("Owner") == player.UserId then
+		-- doar etajul pe care esti: un clic pe podea nu trebuie sa nimereasca raftul de dedesubt
+		if s:GetAttribute("Owner") == player.UserId and root and math.abs((s :: BasePart).Position.Y - root.Position.Y) < 9 then
 			table.insert(list, s)
 		end
 	end

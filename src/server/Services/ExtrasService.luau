@@ -12,6 +12,7 @@ local PropsBuilder = require(script.Parent.Parent.Cellar.PropsBuilder)
 local Services = script.Parent
 local DataService = require(Services.DataService)
 local CellarService = require(Services.CellarService)
+local BoardService = require(Services.BoardService)
 
 type PlayerData = Types.PlayerData
 type UpgradeDef = Types.UpgradeDef
@@ -59,9 +60,34 @@ local function allowed(p: Player, id: any): PlayerData?
 	return data
 end
 
+-- Galeria si Crama: se platesc o data, apoi se construiesc pe loc
+local function buyFloor(p: Player, data: PlayerData, def: UpgradeDef)
+	local floors = data.unlockedFloors :: any
+	local field = def.camp
+	if not field or floors[field] then
+		return
+	end
+	if data.bani < def.pret then
+		notify(p, "n_need_money", { n = math.ceil(def.pret - data.bani) }, "error")
+		return
+	end
+	DataService.mutate(p, function(d)
+		d.bani -= def.pret
+		floors[field] = true
+	end)
+	CellarService.refreshFloors(p)
+	CellarService.rebuildShelves(p)
+	BoardService.refreshDisplay(p)
+	notify(p, "n_floor_bought", { upgrade = def.id }, "rare")
+end
+
 function ExtrasService.buy(p: Player, id: any)
 	local data = allowed(p, id)
 	if not data then
+		return
+	end
+	if Config.FloorsById[id] then
+		buyFloor(p, data, Config.FloorsById[id])
 		return
 	end
 	local def, owned = find(data, id)

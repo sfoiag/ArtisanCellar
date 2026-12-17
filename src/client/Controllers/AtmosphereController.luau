@@ -56,7 +56,10 @@ function AtmosphereController.Start()
 
 		-- dupa personaj (camera poate iesi o clipa prin usa deschisa)
 		local eye = if cam.CameraType == Enum.CameraType.Scriptable then nil else CellarController.rootPosition(Players.LocalPlayer)
-		local target = if CellarController.cellarAt(eye or cam.CFrame.Position) then 0 else 1
+		local at = eye or cam.CFrame.Position
+		local cellar = CellarController.cellarAt(at)
+		-- galeria de sus e luminata si de ferestre
+		local target = if not cellar then 1 elseif CellarController.level(cellar, at) == "upperGallery" then 0.4 else 0
 		local step = dt * AtmosphereConfig.BlendSpeed
 		blend += math.clamp(target - blend, -step, step)
 		if blend == applied then

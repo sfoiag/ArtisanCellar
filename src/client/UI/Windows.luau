@@ -561,7 +561,7 @@ function Windows.open(name: string, tab: string?)
 		return
 	end
 	local d = ClientState.data
-	if (name == "Magazin" or name == "Platouri" or name == "Pivnita") and d and not d.hookFacut then
+	if (name == "Magazin" or name == "Platouri" or name == "Pivnita" or name == "Etaj") and d and not d.hookFacut then
 		ClientState.notify(Locale.t("n_shop_locked"), "info")
 		return
 	end

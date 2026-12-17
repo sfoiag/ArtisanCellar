@@ -19,8 +19,8 @@ local FIRE = TEX .. "fire_main.dds"
 
 -- Locuri in pivnita (spatiu local, origine = centrul podelei)
 Props.Spots = {
-	Hearth = CFrame.new(12, 0, -34.6),
-	MossFountain = CFrame.new(-12, 0, -34.6),
+	Hearth = CFrame.new(9.2, 0, -34.2),
+	MossFountain = CFrame.new(-9.2, 0, -34.2),
 	CopperChimes = CFrame.new(12.8, 0, 35),
 	LanternGuard = CFrame.lookAt(Vector3.new(8.3, 0, 33.6), Vector3.new(0, 0, 31)),
 	BeeHive = CFrame.lookAt(Vector3.new(-9.6, 0, 34.6), Vector3.new(0, 0, 28)),

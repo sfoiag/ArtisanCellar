@@ -315,11 +315,12 @@ local function guard(ownerId: number, root: BasePart, seconds: number)
 	end
 	guarding[gnome] = true
 	local base = gnome:GetPivot()
-	local floorY = base.Position.Y
+	-- hotul poate fi la alt etaj: gnomul sare la nivelul lui
+	local floorY = if math.abs(root.Position.Y - base.Position.Y) > 7 then root.Position.Y - 2.9 else base.Position.Y
 	local function ground(v: Vector3): Vector3
 		return Vector3.new(v.X, floorY, v.Z)
 	end
-	local toThief = ground(root.Position) - base.Position
+	local toThief = (root.Position - base.Position) * Vector3.new(1, 0, 1)
 	local dir = if toThief.Magnitude > 0.1 then toThief.Unit else base.LookVector
 	local post = CFrame.lookAlong(base.Position, dir)
 	local hit = CFrame.lookAlong(ground(root.Position) - dir * 2.4, dir)

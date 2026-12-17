@@ -22,6 +22,17 @@ function SpeedMath.passiveBonus(data: Types.PlayerData): number
 	return owned(UpgradesPlusConfig.Microclimate, data.microclimateItems) + owned(UpgradesPlusConfig.Spirits, data.spiritsHired)
 end
 
+-- Bonusul locului: Crama Adanca ajuta doar produsele de pe rafturile ei
+function SpeedMath.shelfBonus(data: Types.PlayerData, raft: number): number
+	local sum = 0
+	for _, def in UpgradesPlusConfig.Floors do
+		if def.bonusViteza and def.rafturi and table.find(def.rafturi, raft) and (data.unlockedFloors :: any)[def.camp] == true then
+			sum += def.bonusViteza
+		end
+	end
+	return sum
+end
+
 function SpeedMath.speed(bonusSum: number): number
 	return 1 + math.max(0, bonusSum)
 end

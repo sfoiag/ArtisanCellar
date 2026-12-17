@@ -325,8 +325,8 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 		check("props built once", #ups:GetChildren() == 6, #ups:GetChildren())
 		check("butter appears with open door", ups:FindFirstChild("ButterFloor"))
 		check("fountain doubles blue mold only in fog", Env.microclimateBoost(data, "Umiditate") == 2 and Env.microclimateBoost(data, "CurentRece") == 2 and Env.microclimateBoost(data, "Spori") == 1 and Env.microclimateBoost(data, "Eclipsa") == 1)
-		view("hearth", Vector3.new(5.5, 5.5, -27), Vector3.new(12, 2.6, -34.6))
-		view("fountain", Vector3.new(-5.5, 5.5, -27), Vector3.new(-12, 2.4, -34.6))
+		view("hearth", Vector3.new(5.5, 5.5, -27), Vector3.new(9.2, 2.6, -34.2))
+		view("fountain", Vector3.new(-5.5, 5.5, -27), Vector3.new(-9.2, 2.4, -34.2))
 		view("chimes", Vector3.new(7.5, 5, 28), Vector3.new(11.5, 3.2, 35))
 		view("gnome", Vector3.new(4.2, 2.8, 30.6), Vector3.new(8.3, 1.9, 33.6))
 		view("hive", Vector3.new(-5.2, 4.2, 29.4), Vector3.new(-9.6, 3.2, 34.6))
@@ -494,6 +494,105 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 		end
 		cmd:FireClient(player, "look", c.origin * CFrame.lookAt(Vector3.new(0, 8.2, -27), Vector3.new(0, 7.6, -40))) task.wait(1.2) shot("mantel")
 		-- cumparaturi cu Robux
+		do -- etajele: Galeria si Crama
+			local Space = require(Shared.Modules.CellarSpace)
+			local function at(x, y, z) return (c.origin * CFrame.new(x, y, z)).Position end
+			local function spotOf(name) return c.model.Floors:FindFirstChild(name) end
+			local function walk(...)
+				for _, p in { ... } do
+					cmd:FireClient(player, "walk", at(p[1], p[2], p[3]))
+					local ok = waitFor(function()
+						local lp = c.origin:PointToObjectSpace(player.Character.HumanoidRootPart.Position)
+						return math.abs(lp.X - p[1]) < 1.6 and math.abs(lp.Z - p[3]) < 1.6 and math.abs(lp.Y - p[2] - 3) < 2
+					end, 9)
+					if not ok then return false, c.origin:PointToObjectSpace(player.Character.HumanoidRootPart.Position) end
+				end
+				return true
+			end
+			data.unlockedFloors = { basement = false, upperGallery = false }
+			Cellar.refreshFloors(player) Cellar.rebuildShelves(player)
+			check("floors start sealed", spotOf("UpperGallery"):FindFirstChild("SealedLeaf") and spotOf("DeepBasement"):FindFirstChild("SealedLeaf") and not Cellar.hasShelf(data, 9) and not Cellar.hasShelf(data, 11))
+			view("floor_doors", Vector3.new(0, 6, -20), Vector3.new(0, 5, -40))
+			view("floor_sealed", Vector3.new(9, 5, -31), Vector3.new(13.95, 4, -40))
+			check("behind the hill is outside while sealed", not Cellar.isInside(c, at(0, 3, -44)) and not Cellar.isInside(c, at(0, 25, -20)))
+			data.bani = 149999 Data.sync(player)
+			fire("BuyUpgrade", "UpperGallery")
+			check("floor refused without money", data.bani == 149999 and not data.unlockedFloors.upperGallery)
+			cmd:FireClient(player, "look", nil)
+			cmd:FireClient(player, "open", "Etaj", "UpperGallery") shot("ui_floor_poor") cmd:FireClient(player, "open", "Etaj")
+			data.bani = 1000000 Data.sync(player) task.wait(0.5)
+			cmd:FireClient(player, "open", "Etaj", "DeepBasement") shot("ui_floor") cmd:FireClient(player, "open", "Etaj")
+			task.wait(0.5) cmd:FireClient(player, "open", "Pivnita", "tab_floors") shot("ui_floor_tab") cmd:FireClient(player, "open", "Pivnita")
+			data.ultimulPlatou = require(Shared.Config.BoardsConfig).List[1].id
+			fire("BuyUpgrade", "UpperGallery")
+			check("gallery bought once", data.bani == 850000 and data.unlockedFloors.upperGallery and Cellar.hasShelf(data, 9) and Cellar.hasShelf(data, 10) and not Cellar.hasShelf(data, 11))
+			check("board shown in the gallery", c.model:FindFirstChild("BoardDisplayGallery"))
+			view("up_only_back", Vector3.new(-34, 22, -78), Vector3.new(0, 10, -44))
+			fire("BuyUpgrade", "UpperGallery")
+			fire("BuyUpgrade", "DeepBasement")
+			fire("BuyUpgrade", "DeepBasement")
+			check("no double charge, both open", data.bani == 450000 and data.unlockedFloors.basement and c.model:GetAttribute("Floors") == "upperGallery,basement")
+			local slots = 0
+			for _, s in c.slots:GetChildren() do if s:GetAttribute("Raft") > 8 then slots += 1 end end
+			check("16 new slots", slots == 16 and c.shelves:FindFirstChild("Shelf12"), slots)
+			check("odd shelf numbers refused", not Cellar.hasShelf(data, 13) and not Cellar.hasShelf(data, 9.5) and not Cellar.hasShelf(data, 0) and not Cellar.hasShelf(data, -1))
+			check("every floor counts as inside", Cellar.isInside(c, at(10, -16, -20)) and Cellar.isInside(c, at(0, 25, 0)) and Cellar.isInside(c, at(0, -5, -44.5)) and not Cellar.isInside(c, at(0, 3, -52)) and not Cellar.isInside(c, at(0, 3, 46)))
+			-- pe jos, ca un jucator
+			cmd:FireClient(player, "look", nil)
+			player.Character:PivotTo(CFrame.new(at(-13.95, 3, -36))) task.wait(0.6)
+			local ok, where = walk({ -13.95, 0, -44.5 }, { 10, -19, -44.5 }, { 10, -19, -37 }, { 17, -19, -17.5 })
+			check("walk down to the cellar", ok, where)
+			data.inventarBaze.StrawberryJam = 3
+			fire("PlaceItem", "StrawberryJam", { 12, 2 }) fire("PlaceItem", "StrawberryJam", { 9, 1 })
+			local deep
+			for _, p in data.plasate do if p.raftIndex == 12 then deep = p end end
+			check("place in the deep cellar, not through floors", deep and #data.plasate == 1, #data.plasate)
+			check("+10% only down there", math.abs(Aging.getSpeed(player, 12) - Aging.getSpeed(player, 1) - 0.1) < 0.001 and Aging.getSpeed(player, 9) == Aging.getSpeed(player) and waitFor(function() return Aging.getModel(player, deep.uid):GetAttribute("Speed") == Aging.getSpeed(player, 12) end, 3))
+			local ok2, where2 = walk({ 10, -19, -37 }, { 10, -19, -44.5 }, { -14, 0, -44.5 }, { -13.95, 0, -36 }, { 13.95, 0, -36 }, { 13.95, 0, -44.5 }, { -12, 22.4, -44.5 }, { -12, 22.4, -36 })
+			check("walk up to the gallery", ok2, where2)
+			shot("walk_gallery")
+			-- hotul din Crama
+			c.model:SetAttribute("DoorOpen", true)
+			deep.marimeMultiplicator = 1 deep.progres = 28
+			local dm = Aging.getModel(player, deep.uid)
+			check("steal prompt downstairs", waitFor(function() return dm.PrimaryPart:FindFirstChild("StealPrompt") end, 4))
+			player.Character.Archivable = true
+			local npc2 = player.Character:Clone()
+			for _, d in npc2:GetDescendants() do if d:IsA("LuaSourceContainer") then d:Destroy() end end
+			npc2.Parent = workspace npc2:PivotTo(Cellar.slotCFrame(c, 12, 2) * CFrame.new(0, 1, -5))
+			local thief2 = fakePlayer(-91, "Mole", npc2, clone(data))
+			check("thief can steal downstairs", Sec.steal(thief2, player, deep.uid) and deep.hasBeenSampled)
+			player.Character:PivotTo(npc2:GetPivot() * CFrame.new(0, 0, 4)) task.wait(0.3)
+			Sec.whack(player, thief2) task.wait(Sc.RagdollTime + 0.6)
+			check("swept out of the deep cellar", not Cellar.isInside(c, npc2.HumanoidRootPart.Position), npc2.HumanoidRootPart.Position)
+			npc2:PivotTo(CFrame.new(at(0, 25, 0))) task.wait(1.2)
+			check("banned from the gallery too", not Cellar.isInside(c, npc2.HumanoidRootPart.Position))
+			npc2:Destroy() Data.getAll()[thief2] = nil
+			c.model:SetAttribute("DoorOpen", false)
+			-- cadre
+			view("down_door", Vector3.new(-12, 5, -31), Vector3.new(-14, 2, -44))
+			view("down_stairs", Vector3.new(-13.5, 5.2, -44.5), Vector3.new(8, -14, -44.5))
+			view("deep1", Vector3.new(10, -12.5, -39.5), Vector3.new(10, -15, -10))
+			view("deep2", Vector3.new(12, -13, -10), Vector3.new(6, -15.5, -40))
+			view("deep_shelf", Vector3.new(9, -14, -17.5), Vector3.new(22, -16, -17.5))
+			player.Character:PivotTo(CFrame.new(at(-4, 25.4, -14))) task.wait(1)
+			view("up_stairs", Vector3.new(14.5, 5.5, -43.6), Vector3.new(-2, 16, -44.8))
+			view("up1", Vector3.new(6, 29, -40), Vector3.new(0, 27, 10))
+			view("up2", Vector3.new(-5, 28.5, 11), Vector3.new(3, 27, -38))
+			view("up_shelf", Vector3.new(1, 27.5, -4), Vector3.new(13, 25.5, -4))
+			player.Character:PivotTo(CFrame.new(at(0, 3, 60))) task.wait(1)
+			view("ext_front", Vector3.new(22, 12, 96), Vector3.new(0, 20, 20))
+			view("ext_side", Vector3.new(-62, 42, 50), Vector3.new(0, 20, -10))
+			view("ext_back", Vector3.new(40, 24, -84), Vector3.new(0, 14, -40))
+			view("ext_plaza", Vector3.new(8, 8, 118), Vector3.new(0, 16, 20))
+			-- inapoi la starea de dinainte
+			Aging.removePlaced(player, data, deep.uid)
+			data.unlockedFloors = { basement = false, upperGallery = false }
+			Cellar.refreshFloors(player) Cellar.rebuildShelves(player)
+			check("sealing again restores the hill", c.model:GetAttribute("Floors") == "" and not Cellar.isInside(c, at(0, 25, 0)))
+			player.Character:PivotTo(CFrame.new(at(0, 3, 24))) task.wait(1)
+			cmd:FireClient(player, "look", nil)
+		end
 		local Mon = require(S.MonetizationService)
 		local MC = require(Shared.Config.MonetizationConfig)
 		local Show2 = require(S.ShowcaseService)
