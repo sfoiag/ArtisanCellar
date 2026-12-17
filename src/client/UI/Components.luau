@@ -7,6 +7,8 @@ local Theme = require(Shared.Theme)
 local Spring = require(Shared.Modules.Spring)
 local SoundController = require(script.Parent.Parent.Controllers.SoundController)
 
+local TweenService = game:GetService("TweenService")
+
 local C = {}
 
 local SHADOW_IMG = "rbxasset://textures/ui/GuiImagePlaceholder.png"
@@ -234,6 +236,26 @@ function C.popOut(frame: GuiObject, onDone: (() -> ())?)
 			onDone()
 		end
 	end)
+end
+
+-- Inel de lumina care se deschide si se stinge; `parent` trebuie sa fie patrat pentru un cerc
+function C.ring(parent: Instance, pos: UDim2, from: UDim2, to: UDim2, color: Color3, corner: number, zindex: number)
+	local f = Instance.new("Frame")
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.BackgroundTransparency = 1
+	f.Position = pos
+	f.Size = from
+	f.ZIndex = zindex
+	f.Parent = parent
+	C.corner(f, corner)
+	local s = C.stroke(f, color, 5)
+	local info = TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(f, info, { Size = to }):Play()
+	local fade = TweenService:Create(s, info, { Transparency = 1, Thickness = 1 })
+	fade.Completed:Once(function()
+		f:Destroy()
+	end)
+	fade:Play()
 end
 
 function C.formatMoney(n: number): string

@@ -69,6 +69,43 @@ local function confetti(center: UDim2)
 	end
 end
 
+-- Raze moi in spatele paginii, in culoarea raritatii; se rotesc incet si dispar odata cu ea
+local function rays(card: Frame, color: Color3)
+	local wheel = Instance.new("Frame")
+	wheel.Name = "Rays"
+	wheel.AnchorPoint = Vector2.new(0.5, 0.5)
+	wheel.Position = UDim2.fromScale(0.5, 0.56)
+	wheel.Size = UDim2.fromScale(1.12, 1.12)
+	wheel.BackgroundTransparency = 1
+	wheel.ZIndex = 0
+	wheel.Parent = gui
+	C.aspect(wheel, 1)
+	for i = 1, 14 do
+		local a = i / 14 * 360
+		local r = Instance.new("Frame")
+		r.AnchorPoint = Vector2.new(0.5, 0.5)
+		r.Position = UDim2.fromScale(0.5 + math.cos(math.rad(a)) * 0.25, 0.5 + math.sin(math.rad(a)) * 0.25)
+		r.Size = UDim2.fromScale(0.5, if i % 2 == 0 then 0.075 else 0.035)
+		r.Rotation = a
+		r.BackgroundColor3 = if i % 2 == 0 then color else Theme.Felinar
+		r.BorderSizePixel = 0
+		r.ZIndex = 0
+		r.Parent = wheel
+		local g = Instance.new("UIGradient")
+		g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(0.6, 0.65), NumberSequenceKeypoint.new(1, 1) })
+		g.Parent = r
+	end
+	local conn = RunService.RenderStepped:Connect(function(dt: number)
+		wheel.Rotation += dt * 14
+	end)
+	wheel.Destroying:Once(function()
+		conn:Disconnect()
+	end)
+	card.Destroying:Once(function()
+		wheel:Destroy()
+	end)
+end
+
 local function reveal(boardId: string, reward: number)
 	local def = BoardsConfig.ById[boardId]
 	if not def then
@@ -92,6 +129,7 @@ local function reveal(boardId: string, reward: number)
 	local vp, cam = BoardReveal.viewport(velvet, boardId, UDim2.fromScale(1, 1), UDim2.fromScale(0, 0))
 	local pay = C.label(card, "", UDim2.fromScale(0.8, 0.11), UDim2.fromScale(0.1, 0.78), Theme.Cerneala, Theme.Font)
 	C.label(card, Locale.t("board_bonus", { mult = BoardMath.multiplier(def) }), UDim2.fromScale(0.8, 0.055), UDim2.fromScale(0.1, 0.895), Theme.Salvie, Theme.Font)
+	rays(card, ItemsConfig.RarityColors[def.raritate])
 	C.popIn(card)
 	confetti(card.Position)
 	SoundController.play("Victory")

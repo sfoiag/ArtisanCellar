@@ -20,6 +20,7 @@ local EVENTS = {
 	"Knocked", -- (directie | nil) lovit cu matura / revenire
 	"HeistMusic", -- (secunde) muzica intensa, pentru hot si pagubit
 	"BoardCrafted", -- (boardId, plata)
+	"TrapFX", -- (id capcana, ownerUserId, personajul hotului, durata)
 	-- Client -> Server (doar intentii)
 	"PlaceItem", -- (itemId, raftIndex, slotIndex)
 	"Harvest", -- (uid)

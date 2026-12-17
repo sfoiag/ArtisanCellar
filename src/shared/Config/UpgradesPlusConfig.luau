@@ -5,6 +5,9 @@ local Types = require(script.Parent.Parent.Types)
 type UpgradeDef = Types.UpgradeDef
 type RankDef = Types.RankDef
 
+local h = Color3.fromHex
+local M = Enum.Material
+
 local Microclimate: { UpgradeDef } = {
 	{
 		id = "Hearth",
@@ -31,7 +34,7 @@ local Microclimate: { UpgradeDef } = {
 		numeEn = "Copper Chimes",
 		descriere = "În Curent Rece ai șansă dublă la Înghețat.",
 		descriereEn = "Doubles your Frozen chance during Cold Draft.",
-		pret = 75000,
+		pret = 120000,
 		eveniment = "CurentRece",
 		multiplicatorSansa = 2,
 	},
@@ -44,17 +47,18 @@ local Spirits: { UpgradeDef } = {
 		numeEn = "Soot Sprite",
 		descriere = "Are grijă de rafturi: maturare cu 15% mai rapidă.",
 		descriereEn = "Tends your shelves: everything ages 15% faster.",
-		pret = 50000,
+		pret = 60000,
 		bonusViteza = 0.15,
 	},
 	{
 		id = "LanternGuard",
 		nume = "Gnom cu Felinar",
 		numeEn = "Lantern Gnome",
-		descriere = "Stă de pază și alungă singur hoții.",
-		descriereEn = "Stands guard and chases thieves away on its own.",
-		pret = 250000,
+		descriere = "Alungă singur un hoț, apoi se odihnește 90 de secunde.",
+		descriereEn = "Chases a thief out on its own, then rests for 90 seconds.",
+		pret = 1500000,
 		alungaHoti = true,
+		reincarcare = 90,
 	},
 }
 
@@ -73,7 +77,16 @@ local Themes: { UpgradeDef } = {
 		numeEn = "Enchanted Forest",
 		descriere = "Mușchi, rădăcini și lumini calde.",
 		descriereEn = "Moss, roots and warm lights.",
-		pret = 100000,
+		pret = 400000,
+		aspect = {
+			Pereti = { culoare = h("66755A"), material = M.Cobblestone },
+			Bolta = { culoare = h("4C5A45"), material = M.Slate },
+			Podea = { culoare = h("6B5A3E"), material = M.WoodPlanks },
+			Panouri = { culoare = h("4A4A2E"), material = M.Wood },
+			Insertii = { culoare = h("4A4A2E"), material = M.Wood },
+			PanouriDeschise = { culoare = h("5E6B42"), material = M.Grass },
+			Cadre = { culoare = h("3C3322"), material = M.Wood },
+		},
 	},
 	{
 		id = "WhiteMarble",
@@ -81,7 +94,17 @@ local Themes: { UpgradeDef } = {
 		numeEn = "White Marble",
 		descriere = "Marmură lustruită cu fire de aur.",
 		descriereEn = "Polished marble with threads of gold.",
-		pret = 500000,
+		pret = 4000000,
+		aspect = {
+			Pereti = { culoare = h("EDE8DE"), material = M.Marble },
+			Bolta = { culoare = h("DCD5C8"), material = M.Marble },
+			Podea = { culoare = h("D8CFC0"), material = M.Marble },
+			Panouri = { culoare = h("E6DFD2"), material = M.Marble },
+			Insertii = { culoare = h("E6DFD2"), material = M.Marble },
+			PanouriDeschise = { culoare = h("F4EFE6"), material = M.Marble },
+			Cadre = { culoare = h("C9BEAA"), material = M.Marble },
+			Accent = { culoare = h("E0B55A"), material = M.Metal },
+		},
 	},
 	{
 		id = "VolcanicObsidian",
@@ -89,7 +112,17 @@ local Themes: { UpgradeDef } = {
 		numeEn = "Volcanic Obsidian",
 		descriere = "Piatră neagră cu vine de lavă.",
 		descriereEn = "Black stone veined with lava.",
-		pret = 2500000,
+		pret = 20000000,
+		aspect = {
+			Pereti = { culoare = h("433C4C"), material = M.Basalt },
+			Bolta = { culoare = h("37313F"), material = M.Basalt },
+			Podea = { culoare = h("3B3544"), material = M.Slate },
+			Panouri = { culoare = h("2E2934"), material = M.Basalt },
+			Insertii = { culoare = h("FF7A3A"), material = M.CrackedLava },
+			PanouriDeschise = { culoare = h("26222B"), material = M.Basalt },
+			Cadre = { culoare = h("18151C"), material = M.Slate },
+			Accent = { culoare = h("FF7A35"), material = M.Neon },
+		},
 	},
 }
 
@@ -102,16 +135,18 @@ local Traps: { UpgradeDef } = {
 		descriereEn = "Thieves slip for 2 seconds.",
 		pret = 5000,
 		durata = 2,
+		reincarcare = 20,
 	},
 	{
 		id = "BeeHive",
 		nume = "Stup de Albine",
 		numeEn = "Bee Hive",
-		descriere = "Albinele alungă hoții după 3 secunde.",
-		descriereEn = "Bees chase thieves out after 3 seconds.",
+		descriere = "Albinele alungă un hoț după 3 secunde. Revin în stup după un minut.",
+		descriereEn = "Bees chase a thief out after 3 seconds. They are ready again after a minute.",
 		pret = 35000,
 		durata = 3,
 		alungaHoti = true,
+		reincarcare = 60,
 	},
 }
 
@@ -120,9 +155,9 @@ local Ranks: { RankDef } = {
 	{ id = "Ucenic", nume = "Ucenic", numeEn = "Apprentice", castig = 0, retete = 0 },
 	{ id = "Calator", nume = "Călător", numeEn = "Journeyman", castig = 5000, retete = 4 },
 	{ id = "Artizan", nume = "Artizan", numeEn = "Artisan", castig = 50000, retete = 5 },
-	{ id = "Maestru", nume = "Maestru", numeEn = "Master", castig = 500000, retete = 6 },
-	{ id = "AlchimistRegal", nume = "Alchimist Regal", numeEn = "Royal Alchemist", castig = 5000000, retete = 7 },
-	{ id = "Legenda", nume = "Legendă Artizanală", numeEn = "Artisan Legend", castig = 25000000, retete = 8 },
+	{ id = "Maestru", nume = "Maestru", numeEn = "Master", castig = 1000000, retete = 6 },
+	{ id = "AlchimistRegal", nume = "Alchimist Regal", numeEn = "Royal Alchemist", castig = 15000000, retete = 7 },
+	{ id = "Legenda", nume = "Legendă Artizanală", numeEn = "Artisan Legend", castig = 100000000, retete = 8 },
 }
 
 local function index(list: { UpgradeDef }): { [string]: UpgradeDef }

@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Locale = require(Shared.Locale)
 local GameConfig = require(Shared.Config.GameConfig)
+local UpgradesPlusConfig = require(Shared.Config.UpgradesPlusConfig)
 
 local B = {}
 
@@ -842,6 +843,58 @@ function B.buildRoom(model: Model, o: CFrame, ownerName: string)
 
 	-- praf auriu in aer
 	return decor
+end
+
+------------------------------------------------------------------
+-- Teme: zonele de zid, bolta si podea primesc alt material/culoare; mobila ramane
+------------------------------------------------------------------
+local ZONES: { [string]: string } = {
+	BrickWall = "Pereti",
+	EndWall = "Pereti",
+	Lintel = "Pereti",
+	Lunette = "Pereti",
+	Vault = "Bolta",
+	Floor = "Podea",
+	Wainscot = "Panouri",
+	PanelInset = "Insertii",
+	Panel = "PanouriDeschise",
+	Baseboard = "Cadre",
+	ChairRail = "Cadre",
+	Pilaster = "Cadre",
+	Plinth = "Cadre",
+	Capital = "Cadre",
+	Rib = "Cadre",
+	RidgeBeam = "Cadre",
+	BrassBand = "Accent",
+}
+type Look = { culoare: Color3, material: Enum.Material }
+local originals: { [Model]: { [BasePart]: Look } } = {}
+
+function B.applyTheme(cellar: Model, themeId: string)
+	local shell = cellar:FindFirstChild("Shell")
+	if not shell or (cellar:GetAttribute("Theme") or UpgradesPlusConfig.DefaultTheme) == themeId then
+		return
+	end
+	local def = UpgradesPlusConfig.ThemesById[themeId]
+	local aspect = if def and def.aspect then def.aspect else {}
+	local saved = originals[cellar]
+	if not saved then
+		saved = {}
+		originals[cellar] = saved
+		cellar.Destroying:Once(function()
+			originals[cellar] = nil
+		end)
+	end
+	for _, p in shell:GetChildren() do
+		local zone = ZONES[p.Name]
+		if zone and p:IsA("BasePart") then
+			saved[p] = saved[p] or { culoare = p.Color, material = p.Material }
+			local look = aspect[zone] or saved[p]
+			p.Color = look.culoare
+			p.Material = look.material
+		end
+	end
+	cellar:SetAttribute("Theme", themeId)
 end
 
 -- Rosu = incuiat, verde = descuiat (felinare, placuta, prompt, coliziune)

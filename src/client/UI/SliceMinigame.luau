@@ -29,6 +29,33 @@ local function arcPoint(pos: number, radius: number): (UDim2, number)
 	return UDim2.fromScale(0.5 + math.cos(a) * radius, 0.72 - math.sin(a) * radius), 90 - math.deg(a)
 end
 
+-- Explozie aurie exact unde s-a oprit acul: inele, dare de lumina si scantei in evantai
+local function goldBurst(dial: Frame, at: UDim2)
+	C.ring(dial, at, UDim2.fromScale(0.05, 0.05), UDim2.fromScale(0.55, 0.55), GOLD, 0.5, 10)
+	task.delay(0.08, C.ring, dial, at, UDim2.fromScale(0.05, 0.05), UDim2.fromScale(0.9, 0.9), Color3.fromHex("FFF3CF"), 0.5, 10)
+	for i = 1, 20 do
+		local a = i / 20 * math.pi * 2 + math.random() * 0.2
+		local long = i % 2 == 0
+		local s = Instance.new("Frame")
+		s.AnchorPoint = Vector2.new(0.5, 0.5)
+		s.Position = at
+		s.Size = UDim2.fromScale(if long then 0.11 else 0.035, if long then 0.012 else 0.035)
+		s.Rotation = math.deg(a)
+		s.BackgroundColor3 = if i % 3 == 0 then Color3.fromHex("FFF3CF") else GOLD
+		s.BorderSizePixel = 0
+		s.ZIndex = 11
+		s.Parent = dial
+		C.corner(s, 0.5)
+		local r = (if long then 0.34 else 0.24) + math.random() * 0.1
+		Spring.animate(s, "Position", at + UDim2.fromScale(math.cos(a) * r, math.sin(a) * r), 1, 2.4)
+		task.delay(0.12, function()
+			Spring.animate(s, "Size", UDim2.fromScale(0, 0), 1, 1.6, function()
+				s:Destroy()
+			end)
+		end)
+	end
+end
+
 local function play(uid: string, goldStart: number, goldSize: number)
 	ClientState.busy = true
 	local board = C.parchment(gui, "Slice", UDim2.fromScale(0.34, 0.4), UDim2.fromScale(0.5, 0.6), 1.35)
@@ -104,6 +131,7 @@ local function play(uid: string, goldStart: number, goldSize: number)
 			SoundController.play("Slice")
 			if Slice.inZone(pos, goldStart, goldSize) then
 				key, color = "slice_perfect", Color3.fromHex("B07A0C")
+				goldBurst(dial, (arcPoint(pos, 0.42)))
 				SoundController.play("Crystal")
 				SoundController.play("Victory", 1.15)
 				board.Rotation = 5

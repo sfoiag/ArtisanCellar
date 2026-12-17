@@ -14,6 +14,7 @@ local Services = script.Parent
 local DataService = require(Services.DataService)
 local AtmosphereService = require(Services.AtmosphereService)
 local CellarBuilder = require(script.Parent.Parent.Cellar.CellarBuilder)
+local PropsBuilder = require(script.Parent.Parent.Cellar.PropsBuilder)
 local VillageBuilder = require(script.Parent.Parent.Cellar.VillageBuilder)
 
 type PlayerData = Types.PlayerData
@@ -118,6 +119,39 @@ function CellarService.rebuildShelves(owner: any, dataOverride: PlayerData?)
 		buildSlots(c, i)
 	end
 	buildUpgrade(c, data)
+end
+
+-- Tema si obiectele imbunatatirilor cumparate (UpgradesPlusConfig). Se apeleaza dupa orice
+-- schimbare in date sau la usa: construieste doar ce lipseste, scoate doar ce nu mai trebuie.
+function CellarService.refreshUpgrades(owner: any, dataOverride: PlayerData?)
+	local c = cellars[owner]
+	local data = dataOverride or DataService.get(owner)
+	if not c or not data then
+		return
+	end
+	local folder: Instance = c.model:FindFirstChild("Upgrades") or Instance.new("Folder")
+	folder.Name = "Upgrades"
+	folder.Parent = c.model
+	local want: { [string]: boolean } = {}
+	for _, list in { data.microclimateItems, data.spiritsHired, data.activeTraps } :: { { string } } do
+		for _, id in list do
+			want[id] = PropsBuilder.has(id)
+		end
+	end
+	-- untul e intins doar cat usa e descuiata
+	want.ButterFloor = want.ButterFloor and c.model:GetAttribute("DoorOpen") == true
+	for id, on in want do
+		if on and not folder:FindFirstChild(id) then
+			PropsBuilder.build(id, folder, c.origin)
+		end
+	end
+	for _, m in folder:GetChildren() do
+		if not want[m.Name] then
+			m:Destroy()
+		end
+	end
+	c.model:SetAttribute("Spirits", table.concat(data.spiritsHired, ",")) -- spiridusul e desenat pe client
+	CellarBuilder.applyTheme(c.model, data.cellarTheme)
 end
 
 function CellarService.upgradeShelf(player: Player)
@@ -238,6 +272,7 @@ function CellarService.create(owner: any, data: PlayerData): Cellar
 	CellarBuilder.setDoorState(model, false)
 	model.Parent = root
 	CellarService.rebuildShelves(owner, data)
+	CellarService.refreshUpgrades(owner, data)
 	return c
 end
 

@@ -89,6 +89,8 @@ export type UpgradeDef = {
 	multiplicatorSansa: number?,
 	alungaHoti: boolean?,
 	durata: number?, -- secunde
+	reincarcare: number?, -- secunde de pauza intre doua declansari
+	aspect: { [string]: { culoare: Color3, material: Enum.Material } }?, -- teme: zona pivnitei -> infatisare
 }
 
 export type RankDef = { id: string, nume: string, numeEn: string, castig: number, retete: number }

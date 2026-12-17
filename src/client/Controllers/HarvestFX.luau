@@ -19,6 +19,7 @@ local Locale = require(Shared.Locale)
 
 local ShelfVisuals = require(script.Parent.ShelfVisuals)
 local SoundController = require(script.Parent.SoundController)
+local VFX = require(script.Parent.VFX)
 local C = require(script.Parent.Parent.UI.Components)
 
 type HarvestResult = Types.HarvestResult
@@ -134,6 +135,7 @@ local function hitstop(model: Model)
 	flash.DepthMode = Enum.HighlightDepthMode.Occluded
 	flash.Parent = model
 	SoundController.playAt("Crystal", model:GetPivot().Position, 1.3)
+	VFX.gather(model:GetPivot().Position, 2, SliceConfig.Hitstop, VFX.Gold)
 	task.wait(SliceConfig.Hitstop)
 	flash:Destroy()
 end
@@ -150,6 +152,9 @@ local function playFX(ownerId: number, uid: string, isMine: boolean, perfect: bo
 			hitstop(model)
 		end
 		shatter(model)
+		if perfect then
+			VFX.burst(model:GetPivot().Position, 2.2, VFX.Gold, 1.4)
+		end
 		SoundController.playAt("Harvest", model:GetPivot().Position)
 		if isMine then
 			local char = player.Character
