@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared.Types)
 local ItemsConfig = require(Shared.Config.ItemsConfig)
+local UpgradesPlusConfig = require(Shared.Config.UpgradesPlusConfig)
 
 local Services = script.Parent
 local CellarService = require(Services.CellarService)
@@ -53,6 +54,14 @@ local function previewData(): PlayerData
 		comandaSchimb = 0,
 		ultimulPlatou = "",
 		muzicaOprita = false,
+		microclimateItems = {},
+		spiritsHired = {},
+		cellarTheme = UpgradesPlusConfig.DefaultTheme,
+		unlockedThemes = { UpgradesPlusConfig.DefaultTheme },
+		showcaseItem = nil,
+		activeTraps = {},
+		shopRerollCount = 0,
+		lifetimeEarned = 0,
 	}
 end
 

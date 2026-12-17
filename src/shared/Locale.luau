@@ -164,7 +164,6 @@ local STRINGS: { [string]: { ro: string, en: string } } = {
 	n_thief = { ro = "{name} îți gustă din bunătăți! Pune mâna pe mătură!", en = "{name} is tasting your goods! Grab the broom!" },
 	n_thief_done = { ro = "{name} a ciupit o mostră din {item}.", en = "{name} took a sample of your {item}." },
 	n_stole = { ro = "Ai ciupit o mostră: +{n} bani", en = "You took a sample: +{n} coins" },
-	n_sample_wait = { ro = "Ai gustat deja din asta. Mai așteaptă puțin.", en = "You already tasted this one. Wait a bit." },
 	n_whacked = { ro = "{name} te-a dat afară cu mătura!", en = "{name} swept you out with the broom!" },
 	n_whack_ok = { ro = "L-ai dat afară pe {name}!", en = "You swept {name} out!" },
 	n_banned = { ro = "Nu ești binevenit aici încă {n}s.", en = "You're not welcome here for {n}s." },

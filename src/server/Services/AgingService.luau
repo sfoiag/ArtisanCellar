@@ -11,6 +11,7 @@ local ItemsConfig = require(Shared.Config.ItemsConfig)
 local MutationsConfig = require(Shared.Config.MutationsConfig)
 local Remotes = require(Shared.Remotes)
 local ProductBuilder = require(Shared.Modules.ProductBuilder)
+local SpeedMath = require(Shared.Modules.SpeedMath)
 
 local Services = script.Parent
 local DataService = require(Services.DataService)
@@ -23,25 +24,20 @@ local AgingService = {}
 
 local models: { [Player]: { [string]: Model } } = {}
 local rng = Random.new()
-local speedProvider: () -> number = function()
-	return 1
-end
+-- Bonusuri de moment (usa, eveniment), ca fractii: 0.35 = +35%. Toate se aduna.
+local speedBonuses: { (Player) -> number } = {}
 
-function AgingService.setSpeedProvider(fn: () -> number)
-	speedProvider = fn
-end
-
--- Bonus per proprietar (ex. usa descuiata)
-local ownerBonus: (Player) -> number = function(_p: Player)
-	return 1
-end
-
-function AgingService.setOwnerBonus(fn: (Player) -> number)
-	ownerBonus = fn
+function AgingService.addSpeedBonus(fn: (Player) -> number)
+	table.insert(speedBonuses, fn)
 end
 
 function AgingService.getSpeed(player: Player): number
-	return speedProvider() * ownerBonus(player)
+	local data = DataService.get(player)
+	local sum = if data then SpeedMath.passiveBonus(data) else 0
+	for _, fn in speedBonuses do
+		sum += fn(player)
+	end
+	return SpeedMath.speed(sum)
 end
 
 ------------------------------------------------------------------

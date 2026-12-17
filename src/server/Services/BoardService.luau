@@ -112,8 +112,7 @@ local function onCraft(player: Player, index: any)
 				table.remove(d.inventarProduseFinite, at)
 			end
 		end
-		d.bani += reward
-		d.statistici.baniTotal += reward
+		DataService.earn(d, reward)
 		d.statistici.platouri += 1
 		d.ultimulPlatou = board.id
 		replace(d, i)

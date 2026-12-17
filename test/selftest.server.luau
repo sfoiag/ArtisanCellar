@@ -131,6 +131,14 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 		check("door starts locked", not Sec.isOpen(player) and Aging.getSpeed(player) == 1)
 		Sec.toggleDoor(player)
 		check("door unlocked gives +35%", Sec.isOpen(player) and math.abs(Aging.getSpeed(player) - 1.35) < 0.001)
+		-- toate bonusurile se aduna; id-urile duplicate nu se cumuleaza
+		check("new fields have defaults", data.cellarTheme == "DefaultStone" and data.unlockedThemes[1] == "DefaultStone" and data.shopRerollCount == 0 and #data.activeTraps == 0)
+		check("lifetimeEarned follows earnings", data.lifetimeEarned == data.statistici.baniTotal and data.lifetimeEarned >= 250, data.lifetimeEarned)
+		data.microclimateItems = { "Hearth", "Hearth", "Nope" } data.spiritsHired = { "SootDuster" }
+		check("door + hearth + sprite add up", math.abs(Aging.getSpeed(player) - 1.7) < 0.001, Aging.getSpeed(player))
+		Env.trigger("Briza")
+		check("all four bonuses: 1.95", waitFor(function() return math.abs(Aging.getSpeed(player) - 1.95) < 0.001 end, 8), Aging.getSpeed(player))
+		data.microclimateItems = {} data.spiritsHired = {}
 		Sec.toggleDoor(player)
 		check("cannot relock immediately", Sec.isOpen(player))
 		local model = Aging.getModel(player, jam.uid)
@@ -149,8 +157,10 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 		local tm = Data.get(thief).bani
 		check("steal works", Sec.steal(thief, player, jam.uid))
 		check("thief gets 25%", Data.get(thief).bani - tm == 4, Data.get(thief).bani - tm)
-		check("product loses 15%", math.abs(jam.valoareMul - 0.85) < 0.001 and jam.mostre == 1)
-		check("sample cooldown", not Sec.steal(thief, player, jam.uid))
+		check("product loses 15%", math.abs(jam.valoareMul - 0.85) < 0.001 and jam.hasBeenSampled == true)
+		local paid = Data.get(thief).bani
+		check("one sample per product, same thief", not Sec.steal(thief, player, jam.uid))
+		check("one sample per product, other thief", not Sec.steal(fakePlayer(-79, "Second", npc, clone(data)), player, jam.uid) and Data.get(thief).bani == paid and math.abs(jam.valoareMul - 0.85) < 0.001)
 		npc:PivotTo(c.origin * CFrame.new(0, 3, 0))
 		check("no stealing from afar", not Sec.steal(fakePlayer(-78, "Far", npc, clone(data)), player, jam.uid))
 

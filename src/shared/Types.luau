@@ -32,7 +32,7 @@ export type PlacedItem = {
 	mutatii: { string },
 	marimeMultiplicator: number,
 	valoareMul: number?, -- scade cand ti se fura mostre
-	mostre: number?, -- cate mostre s-au furat
+	hasBeenSampled: boolean?, -- s-a furat deja o mostra (cel mult una per produs)
 	blocat: boolean?, -- nu se matureaza singur (mostenirea din primul minut)
 }
 
@@ -44,6 +44,8 @@ export type FinishedProduct = {
 	valoare: number,
 	timestamp: number,
 }
+
+export type FinishedItem = FinishedProduct
 
 export type PlayerData = {
 	versiune: number,
@@ -65,7 +67,31 @@ export type PlayerData = {
 	comandaSchimb: number, -- cand a fost schimbata ultima data o comanda
 	ultimulPlatou: string, -- expus pe masa din pivnita ("" = niciunul)
 	muzicaOprita: boolean,
+	microclimateItems: { string }, -- id-uri din UpgradesPlusConfig
+	spiritsHired: { string },
+	cellarTheme: string,
+	unlockedThemes: { string },
+	showcaseItem: FinishedItem?,
+	activeTraps: { string },
+	shopRerollCount: number,
+	lifetimeEarned: number, -- bani castigati in total (fara schimburi); conteaza la rang
 }
+
+export type UpgradeDef = {
+	id: string,
+	nume: string,
+	descriere: string,
+	numeEn: string,
+	descriereEn: string,
+	pret: number,
+	bonusViteza: number?, -- se aduna cu celelalte bonusuri
+	eveniment: string?, -- evenimentul in care se aplica multiplicatorSansa
+	multiplicatorSansa: number?,
+	alungaHoti: boolean?,
+	durata: number?, -- secunde
+}
+
+export type RankDef = { id: string, nume: string, numeEn: string, castig: number, retete: number }
 
 export type MutationDef = {
 	id: string,

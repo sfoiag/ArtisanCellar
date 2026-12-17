@@ -99,8 +99,7 @@ local function sellIndex(data: any, i: number): number
 	local prod = data.inventarProduseFinite[i]
 	local value = math.floor(prod.valoare * GameConfig.SellMultiplier)
 	table.remove(data.inventarProduseFinite, i)
-	data.bani += value
-	data.statistici.baniTotal += value
+	DataService.earn(data, value)
 	return value
 end
 
