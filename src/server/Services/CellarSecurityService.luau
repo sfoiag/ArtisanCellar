@@ -27,7 +27,7 @@ local CellarSecurityService = {}
 local openedAt: { [Player]: number } = {}
 local lastSwing: { [Player]: number } = {}
 local bans: { [Player]: { [Player]: number } } = {} -- proprietar -> intrus -> pana cand
-local tasted: { [Player]: { [string]: number } } = {} -- hot -> uid -> cand
+
 
 local function notify(p: Player, key: string, args: { [string]: any }?, kind: string)
 	Remotes.event("Notify"):FireClient(p, key, args, kind)
@@ -90,7 +90,7 @@ local function canSample(p: PlacedItem): boolean
 		and not p.blocat
 		and def.pretCumparare > 0
 		and p.progres / def.timpMaturare >= SecurityConfig.MinProgress
-		and (p.mostre or 0) < SecurityConfig.MaxSamples
+		and not p.hasBeenSampled
 end
 
 -- Conditiile comune pentru inceput si final; nil = permis, altfel cheia mesajului
@@ -116,28 +116,22 @@ function CellarSecurityService.steal(thief: Player, owner: Player, uid: string):
 	if stealBlocked(thief, owner, uid) then
 		return false
 	end
-	tasted[thief] = tasted[thief] or {}
-	local last = tasted[thief][uid]
-	if last and os.clock() - last < SecurityConfig.ThiefCooldown then
-		notify(thief, "n_sample_wait", nil, "info")
-		return false
-	end
-	tasted[thief][uid] = os.clock()
+
 	local gain = 0
 	local itemId = ""
 	DataService.mutate(owner, function(d)
 		local p = AgingService.findPlaced(d, uid)
 		if p then
+			p.hasBeenSampled = true
 			local mul = p.valoareMul or 1
 			gain = math.max(1, math.floor(Valuation.value(p.itemId, p.mutatii, p.marimeMultiplicator) * mul * SecurityConfig.StealFraction))
 			p.valoareMul = mul * (1 - SecurityConfig.ValueLoss)
-			p.mostre = (p.mostre or 0) + 1
+
 			itemId = p.itemId
 		end
 	end)
 	DataService.mutate(thief, function(d)
-		d.bani += gain
-		d.statistici.baniTotal += gain
+		DataService.earn(d, gain)
 	end)
 	heistMusic(thief, owner, MusicConfig.StealTail)
 	notify(thief, "n_stole", { n = gain }, "success")
@@ -349,8 +343,8 @@ end
 
 ------------------------------------------------------------------
 function CellarSecurityService.Init()
-	AgingService.setOwnerBonus(function(p: Player)
-		return if CellarSecurityService.isOpen(p) then SecurityConfig.OpenSpeedBonus else 1
+	AgingService.addSpeedBonus(function(p: Player)
+		return if CellarSecurityService.isOpen(p) then SecurityConfig.OpenSpeedBonus else 0
 	end)
 	CellarService.setVisitGuard(function(visitor: Player, owner: any): boolean
 		local left = banLeft(owner, visitor)
@@ -382,7 +376,7 @@ function CellarSecurityService.Start()
 		openedAt[p] = nil
 		lastSwing[p] = nil
 		bans[p] = nil
-		tasted[p] = nil
+
 		for _, b in bans do
 			b[p] = nil
 		end

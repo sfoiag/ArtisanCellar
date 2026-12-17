@@ -13,6 +13,8 @@ local Types = require(Shared.Types)
 local GameConfig = require(Shared.Config.GameConfig)
 local ToolsConfig = require(Shared.Config.ToolsConfig)
 local ItemsConfig = require(Shared.Config.ItemsConfig)
+local UpgradesPlusConfig = require(Shared.Config.UpgradesPlusConfig)
+local SpeedMath = require(Shared.Modules.SpeedMath)
 local Remotes = require(Shared.Remotes)
 local Locale = require(Shared.Locale)
 
@@ -57,6 +59,14 @@ local function defaultData(): PlayerData
 		comandaSchimb = 0,
 		ultimulPlatou = "",
 		muzicaOprita = false,
+		microclimateItems = {},
+		spiritsHired = {},
+		cellarTheme = UpgradesPlusConfig.DefaultTheme,
+		unlockedThemes = { UpgradesPlusConfig.DefaultTheme },
+		showcaseItem = nil,
+		activeTraps = {},
+		shopRerollCount = 0,
+		lifetimeEarned = 0,
 	}
 end
 
@@ -81,10 +91,11 @@ local function applyOffline(data: PlayerData)
 	if elapsed <= 0 then
 		return
 	end
+	local speed = GameConfig.OfflineSpeed * SpeedMath.speed(SpeedMath.passiveBonus(data))
 	for _, p in data.plasate do
 		local def = ItemsConfig.ById[p.itemId]
 		if def and not p.blocat then
-			p.progres = math.min(def.timpMaturare, (p.progres or 0) + elapsed * GameConfig.OfflineSpeed)
+			p.progres = math.min(def.timpMaturare, (p.progres or 0) + elapsed * speed)
 		end
 	end
 end
@@ -190,6 +201,16 @@ function DataService.mutate(player: Player, fn: (PlayerData) -> ()): boolean
 	return true
 end
 
+-- Singurul loc prin care se castiga bani (schimburile doar ii muta, deci nu conteaza la rang)
+function DataService.earn(data: PlayerData, amount: number)
+	if amount ~= amount or amount <= 0 or amount == math.huge then
+		return
+	end
+	data.bani += amount
+	data.statistici.baniTotal += amount
+	data.lifetimeEarned += amount
+end
+
 function DataService.onLoaded(cb: (Player, PlayerData) -> ())
 	table.insert(loadedCallbacks, cb)
 	for p, d in profiles do
@@ -281,6 +302,9 @@ local function load(player: Player)
 	local data: PlayerData = loaded.data or defaultData()
 	if loaded.data and loaded.data.hookFacut == nil then
 		data.hookFacut = true -- jucator vechi: nu mai are nevoie de primul minut ghidat
+	end
+	if data.lifetimeEarned == nil then
+		data.lifetimeEarned = data.statistici.baniTotal -- jucator vechi: nu o ia de la zero
 	end
 	reconcile(data, defaultData())
 	applyOffline(data)

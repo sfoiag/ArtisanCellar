@@ -60,8 +60,7 @@ local function rollDrops(data: PlayerData, value: number, toolId: string, luck: 
 				else
 					-- toate retetele stiute: devine un miez de chihlimbar
 					local bani = value * 2
-					data.bani += bani
-					data.statistici.baniTotal += bani
+					DataService.earn(data, bani)
 					table.insert(drops, { tip = "MiezChihlimbar", valoare = bani })
 				end
 			elseif d.id == "FragmentUnealta" then
@@ -69,8 +68,7 @@ local function rollDrops(data: PlayerData, value: number, toolId: string, luck: 
 				table.insert(drops, { tip = d.id :: string, valoare = 1 })
 			else
 				local bani = math.floor(value * d.multiplicatorValoare)
-				data.bani += bani
-				data.statistici.baniTotal += bani
+				DataService.earn(data, bani)
 				table.insert(drops, { tip = d.id :: string, valoare = bani })
 			end
 		end
@@ -82,8 +80,7 @@ end
 local function heirloomDrops(data: PlayerData): { Drop }
 	local recipe = OnboardingConfig.RecipeReward
 	data.reteteDeblocate[recipe] = true
-	data.bani += OnboardingConfig.BonusMoney
-	data.statistici.baniTotal += OnboardingConfig.BonusMoney
+	DataService.earn(data, OnboardingConfig.BonusMoney)
 	data.hookFacut = true
 	return {
 		{ tip = "RetetaPierduta", itemId = recipe },

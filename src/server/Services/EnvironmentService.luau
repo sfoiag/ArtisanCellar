@@ -135,8 +135,8 @@ function EnvironmentService.trigger(id: string)
 end
 
 function EnvironmentService.Init()
-	AgingService.setSpeedProvider(function()
-		return if current then current.multiplicatorViteza else 1
+	AgingService.addSpeedBonus(function()
+		return if current then current.multiplicatorViteza - 1 else 0
 	end)
 end
 
