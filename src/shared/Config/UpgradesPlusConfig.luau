@@ -189,6 +189,31 @@ local Traps: { UpgradeDef } = {
 	},
 }
 
+-- Etaje: rafturi in plus (indicii continua dupa cele 8 de la parter)
+local Floors: { UpgradeDef } = {
+	{
+		id = "UpperGallery",
+		nume = "Galeria de Degustare",
+		numeEn = "Tasting Gallery",
+		descriere = "Un etaj luminos pe culmea dealului, cu ferestre arcuite.",
+		descriereEn = "A bright floor on top of the hill, with arched windows.",
+		pret = 150000,
+		camp = "upperGallery",
+		rafturi = { 9, 10 },
+	},
+	{
+		id = "DeepBasement",
+		nume = "Crama Adâncă",
+		numeEn = "Deep Cellar",
+		descriere = "Subsol răcoros de piatră: ce stă aici se maturează cu 10% mai repede.",
+		descriereEn = "A cool stone basement: everything down here ages 10% faster.",
+		pret = 400000,
+		camp = "basement",
+		rafturi = { 11, 12 },
+		bonusViteza = 0.1, -- doar pentru produsele de aici
+	},
+}
+
 -- Rangul cere si banii castigati in total, si numarul de retete descoperite
 local Ranks: { RankDef } = {
 	{ id = "Ucenic", nume = "Ucenic", numeEn = "Apprentice", castig = 0, retete = 0 },
@@ -217,6 +242,8 @@ return {
 	DefaultTheme = "DefaultStone",
 	Traps = Traps,
 	TrapsById = index(Traps),
+	Floors = Floors,
+	FloorsById = index(Floors),
 	Ranks = Ranks,
 	AnnounceRank = 4, -- de la Maestru in sus, promovarea e anuntata pe tot serverul
 }

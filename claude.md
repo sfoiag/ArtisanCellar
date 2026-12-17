@@ -113,6 +113,7 @@ Fără hărți goale sau blocuri gri. Construiește din cod un mediu care arată
 - **Reroll-ul cu Robux** e obiect aleatoriu plătit: șansele se arată înainte de plată (fereastra „Sanse”) și nu se vinde unde `PolicyService` îl interzice. Orice schimbare de șanse se face doar în `ItemsConfig`/`CaravanConfig`, de unde citește și fereastra.
 - **Briza chemată** merge în paralel cu evenimentele (nu oprește unul rar) și nu se adună cu briza naturală, ci o prelungește (maximum 10 minute).
 - **Comenzi de test în Studio** (chat): `/tot`, `/tema WhiteMarble`, `/event Umiditate`, `/bani 5000`, `/gata`.
+- **Etaje** (`UpgradesPlusConfig.Floors`): Galeria de Degustare (rafturi 9–10) și Crama Adâncă (rafturi 11–12, +10% viteză doar acolo, `SpeedMath.shelfBonus`). Construcția e în `FloorsBuilder`, limitele camerelor în `CellarSpace` (comun client/server: „în pivniță” înseamnă toate nivelurile deblocate). După orice schimbare în `unlockedFloors` se apelează `CellarService.refreshFloors` și `rebuildShelves`.
 - Fără suprafețe coplanare (z-fighting). Ferestrele cu liste nu se rotesc la animație (Roblox nu mai decupează conținutul).
 
 ## VERIFICARE

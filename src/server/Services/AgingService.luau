@@ -31,11 +31,15 @@ function AgingService.addSpeedBonus(fn: (Player) -> number)
 	table.insert(speedBonuses, fn)
 end
 
-function AgingService.getSpeed(player: Player): number
+-- raft: pentru bonusul locului (Crama Adanca); fara el, viteza generala
+function AgingService.getSpeed(player: Player, raft: number?): number
 	local data = DataService.get(player)
 	local sum = if data then SpeedMath.passiveBonus(data) else 0
 	for _, fn in speedBonuses do
 		sum += fn(player)
+	end
+	if data and raft then
+		sum += SpeedMath.shelfBonus(data, raft)
 	end
 	return SpeedMath.speed(sum)
 end
@@ -66,7 +70,7 @@ local function spawnModel(player: Player, p: PlacedItem, fresh: boolean)
 	model:SetAttribute("Slot", p.slotIndex)
 	model:SetAttribute("Scale", p.marimeMultiplicator)
 	model:SetAttribute("Giant", p.marimeMultiplicator >= MutationsConfig.Gigant.scalaMin)
-	model:SetAttribute("Speed", AgingService.getSpeed(player))
+	model:SetAttribute("Speed", AgingService.getSpeed(player, p.raftIndex))
 	if fresh then
 		model:SetAttribute("PlacedAt", workspace:GetServerTimeNow())
 	end
@@ -117,7 +121,7 @@ function AgingService.secondsLeft(player: Player, uid: string): number?
 	if not p or not def or p.blocat or p.progres >= def.timpMaturare then
 		return nil
 	end
-	return (def.timpMaturare - p.progres) / AgingService.getSpeed(player)
+	return (def.timpMaturare - p.progres) / AgingService.getSpeed(player, p.raftIndex)
 end
 
 -- Duce timerul la 100%, fara alt efect (mutatiile raman cele de pana acum)
@@ -181,7 +185,7 @@ local function onPlace(player: Player, itemId: any, raft: any, slot: any)
 	if not data or not c or not def then
 		return
 	end
-	if raft < 1 or raft > CellarService.shelfCount(data) or slot < 1 or slot > GameConfig.SlotsPerShelf then
+	if not CellarService.hasShelf(data, raft) or slot < 1 or slot > GameConfig.SlotsPerShelf then
 		return
 	end
 	if (data.inventarBaze[itemId] or 0) < 1 then
@@ -232,8 +236,8 @@ end
 ------------------------------------------------------------------
 local function tick(dt: number)
 	for player, data in DataService.getAll() do
-		local speed = AgingService.getSpeed(player)
 		for _, p in data.plasate do
+			local speed = AgingService.getSpeed(player, p.raftIndex)
 			local def = ItemsConfig.ById[p.itemId]
 			if def and not p.blocat and p.progres < def.timpMaturare then
 				p.progres = math.min(def.timpMaturare, p.progres + dt * speed)
@@ -257,7 +261,7 @@ function AgingService.Start()
 		-- elimina produse invalide (ex. raft inexistent)
 		local valid = {}
 		for _, p in data.plasate do
-			if ItemsConfig.ById[p.itemId] and p.raftIndex <= CellarService.shelfCount(data) then
+			if ItemsConfig.ById[p.itemId] and CellarService.hasShelf(data, p.raftIndex) then
 				table.insert(valid, p)
 			elseif ItemsConfig.ById[p.itemId] then
 				-- raft disparut: produsul revine in inventar

@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared.Remotes)
 local Spring = require(Shared.Modules.Spring)
+local CellarSpace = require(Shared.Modules.CellarSpace)
 local SoundController = require(script.Parent.SoundController)
 
 local player = Players.LocalPlayer
@@ -19,14 +20,17 @@ local OPEN_DISTANCE = 7
 type Door = { model: Model, cellar: Model, leaf: BasePart, base: CFrame, swing: number, spring: any, shown: number, open: boolean }
 local doors: { [Instance]: Door } = {}
 
-local function inside(c: Instance, pos: Vector3): boolean
+-- "main", "upperGallery", "basement" sau nil (afara)
+function CellarController.level(c: Instance, pos: Vector3): string?
 	local origin = c:GetAttribute("Origin")
-	local half = c:GetAttribute("HalfSize")
-	if typeof(origin) ~= "CFrame" or typeof(half) ~= "Vector3" then
-		return false
+	if typeof(origin) ~= "CFrame" then
+		return nil
 	end
-	local lp = origin:PointToObjectSpace(pos)
-	return math.abs(lp.X) <= half.X and math.abs(lp.Z) <= half.Z and lp.Y > -5 and lp.Y < half.Y
+	return CellarSpace.floorAt(origin:PointToObjectSpace(pos), (c:GetAttribute("Floors") :: string?) or "")
+end
+
+local function inside(c: Instance, pos: Vector3): boolean
+	return CellarController.level(c, pos) ~= nil
 end
 
 -- Pivnita in care se afla un punct

@@ -1,6 +1,7 @@
 --!strict
 -- "Pivnita mea": microclimat, spirite si capcane, tematici. Clientul trimite doar id-ul;
 -- pretul si ce detii se verifica in ExtrasService.
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -11,6 +12,7 @@ local Remotes = require(Shared.Remotes)
 local Locale = require(Shared.Locale)
 local Config = require(Shared.Config.UpgradesPlusConfig)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
+local GameConfig = require(Shared.Config.GameConfig)
 local C = require(script.Parent.Components)
 local HUD = require(script.Parent.HUD)
 local Layout = require(script.Parent.Layout)
@@ -97,6 +99,52 @@ local function vipCard(size: UDim2, pos: UDim2)
 	end
 end
 
+-- Galeria (soare) si Crama (lumanare)
+local function floorArt(art: Instance, def: UpgradeDef)
+	local deep = def.camp == "basement"
+	C.gradient(art, Color3.fromHex(if deep then "5C7285" else "FFE2A0"), Color3.fromHex(if deep then "26303C" else "C98A45"))
+	C.label(art, if deep then "🕯️" else "☀️", UDim2.fromScale(0.7, 0.7), UDim2.fromScale(0.15, 0.15)).ZIndex = 6
+end
+
+-- Confirmarea de cumparare a unui etaj (deschisa de la usa sigilata sau din lista); tab = id-ul etajului
+local function renderFloor(id: string?)
+	local d = ClientState.data
+	local def = if id then Config.FloorsById[id] else nil
+	if not d or not def then
+		return
+	end
+	local height = Windows.bodyHeight()
+	local at = Windows.rows(1, if Layout.touch() then height / 1.4 else height)
+	local f = Windows.card(at(1))
+	local art = frame(f, UDim2.fromScale(0.26, 0.4), UDim2.fromScale(0.05, 0.07))
+	C.aspect(art, 1)
+	C.corner(art, 0.14)
+	C.stroke(art, Theme.Auriu, 2.5)
+	floorArt(art, def)
+	local function line(text: string, x: number, y: number, hgt: number, color: Color3, font: Enum.Font)
+		C.label(f, text, UDim2.fromScale(0.95 - x, hgt), UDim2.fromScale(x, y), color, font).TextXAlignment = Enum.TextXAlignment.Left
+	end
+	line(Locale.name(def), 0.34, 0.07, 0.14, Theme.Cerneala, Theme.Font)
+	line(Locale.desc(def), 0.34, 0.24, 0.2, Theme.Stejar, Theme.FontText)
+	line("🧀  " .. Locale.t("floor_shelves", { n = #(def.rafturi or {}) * GameConfig.SlotsPerShelf }), 0.06, 0.53, 0.085, Theme.Cerneala, Theme.FontText)
+	line((if def.bonusViteza then "⏱️  " else "🌿  ") .. Locale.t("floor_" .. def.id), 0.06, 0.64, 0.085, Theme.Cerneala, Theme.FontText)
+	if (d.unlockedFloors :: any)[def.camp] == true then
+		C.label(f, Locale.t("extra_owned"), UDim2.fromScale(0.5, 0.12), UDim2.fromScale(0.25, 0.81), Theme.Salvie, Theme.Font)
+		return
+	end
+	local rich = d.bani >= def.pret
+	local text = if rich then Locale.t("btn_unlock_floor", { price = C.formatMoney(def.pret) }) else Locale.t("floor_missing", { n = C.formatMoney(math.ceil(def.pret - d.bani)) })
+	Windows.smallButton(f, Locale.t("floor_back"), UDim2.fromScale(0.28, 0.16), UDim2.fromScale(0.06, 0.79), Windows.close, Theme.Stejar)
+	Windows.smallButton(f, text, UDim2.fromScale(0.55, 0.16), UDim2.fromScale(0.39, 0.79), function()
+		if rich then
+			Remotes.event("BuyUpgrade"):FireServer(def.id)
+			Windows.close()
+		else
+			ClientState.notify(Locale.t("n_no_money"), "error")
+		end
+	end, if rich then Theme.Salvie else Theme.PiatraInchisa)
+end
+
 local function render(tab: string?)
 	local d = ClientState.data
 	if not d then
@@ -109,7 +157,13 @@ local function render(tab: string?)
 			owned[id] = true
 		end
 	end
-	if tab == "tab_climate" then
+	local floors = tab == "tab_floors"
+	if floors then
+		list = Config.Floors
+		for _, def in Config.Floors do
+			owned[def.id] = (d.unlockedFloors :: any)[def.camp] == true
+		end
+	elseif tab == "tab_climate" then
 		list = Config.Microclimate
 	elseif tab == "tab_spirits" then
 		list = table.clone(Config.Spirits)
@@ -145,6 +199,8 @@ local function render(tab: string?)
 		C.stroke(art, Theme.Auriu, 2)
 		if themes then
 			swatch(art, def)
+		elseif floors then
+			floorArt(art, def)
 		else
 			preview(art, def)
 		end
@@ -168,14 +224,19 @@ local function render(tab: string?)
 			end, Theme.Cupru)
 		else
 			Windows.smallButton(f, `{C.formatMoney(def.pret)} 💰`, size, pos, function()
-				Remotes.event("BuyUpgrade"):FireServer(def.id)
+				if floors then
+					Windows.open("Etaj", def.id)
+				else
+					Remotes.event("BuyUpgrade"):FireServer(def.id)
+				end
 			end, if d.bani >= def.pret then Theme.Salvie else Theme.PiatraInchisa)
 		end
 	end
 end
 
 function CellarExtrasUI.Init()
-	Windows.register("Pivnita", { title = "my_cellar", tabs = { "tab_climate", "tab_spirits", "tab_themes" }, render = render })
+	Windows.register("Pivnita", { title = "my_cellar", tabs = { "tab_climate", "tab_spirits", "tab_floors", "tab_themes" }, render = render })
+	Windows.register("Etaj", { title = "win_floor", render = renderFloor })
 end
 
 function CellarExtrasUI.Start()
@@ -183,6 +244,20 @@ function CellarExtrasUI.Start()
 	Players.LocalPlayer:GetAttributeChangedSignal("PaidRandomOk"):Connect(Windows.refresh)
 	for _, def in MonetizationConfig.Passes do
 		Players.LocalPlayer:GetAttributeChangedSignal("Pass_" .. def.id):Connect(Windows.refresh)
+	end
+	-- usile sigilate din pivnita deschid confirmarea
+	local function hook(prompt: Instance)
+		if prompt:IsA("ProximityPrompt") then
+			prompt.Triggered:Connect(function(p: Player)
+				if p == Players.LocalPlayer and not ClientState.busy then
+					Windows.open("Etaj", prompt:GetAttribute("Floor") :: string)
+				end
+			end)
+		end
+	end
+	CollectionService:GetInstanceAddedSignal("FloorPrompt"):Connect(hook)
+	for _, prompt in CollectionService:GetTagged("FloorPrompt") do
+		hook(prompt)
 	end
 	HUD.addSideButton(Locale.t("my_cellar"), "🏛️", 5, function()
 		Windows.open("Pivnita")

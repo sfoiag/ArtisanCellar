@@ -13,7 +13,7 @@ for b in re.split(r"\n\t\{\n", (CFG / "ItemsConfig.luau").read_text(encoding="ut
 assert len(ITEMS) == 8 and ITEMS[-1]["id"] == "TruffleWheel"
 up = (CFG / "UpgradesPlusConfig.luau").read_text(encoding="utf-8")
 SINKS = [s for s in ((a, num(b)) for a, b in re.findall(r'id = "(\w+)",\n(?:\t+(?:nume|descri)\w* = .*\n)+\t+pret = ([\d_]+)', up)) if s[1] > 0]
-assert len(SINKS) == 10, SINKS
+assert len(SINKS) == 12, SINKS
 RANKS = [(a, num(b), int(c)) for a, b, c in re.findall(r'id = "(\w+)".*?castig = ([\d_]+), retete = (\d+)', up)]
 TOOLS = [("CiocanCupru", 2500, 5), ("DaltaRunica", 40000, 15)]
 SHELVES = [(f"Raft {n+2}", int(250 * 2.6 ** (n - 1))) for n in range(1, 7)]
@@ -40,6 +40,8 @@ def play(seed, prof, days, skip=()):
                 nextev -= 1
                 if ev is None and nextev <= 0: ev = R.choices(EVENTS, [e[0] for e in EVENTS])[0]; evend = 2; got = False
                 speed = 1 + prof["door"] + passive + (.25 if ev and ev[1] is None else 0)
+                deep = min(len(plasate), 8) if "DeepBasement" in own else 0  # cele mai lente baze stau in Crama
+                for p in sorted(plasate, key=lambda p: -ITEMS[p["i"]]["t"])[:deep]: p["g"] += .1
                 for p in plasate: p["g"] += speed
                 if ev:
                     if ev[1]:
@@ -78,7 +80,8 @@ def play(seed, prof, days, skip=()):
                     bani -= RC * 2 ** rr; rr += 1; stock = roll(R); scroll = R.random() < SCROLL_P
                 while todo and bani >= todo[0][1] * 1.2:
                     n, c = todo.pop(0); bani -= c; at[n] = online
-                    if n.startswith("Raft"): shelves += 1
+                    if n in ("UpperGallery", "DeepBasement"): shelves += 2; own.add(n)
+                    elif n.startswith("Raft"): shelves += 1
                     else: own.add(n)
                 if tool < 2 and frag >= TOOLS[tool][2] and bani >= TOOLS[tool][1] * 1.2: bani -= TOOLS[tool][1]; frag -= TOOLS[tool][2]; tool += 1; at[TOOLS[tool - 1][0]] = online
                 for n, c, r in RANKS:

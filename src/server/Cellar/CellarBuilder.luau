@@ -14,6 +14,7 @@ local PaintingsConfig = require(Shared.Config.PaintingsConfig)
 local Locale = require(Shared.Locale)
 local GameConfig = require(Shared.Config.GameConfig)
 local UpgradesPlusConfig = require(Shared.Config.UpgradesPlusConfig)
+local CellarSpace = require(Shared.Modules.CellarSpace)
 
 local B = {}
 
@@ -487,6 +488,57 @@ local function books(parent: Instance, shelfCF: CFrame, width: number, rng: Rand
 	end
 end
 
+B.sconce, B.chandelier = sconce, chandelier
+
+------------------------------------------------------------------
+-- Zid cu deschideri arcuite. cf = mijlocul bazei, X de-a lungul zidului; spring = de unde incepe arcul.
+-- Treptele din colturile arcului (0.3) sunt acoperite de ancadrament (archTrim, gros de minimum 0.35)
+------------------------------------------------------------------
+export type Opening = { x: number, w: number, sill: number, spring: number }
+function B.archedWall(parent: Instance, name: string, cf: CFrame, size: Vector3, openings: { Opening }, color: Color3, material: Enum.Material)
+	local W, H, T = size.X, size.Y, size.Z
+	local function block(x0: number, x1: number, y0: number, y1: number)
+		if x1 - x0 > 0.01 and y1 - y0 > 0.01 then
+			P(parent, name, Vector3.new(x1 - x0, y1 - y0, T), cf * CFrame.new((x0 + x1) / 2, (y0 + y1) / 2, 0), color, material, true)
+		end
+	end
+	local cur = -W / 2
+	for _, op in openings do
+		local r = op.w / 2
+		block(cur, op.x - r, 0, H)
+		block(op.x - r, op.x + r, 0, op.sill)
+		block(op.x - r, op.x + r, op.spring + r, H)
+		local n = math.ceil(r / 0.3)
+		for i = 1, n do
+			local y0, y1 = r * (i - 1) / n, r * i / n
+			local half = math.sqrt(math.max(0, r * r - y1 * y1))
+			if half < 0.05 then
+				block(op.x - r, op.x + r, op.spring + y0, op.spring + y1)
+			else
+				block(op.x - r, op.x - half, op.spring + y0, op.spring + y1)
+				block(op.x + half, op.x + r, op.spring + y0, op.spring + y1)
+			end
+		end
+		cur = op.x + r
+	end
+	block(cur, W / 2, 0, H)
+end
+
+-- Ancadramentul unei deschideri; cf = mijlocul bazei zidului (ca la archedWall)
+function B.archTrim(parent: Instance, cf: CFrame, op: Opening, depth: number, thick: number, color: Color3, material: Enum.Material)
+	local r = op.w / 2
+	cf *= CFrame.new(op.x, 0, 0)
+	for _, sx in { -1, 1 } do
+		P(parent, "ArchJamb", Vector3.new(thick, op.spring - op.sill, depth + 0.02), cf * CFrame.new(sx * (r - thick / 2), (op.spring + op.sill) / 2, 0), color, material)
+	end
+	local n = if r > 3 then 16 else 10
+	local len = 2 * r * math.tan(math.pi / n / 2) + 0.04
+	for i = 0, n - 1 do
+		local t = (i + 0.5) / n * math.pi
+		P(parent, "ArchRing", Vector3.new(len, thick, depth + (i % 2) * 0.04), cf * CFrame.new(math.cos(t) * (r - thick / 2), op.spring + math.sin(t) * (r - thick / 2), 0) * CFrame.Angles(0, 0, t - math.pi / 2), color, material)
+	end
+end
+
 ------------------------------------------------------------------
 -- Structura camerei
 ------------------------------------------------------------------
@@ -563,7 +615,10 @@ local function buildWalls(shell: Instance, o: CFrame)
 	for _, se in { -1, 1 } do
 		local zc = se * (HALF_L + 0.5)
 		if se == -1 then
-			P(shell, "EndWall", Vector3.new(HALF_W * 2 + 2, WALL_H, 1), o * CFrame.new(0, WALL_H / 2, zc), C.brick, Enum.Material.Brick, true)
+			-- doua usi spre scari, in colturi (FloorsBuilder le inchide sau le deschide)
+			local door = CellarSpace.STAIR_DOOR
+			local openings: { Opening } = { { x = door.basement, w = 4.4, sill = 0, spring = 5 }, { x = door.upperGallery, w = 4.4, sill = 0, spring = 5 } }
+			B.archedWall(shell, "EndWall", o * CFrame.new(0, 0, zc), Vector3.new(HALF_W * 2 + 2, WALL_H, 1), openings, C.brick, Enum.Material.Brick)
 		else
 			-- intrare: deschidere de 6.4 x 8.6
 			local sideW = (HALF_W * 2 + 2 - 6.4) / 2
@@ -790,9 +845,9 @@ local function buildFireplace(decor: Instance, o: CFrame)
 		m.Parent = decor
 	end
 
-	-- aplice pe peretele din spate, langa biblioteci
+	-- aplice pe peretele din spate, deasupra usilor spre scari
 	for _, sx in { -1, 1 } do
-		sconce(decor, o * CFrame.new(sx * 13.6, 6.2, zb) * CFrame.Angles(0, math.pi, 0))
+		sconce(decor, o * CFrame.new(sx * 13.95, 8.5, zb) * CFrame.Angles(0, math.pi, 0))
 	end
 
 	-- fotolii + masuta
@@ -954,7 +1009,13 @@ function B.applyTheme(cellar: Model, themeId: string)
 			p.Material = look.material
 		end
 	end
-	-- felinare si candelabre (focul din semineu ramane cald)
+	B.tintLights(cellar, themeId)
+	cellar:SetAttribute("Theme", themeId)
+end
+
+-- Felinare si candelabre (focul din semineu ramane cald)
+function B.tintLights(cellar: Model, themeId: string)
+	local def = UpgradesPlusConfig.ThemesById[themeId]
 	local glow = if def then def.lumina else nil
 	for _, d in cellar:GetDescendants() do
 		if d:IsA("BasePart") and d.Name == "Flame" then
@@ -963,7 +1024,6 @@ function B.applyTheme(cellar: Model, themeId: string)
 			d.Color = if glow then glow.lumina else C.light
 		end
 	end
-	cellar:SetAttribute("Theme", themeId)
 end
 
 -- Coroana de aur; cf = centrul bazei, s = scara
@@ -1109,10 +1169,18 @@ end
 ------------------------------------------------------------------
 function B.shelfCFrame(o: CFrame, raftIndex: number): CFrame
 	local side = if raftIndex % 2 == 1 then -1 else 1
+	local turn = CFrame.Angles(0, if side == -1 then math.rad(-90) else math.rad(90), 0)
+	if raftIndex > GameConfig.MaxShelves then
+		-- 9-10 in Galerie, 11-12 in Crama
+		local up = raftIndex <= GameConfig.MaxShelves + 2
+		local g, b = CellarSpace.Gallery, CellarSpace.Basement
+		local half = (if up then g.half else b.half) - 0.4 - B.SHELF_DEPTH / 2
+		return o * CFrame.new((if up then 0 else b.x) + side * half, if up then g.y else b.y, if up then -4 else -17.5) * turn
+	end
 	local row = math.ceil(raftIndex / 2)
 	local z = B.SHELF_Z[row] or B.SHELF_Z[#B.SHELF_Z]
 	local x = side * (HALF_W - 0.4 - B.SHELF_DEPTH / 2)
-	return o * CFrame.new(x, 0, z) * CFrame.Angles(0, if side == -1 then math.rad(-90) else math.rad(90), 0)
+	return o * CFrame.new(x, 0, z) * turn
 end
 
 function B.slotCFrame(o: CFrame, raftIndex: number, slotIndex: number): CFrame

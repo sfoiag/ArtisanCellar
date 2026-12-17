@@ -9,11 +9,14 @@ local GameConfig = require(Shared.Config.GameConfig)
 local OnboardingConfig = require(Shared.Config.OnboardingConfig)
 local Remotes = require(Shared.Remotes)
 local Types = require(Shared.Types)
+local UpgradesPlusConfig = require(Shared.Config.UpgradesPlusConfig)
+local CellarSpace = require(Shared.Modules.CellarSpace)
 
 local Services = script.Parent
 local DataService = require(Services.DataService)
 local AtmosphereService = require(Services.AtmosphereService)
 local CellarBuilder = require(script.Parent.Parent.Cellar.CellarBuilder)
+local FloorsBuilder = require(script.Parent.Parent.Cellar.FloorsBuilder)
 local PropsBuilder = require(script.Parent.Parent.Cellar.PropsBuilder)
 local VillageBuilder = require(script.Parent.Parent.Cellar.VillageBuilder)
 
@@ -22,7 +25,7 @@ type PlayerData = Types.PlayerData
 local CellarService = {}
 
 
-local HALF_W, HALF_L, WALL_H = CellarBuilder.HALF_W, CellarBuilder.HALF_L, CellarBuilder.WALL_H
+local HALF_W, HALF_L = CellarBuilder.HALF_W, CellarBuilder.HALF_L
 
 -- owner = Player sau (in previzualizare) un tabel { UserId, DisplayName }
 export type Cellar = {
@@ -51,6 +54,21 @@ end
 
 function CellarService.shelfCount(data: PlayerData): number
 	return math.min(GameConfig.MaxShelves, GameConfig.StartingShelves + data.nivelPivnita - 1)
+end
+
+-- Rafturile de la parter vin pe rand; cele de la etaje, odata cu etajul
+function CellarService.hasShelf(data: PlayerData, raft: number): boolean
+	if raft % 1 ~= 0 or raft < 1 then
+		return false
+	elseif raft <= GameConfig.MaxShelves then
+		return raft <= CellarService.shelfCount(data)
+	end
+	for _, def in UpgradesPlusConfig.Floors do
+		if def.rafturi and table.find(def.rafturi, raft) then
+			return (data.unlockedFloors :: any)[def.camp] == true
+		end
+	end
+	return false
 end
 
 function CellarService.slotCFrame(c: Cellar, raftIndex: number, slotIndex: number): CFrame
@@ -118,8 +136,29 @@ function CellarService.rebuildShelves(owner: any, dataOverride: PlayerData?)
 		CellarBuilder.buildShelf(c.shelves, c.origin, i)
 		buildSlots(c, i)
 	end
+	for _, def in UpgradesPlusConfig.Floors do
+		local rafturi: { number } = def.rafturi or {}
+		for _, i in rafturi do
+			if CellarService.hasShelf(data, i) then
+				CellarBuilder.buildShelf(c.shelves, c.origin, i)
+				buildSlots(c, i)
+			end
+		end
+	end
 	buildUpgrade(c, data)
 	PropsBuilder.dressShelves(c.shelves, c.origin, data.cellarTheme)
+end
+
+-- Usile sigilate sau etajele construite, dupa ce detine jucatorul
+function CellarService.refreshFloors(owner: any, dataOverride: PlayerData?)
+	local c = cellars[owner]
+	local data = dataOverride or DataService.get(owner)
+	if not c or not data then
+		return
+	end
+	FloorsBuilder.build(c.model, c.origin, data.unlockedFloors)
+	VillageBuilder.setFloors(plots[c.index], data.unlockedFloors.upperGallery, data.unlockedFloors.basement)
+	CellarBuilder.tintLights(c.model, data.cellarTheme)
 end
 
 -- Tema si obiectele imbunatatirilor cumparate (UpgradesPlusConfig). Se apeleaza dupa orice
@@ -222,8 +261,7 @@ function CellarService.spawnCFrame(c: Cellar): CFrame
 end
 
 function CellarService.isInside(c: Cellar, pos: Vector3): boolean
-	local lp = c.origin:PointToObjectSpace(pos)
-	return math.abs(lp.X) <= HALF_W + 1 and math.abs(lp.Z) <= HALF_L + 1 and lp.Y > -5 and lp.Y < WALL_H + CellarBuilder.VAULT_B + 2
+	return CellarSpace.floorAt(c.origin:PointToObjectSpace(pos), (c.model:GetAttribute("Floors") :: string?) or "") ~= nil
 end
 
 function CellarService.teleport(player: Player, c: Cellar)
@@ -247,7 +285,6 @@ function CellarService.create(owner: any, data: PlayerData): Cellar
 	model:SetAttribute("Owner", owner.UserId)
 	-- pentru client: in ce pivnita se afla cineva
 	model:SetAttribute("Origin", origin)
-	model:SetAttribute("HalfSize", Vector3.new(HALF_W + 1, WALL_H + CellarBuilder.VAULT_B + 2, HALF_L + 1))
 
 	local shelves = Instance.new("Folder")
 	shelves.Name = "Shelves"
@@ -274,6 +311,7 @@ function CellarService.create(owner: any, data: PlayerData): Cellar
 	AtmosphereService.createDust(decor, origin * CFrame.new(0, 6, 0), Vector3.new(HALF_W * 2 - 4, 9, HALF_L * 2 - 6), 10)
 	CellarBuilder.setDoorState(model, false)
 	model.Parent = root
+	CellarService.refreshFloors(owner, data)
 	CellarService.rebuildShelves(owner, data)
 	CellarService.refreshUpgrades(owner, data)
 	return c
@@ -326,6 +364,7 @@ function CellarService.destroy(owner: any)
 	if c then
 		c.model:Destroy()
 		VillageBuilder.setVacant(plots[c.index], true)
+		VillageBuilder.setFloors(plots[c.index], false, false)
 		usedIndices[c.index] = nil
 		cellars[owner] = nil
 	end

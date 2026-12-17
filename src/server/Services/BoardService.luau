@@ -75,13 +75,28 @@ local function display(player: Player, boardId: string)
 	if not c or not BoardsConfig.ById[boardId] then
 		return
 	end
-	local old = c.model:FindFirstChild("BoardDisplay")
-	if old then
-		old:Destroy()
+	local function put(name: string, cf: CFrame)
+		local old = c.model:FindFirstChild(name)
+		if old then
+			old:Destroy()
+		end
+		local m = BoardBuilder.build(boardId, cf, 0.68)
+		m.Name = name
+		m.Parent = c.model
 	end
-	local m = BoardBuilder.build(boardId, c.origin * CellarBuilder.BOARD_SPOT, 0.68)
-	m.Name = "BoardDisplay"
-	m.Parent = c.model
+	put("BoardDisplay", c.origin * CellarBuilder.BOARD_SPOT)
+	-- si pe masa din Galerie, daca exista
+	local spot = c.model:FindFirstChild("GalleryBoardSpot", true) :: BasePart?
+	if spot then
+		put("BoardDisplayGallery", spot.CFrame)
+	end
+end
+
+function BoardService.refreshDisplay(player: Player)
+	local data = DataService.get(player)
+	if data then
+		display(player, data.ultimulPlatou)
+	end
 end
 
 local function validIndex(data: PlayerData, index: any): number?

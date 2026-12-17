@@ -101,6 +101,18 @@ local STRINGS: { [string]: { ro: string, en: string } } = {
 	shelf_n = { ro = "Raft {n}", en = "Shelf {n}" },
 	new_shelf_sign = { ro = "<b>Raft nou</b>\n{cost} bani", en = "<b>New shelf</b>\n{cost} coins" },
 	prompt_build_shelf = { ro = "Construiește raft", en = "Build shelf" },
+	prompt_unlock_UpperGallery = { ro = "Deblochează Galeria", en = "Unlock the Gallery" },
+	prompt_unlock_DeepBasement = { ro = "Deblochează Crama", en = "Unlock the Deep Cellar" },
+	floor_sign = { ro = "<b>{upgrade}</b>\n{cost} bani", en = "<b>{upgrade}</b>\n{cost} coins" },
+	win_floor = { ro = "Un etaj nou", en = "A New Floor" },
+	tab_floors = { ro = "🏠 Etaje", en = "🏠 Floors" },
+	floor_shelves = { ro = "+2 rafturi ({n} locuri)", en = "+2 shelves ({n} slots)" },
+	floor_UpperGallery = { ro = "Lumină naturală și loc pentru platoul tău", en = "Daylight and a spot for your board" },
+	floor_DeepBasement = { ro = "+10% viteză, doar pentru ce stă în cramă", en = "+10% speed, only for what ages down here" },
+	btn_unlock_floor = { ro = "Deblochează · {price} 💰", en = "Unlock · {price} 💰" },
+	floor_missing = { ro = "Îți mai trebuie {n} 💰", en = "You need {n} 💰 more" },
+	floor_back = { ro = "Mai târziu", en = "Not now" },
+	n_floor_bought = { ro = "{upgrade} e deschisă! Scările sunt în colțul din spate.", en = "{upgrade} is open! The stairs are in the back corner." },
 	prompt_cost = { ro = "{cost} bani", en = "{cost} coins" },
 	cellar_of = { ro = "Pivnița lui {name}", en = "{name}'s Cellar" },
 
@@ -302,7 +314,7 @@ local function lookupDef(kind: string, id: string): any
 	elseif kind == "board" then
 		return BoardsConfig.ById[id]
 	elseif kind == "upgrade" then
-		return UpgradesPlusConfig.MicroclimateById[id] or UpgradesPlusConfig.SpiritsById[id] or UpgradesPlusConfig.TrapsById[id] or UpgradesPlusConfig.ThemesById[id]
+		return UpgradesPlusConfig.MicroclimateById[id] or UpgradesPlusConfig.SpiritsById[id] or UpgradesPlusConfig.TrapsById[id] or UpgradesPlusConfig.ThemesById[id] or UpgradesPlusConfig.FloorsById[id]
 	elseif kind == "robux" then
 		return MonetizationConfig.ById[id]
 	elseif kind == "rank" then

@@ -58,6 +58,7 @@ local function previewData(): PlayerData
 		spiritsHired = {},
 		cellarTheme = UpgradesPlusConfig.DefaultTheme,
 		unlockedThemes = { UpgradesPlusConfig.DefaultTheme },
+		unlockedFloors = { basement = false, upperGallery = false },
 		showcaseItem = nil,
 		showcaseItem2 = nil,
 		activeTraps = {},
