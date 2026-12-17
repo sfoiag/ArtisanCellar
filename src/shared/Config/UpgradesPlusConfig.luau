@@ -179,4 +179,5 @@ return {
 	Traps = Traps,
 	TrapsById = index(Traps),
 	Ranks = Ranks,
+	AnnounceRank = 4, -- de la Maestru in sus, promovarea e anuntata pe tot serverul
 }

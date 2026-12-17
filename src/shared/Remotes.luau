@@ -10,7 +10,7 @@ local EVENTS = {
 	"ItemPlaced", -- (ownerUserId, placedItem) pentru FX de plasare
 	"HarvestResult", -- (HarvestResult)
 	"EnvironmentChanged", -- (eventId | nil, endsAt)
-	"ShopSync", -- (stoc, nextRestock)
+	"ShopSync", -- (stoc, nextRestock, reimprospatari)
 	"Notify", -- (text, kind)
 	"TradeUpdate", -- (tradeState | nil)
 	"TradeInvite", -- (fromUserId, fromName)
@@ -29,6 +29,9 @@ local EVENTS = {
 	"BuyItem", -- (itemId)
 	"BuyTool", -- (toolId)
 	"CraftTool", -- (toolId)
+	"RerollShop", -- ()
+	"BuyUpgrade", -- (id din UpgradesPlusConfig)
+	"SetTheme", -- (id tema detinuta)
 	"SellProduct", -- (uid)
 	"SellAll", -- ()
 	"UpgradeShelf", -- ()

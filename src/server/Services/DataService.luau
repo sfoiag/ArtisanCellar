@@ -24,6 +24,7 @@ local DataService = {}
 
 local profiles: { [Player]: PlayerData } = {}
 local loadedCallbacks: { (Player, PlayerData) -> () } = {}
+local changedCallbacks: { (Player, PlayerData) -> () } = {}
 local releasingCallbacks: { (Player, PlayerData) -> () } = {}
 local store: DataStore? = nil
 local memoryMode = false
@@ -198,6 +199,9 @@ function DataService.mutate(player: Player, fn: (PlayerData) -> ()): boolean
 	end
 	fn(data)
 	DataService.sync(player)
+	for _, cb in changedCallbacks do
+		task.spawn(cb, player, data)
+	end
 	return true
 end
 
@@ -216,6 +220,11 @@ function DataService.onLoaded(cb: (Player, PlayerData) -> ())
 	for p, d in profiles do
 		task.spawn(cb, p, d)
 	end
+end
+
+-- Dupa fiecare mutate (ex: rangurile)
+function DataService.onChanged(cb: (Player, PlayerData) -> ())
+	table.insert(changedCallbacks, cb)
 end
 
 function DataService.onReleasing(cb: (Player, PlayerData) -> ())

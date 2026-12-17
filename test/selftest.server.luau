@@ -405,6 +405,81 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 		check("eclipse event runs", waitFor(function() return workspace:GetAttribute("Environment") == "Eclipsa" end, 5))
 		task.wait(2) shot("eclipse")
 		check("save ok", Data.save(player))
+		-- reimprospatare, pergament, imbunatatiri, ranguri
+		local Cv = require(Shared.Config.CaravanConfig)
+		local RM = require(Shared.Modules.RankMath)
+		local Rank = require(S.RankService)
+		local Up = require(Shared.Config.UpgradesPlusConfig)
+		waitFor(function() return 300 - workspace:GetServerTimeNow() % 300 > 25 end, 30)
+		local function fire(...) cmd:FireClient(player, "fire", ...) task.wait(0.6) end
+		data.bani = 499
+		local r0 = if data.caravana.ciclu == math.floor(workspace:GetServerTimeNow() / 300) then data.shopRerollCount else 0
+		fire("RerollShop")
+		check("reroll refused without money", data.bani == 499 and data.shopRerollCount == r0)
+		data.bani = 10000
+		fire("RerollShop")
+		check("reroll 1 costs 500", data.bani == 9500 and data.shopRerollCount == 1, data.bani)
+		fire("RerollShop") fire("RerollShop")
+		check("rerolls 2+3 cost 1000+2000", data.bani == 6500 and data.shopRerollCount == 3, data.bani)
+		check("purchases reset with the new stock", next(data.caravana.cumparat) == nil)
+		data.caravana.ciclu -= 1
+		data.bani = 1000
+		fire("RerollShop")
+		check("price back to 500 in a new cycle", data.bani == 500 and data.shopRerollCount == 1, data.bani)
+		-- pergamentul: reimprospateaza pana apare
+		for k in data.reteteDeblocate do if k ~= "StrawberryJam" and k ~= "Pickles" and k ~= "Cheddar" and k ~= "MasterWheel" then data.reteteDeblocate[k] = nil end end
+		local known = RM.recipes(data)
+		local got = false
+		for _ = 1, 60 do
+			data.bani = 1e15 data.shopRerollCount = math.min(data.shopRerollCount, 40)
+			cmd:FireClient(player, "fire", "RerollShop") task.wait(0.12)
+			local before = data.bani
+			cmd:FireClient(player, "fire", "BuyItem", Cv.Scroll.id) task.wait(0.12)
+			if RM.recipes(data) > known then got = before - data.bani break end
+		end
+		check("scroll unlocks exactly one recipe", got and RM.recipes(data) == known + 1, got)
+		local n1 = RM.recipes(data)
+		fire("BuyItem", Cv.Scroll.id)
+		check("only one scroll per stock", RM.recipes(data) == n1)
+		-- imbunatatiri prin remote
+		data.microclimateItems, data.spiritsHired, data.activeTraps, data.unlockedThemes, data.cellarTheme = {}, {}, {}, { "DefaultStone" }, "DefaultStone"
+		data.bani = 100
+		fire("BuyUpgrade", "Hearth")
+		check("upgrade refused without money", #data.microclimateItems == 0 and data.bani == 100)
+		data.bani = 3000
+		fire("BuyUpgrade", "Hearth")
+		check("upgrade bought and built", data.microclimateItems[1] == "Hearth" and data.bani == 500 and c.model.Upgrades:FindFirstChild("Hearth"))
+		data.bani = 3000
+		fire("BuyUpgrade", "Hearth")
+		check("no double purchase", #data.microclimateItems == 1 and data.bani == 3000)
+		fire("SetTheme", "WhiteMarble")
+		check("locked theme refused", data.cellarTheme == "DefaultStone")
+		fire("BuyUpgrade", { "Hearth" }) fire("BuyUpgrade", "nope") fire("SetTheme", 5) fire("BuyItem", 0/0)
+		check("bad input ignored", data.bani == 3000 and data.cellarTheme == "DefaultStone")
+		data.bani = 4000000
+		fire("BuyUpgrade", "WhiteMarble")
+		check("theme bought and applied", data.cellarTheme == "WhiteMarble" and data.bani == 0)
+		fire("SetTheme", "DefaultStone")
+		check("owned theme switches free", data.cellarTheme == "DefaultStone" and data.bani == 0)
+		-- ranguri
+		data.lifetimeEarned = 0
+		Data.mutate(player, function() end) task.wait(0.2)
+		check("rank starts at apprentice", Rank.get(player) == 1)
+		for _, it in Items.List do data.reteteDeblocate[it.id] = true end
+		Data.mutate(player, function(d) Data.earn(d, 60000) end) task.wait(0.5)
+		check("rank up by lifetime earnings", Rank.get(player) == 3, Rank.get(player))
+		Data.mutate(player, function(d) Data.earn(d, 1e6) end) task.wait(0.8)
+		check("master announced", Rank.get(player) == 4 and announced.ann_rank)
+		local title = player.Character.Head:FindFirstChild("RankTitle")
+		check("title over the name", title)
+		local at = player.Character.HumanoidRootPart.CFrame
+		cmd:FireClient(player, "look", CFrame.lookAt((at * CFrame.new(0, 2.5, -9)).Position, at.Position + Vector3.new(0, 2, 0))) task.wait(1) shot("rank")
+		local cl = c.model:FindFirstChild("GrandfatherClock", true):GetBoundingBox().Position
+		local cp = c.origin:PointToObjectSpace(cl)
+		for nme, off in { clockfar = Vector3.new(12, 1, -8), clock = Vector3.new(6.5, 0.6, -0.6), clockside = Vector3.new(3, 1.2, -4) } do
+			cmd:FireClient(player, "look", c.origin * CFrame.lookAt(cp + off, cp)) task.wait(1.2) shot(nme)
+		end
+		cmd:FireClient(player, "look", c.origin * CFrame.lookAt(Vector3.new(0, 8.2, -27), Vector3.new(0, 7.6, -40))) task.wait(1.2) shot("mantel")
 	end, debug.traceback)
 	if not ok then check("no crash", false, err) end
 	print(string.format("[TEST] DONE pass=%d fail=%d", pass, fail))

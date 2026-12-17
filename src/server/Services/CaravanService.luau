@@ -5,48 +5,87 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Types = require(Shared.Types)
 local ItemsConfig = require(Shared.Config.ItemsConfig)
 local ToolsConfig = require(Shared.Config.ToolsConfig)
 local CaravanConfig = require(Shared.Config.CaravanConfig)
 local GameConfig = require(Shared.Config.GameConfig)
+local RankMath = require(Shared.Modules.RankMath)
 local Remotes = require(Shared.Remotes)
 
 local Services = script.Parent
 local DataService = require(Services.DataService)
 
+type PlayerData = Types.PlayerData
+
 local CaravanService = {}
 
--- Stocul ciclului e acelasi pentru toti; cumparaturile fiecaruia se scad din el
+-- Stocul ciclului e acelasi pentru toti (pana cand cineva isi reimprospateaza propriul stoc); cumparaturile fiecaruia se scad din el
 -- (salvate in date, ca iesirea si reintrarea sa nu reumple stocul).
 local globalStock: { [string]: number } = {}
 local cycle = -1
 local nextRestock = 0
 
+local SCROLL = CaravanConfig.Scroll
+local rng = Random.new()
+
+local function roll(r: Random): { [string]: number }
+	local stock: { [string]: number } = {}
+	for _, item in ItemsConfig.List do
+		if r:NextNumber() < item.sansaMagazin then
+			stock[item.id] = r:NextInteger(item.stocMagazin.min, item.stocMagazin.max)
+		end
+	end
+	if r:NextNumber() < SCROLL.sansaMagazin then
+		stock[SCROLL.id] = 1
+	end
+	return stock
+end
+
+-- Reimprospatarile si cumparaturile conteaza doar in ciclul in care au fost facute
+local function rerolls(data: PlayerData): number
+	return if data.caravana.ciclu == cycle then data.shopRerollCount else 0
+end
+
+local function thisCycle(d: PlayerData)
+	if d.caravana.ciclu ~= cycle then
+		d.caravana = { ciclu = cycle, cumparat = {} }
+		d.shopRerollCount = 0
+	end
+end
+
 local function stockFor(p: Player): { [string]: number }
-	local stock = table.clone(globalStock)
 	local data = DataService.get(p)
+	local n = if data then rerolls(data) else 0
+	-- stocul personal iese din ciclu + jucator + numarul reimprospatarii: reintrarea in joc nu-l schimba
+	local stock = if n > 0 then roll(Random.new((cycle * 31 + p.UserId % 1000003) * 64 + n)) else table.clone(globalStock)
+	if data and RankMath.recipes(data) >= #ItemsConfig.List then
+		stock[SCROLL.id] = 0
+	end
 	if data and data.caravana.ciclu == cycle then
-		for id, n in data.caravana.cumparat do
+		for id, bought in data.caravana.cumparat do
 			if stock[id] then
-				stock[id] = math.max(0, stock[id] - n)
+				stock[id] = math.max(0, stock[id] - bought)
 			end
 		end
 	end
 	return stock
 end
 
+local function sync(p: Player)
+	local data = DataService.get(p)
+	if data then
+		Remotes.event("ShopSync"):FireClient(p, stockFor(p), nextRestock, rerolls(data))
+	end
+end
+
 local function restock(newCycle: number)
 	cycle = newCycle
 	nextRestock = (cycle + 1) * CaravanConfig.Interval
-	table.clear(globalStock)
-	local rng = Random.new(cycle)
-	for _, item in ItemsConfig.List do
-		if rng:NextNumber() < item.sansaMagazin then
-			globalStock[item.id] = rng:NextInteger(item.stocMagazin.min, item.stocMagazin.max)
-		end
-	end
-	for p in DataService.getAll() do
-		Remotes.event("ShopSync"):FireClient(p, stockFor(p), nextRestock)
+	globalStock = roll(Random.new(cycle))
+	for p, data in DataService.getAll() do
+		data.shopRerollCount = rerolls(data)
+		sync(p)
 	end
 end
 
@@ -58,17 +97,77 @@ local function notify(p: Player, key: string, args: { [string]: any }?, kind: st
 	Remotes.event("Notify"):FireClient(p, key, args, kind)
 end
 
+-- Pergamentul: plateste, apoi serverul alege una dintre retetele nedescoperite
+local function buyScroll(p: Player, data: PlayerData)
+	local locked = {}
+	for _, item in ItemsConfig.List do
+		if not data.reteteDeblocate[item.id] then
+			table.insert(locked, item.id)
+		end
+	end
+	if #locked == 0 or (stockFor(p)[SCROLL.id] or 0) <= 0 then
+		notify(p, "n_sold_out", nil, "error")
+		return
+	end
+	local price = SCROLL.pret(RankMath.recipes(data))
+	if data.bani < price then
+		notify(p, "n_no_money", nil, "error")
+		return
+	end
+	local pick = locked[rng:NextInteger(1, #locked)]
+	DataService.mutate(p, function(d)
+		thisCycle(d)
+		d.caravana.cumparat[SCROLL.id] = 1
+		d.bani -= price
+		d.reteteDeblocate[pick] = true
+	end)
+	sync(p)
+	notify(p, "n_scroll", { item = pick }, "rare")
+	Remotes.event("GlobalAnnounce"):FireAllClients("ann_recipe", { name = p.DisplayName, item = pick })
+end
+
+local function onReroll(p: Player)
+	local data = DataService.get(p)
+	if not data or p:GetAttribute("InTrade") then
+		return
+	end
+	if not data.hookFacut then
+		notify(p, "n_shop_locked", nil, "info")
+		return
+	end
+	local cost = CaravanConfig.RerollCost(rerolls(data))
+	if data.bani < cost then
+		notify(p, "n_no_money", nil, "error")
+		return
+	end
+	DataService.mutate(p, function(d)
+		thisCycle(d)
+		d.bani -= cost
+		d.shopRerollCount += 1
+		d.caravana.cumparat = {}
+	end)
+	sync(p)
+	notify(p, "n_restocked", nil, "success")
+end
+
 local function onBuyItem(p: Player, itemId: any)
 	if type(itemId) ~= "string" then
 		return
 	end
 	local def = ItemsConfig.ById[itemId]
 	local data = DataService.get(p)
-	if not def or not data then
+	if not data then
 		return
 	end
 	if not data.hookFacut then
 		notify(p, "n_shop_locked", nil, "info")
+		return
+	end
+	if itemId == SCROLL.id then
+		buyScroll(p, data)
+		return
+	end
+	if not def then
 		return
 	end
 	if not data.reteteDeblocate[itemId] then
@@ -85,14 +184,12 @@ local function onBuyItem(p: Player, itemId: any)
 		return
 	end
 	DataService.mutate(p, function(d)
-		if d.caravana.ciclu ~= cycle then
-			d.caravana = { ciclu = cycle, cumparat = {} }
-		end
+		thisCycle(d)
 		d.caravana.cumparat[itemId] = (d.caravana.cumparat[itemId] or 0) + 1
 		d.bani -= def.pretCumparare
 		d.inventarBaze[itemId] = (d.inventarBaze[itemId] or 0) + 1
 	end)
-	Remotes.event("ShopSync"):FireClient(p, stockFor(p), nextRestock)
+	sync(p)
 end
 
 local function sellIndex(data: any, i: number): number
@@ -181,11 +278,10 @@ end
 
 function CaravanService.Start()
 	restock(currentCycle())
-	DataService.onLoaded(function(p: Player)
-		Remotes.event("ShopSync"):FireClient(p, stockFor(p), nextRestock)
-	end)
+	DataService.onLoaded(sync)
 
 	Remotes.event("BuyItem").OnServerEvent:Connect(onBuyItem)
+	Remotes.event("RerollShop").OnServerEvent:Connect(onReroll)
 	Remotes.event("SellProduct").OnServerEvent:Connect(onSell)
 	Remotes.event("SellAll").OnServerEvent:Connect(onSellAll)
 	Remotes.event("BuyTool").OnServerEvent:Connect(onBuyTool)

@@ -15,6 +15,7 @@ local ToolsConfig = require(Config.ToolsConfig)
 local EnvironmentConfig = require(Config.EnvironmentConfig)
 local DropsConfig = require(Config.DropsConfig)
 local BoardsConfig = require(Config.BoardsConfig)
+local UpgradesPlusConfig = require(Config.UpgradesPlusConfig)
 
 export type Lang = string -- "ro" | "en"
 
@@ -135,6 +136,9 @@ local STRINGS: { [string]: { ro: string, en: string } } = {
 	caravan_here = { ro = "Marfă nouă la Caravană!", en = "Fresh goods at the Caravan!" },
 	caravan_sign = { ro = "Caravana", en = "The Caravan" },
 	prompt_shop = { ro = "Vezi marfa", en = "Browse goods" },
+	btn_restock = { ro = "Reîmprospătează stocul", en = "Refresh stock" },
+	n_restocked = { ro = "Caravana a scos altă marfă!", en = "The Caravan brought out fresh goods!" },
+	n_scroll = { ro = "Pergamentul ascundea rețeta: {item}!", en = "The scroll held a recipe: {item}!" },
 	n_shop_locked = { ro = "Taie întâi Moștenirea Maestrului!", en = "Slice the Master's Heirloom first!" },
 
 	-- Primul minut
@@ -176,6 +180,12 @@ local STRINGS: { [string]: { ro: string, en: string } } = {
 	n_bees_out_ok = { ro = "Albinele l-au dat afară pe {name}!", en = "The bees chased {name} out!" },
 	n_guard = { ro = "Gnomul cu Felinar te-a dat afară!", en = "The Lantern Gnome threw you out!" },
 	n_guard_ok = { ro = "Gnomul cu Felinar l-a dat afară pe {name}!", en = "The Lantern Gnome threw {name} out!" },
+
+	-- Ranguri si imbunatatiri
+	rank_title = { ro = "{rank}", en = "{rank}" },
+	n_rank_up = { ro = "Rang nou: {rank}!", en = "New rank: {rank}!" },
+	ann_rank = { ro = "{name} a ajuns {rank}!", en = "{name} is now a {rank}!" },
+	n_upgrade_bought = { ro = "{upgrade} e acum în pivnița ta!", en = "{upgrade} is now in your cellar!" },
 
 	-- Piedestalul de muzeu
 	showcase = { ro = "Piedestalul de Onoare", en = "Showcase Pedestal" },
@@ -259,6 +269,14 @@ local function lookupDef(kind: string, id: string): any
 		return ToolsConfig.ById[id]
 	elseif kind == "board" then
 		return BoardsConfig.ById[id]
+	elseif kind == "upgrade" then
+		return UpgradesPlusConfig.MicroclimateById[id] or UpgradesPlusConfig.SpiritsById[id] or UpgradesPlusConfig.TrapsById[id] or UpgradesPlusConfig.ThemesById[id]
+	elseif kind == "rank" then
+		for _, r in UpgradesPlusConfig.Ranks do
+			if r.id == id then
+				return r
+			end
+		end
 	elseif kind == "event" then
 		return EnvironmentConfig.ById[id]
 	elseif kind == "drop" then

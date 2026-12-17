@@ -10,6 +10,7 @@ local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local PaintingsConfig = require(Shared.Config.PaintingsConfig)
 local Locale = require(Shared.Locale)
 local GameConfig = require(Shared.Config.GameConfig)
 local UpgradesPlusConfig = require(Shared.Config.UpgradesPlusConfig)
@@ -193,9 +194,10 @@ function B.rug(parent: Instance, cf: CFrame, w: number, l: number, field: Color3
 end
 
 ------------------------------------------------------------------
--- Tablou cu rama aurie (peisaj pictat din gradiente)
+-- Tablou cu rama aurie: natura moarta celebra (PaintingsConfig) sau, fara imagine, un peisaj din gradiente
 ------------------------------------------------------------------
-local function painting(parent: Instance, cf: CFrame, w: number, hgt: number, palette: { Color3 })
+local function painting(parent: Instance, cf: CFrame, art: PaintingsConfig.Painting, palette: { Color3 })
+	local w, hgt = art.latime, art.inaltime
 	-- cf: centrul tabloului, fata spre -Z local
 	local m = Instance.new("Model")
 	m.Name = "Painting"
@@ -206,6 +208,18 @@ local function painting(parent: Instance, cf: CFrame, w: number, hgt: number, pa
 	sg.PixelsPerStud = 40
 	sg.LightInfluence = 1
 	sg.Parent = canvas
+	if art.imagine ~= "" then
+		sg.LightInfluence = 0.55 -- pictura ramane lizibila si in colturile intunecate
+		local img = Instance.new("ImageLabel")
+		img.Name = "Art"
+		img.Size = UDim2.fromScale(1, 1)
+		img.BackgroundColor3 = h("2A1B12")
+		img.BorderSizePixel = 0
+		img.ScaleType = Enum.ScaleType.Crop
+		img.Image = art.imagine
+		img.ZIndex = 10
+		img.Parent = sg
+	end
 	local sky = Instance.new("Frame")
 	sky.Size = UDim2.fromScale(1, 1)
 	sky.BorderSizePixel = 0
@@ -256,6 +270,119 @@ local function painting(parent: Instance, cf: CFrame, w: number, hgt: number, pa
 	end
 	noQuery(m)
 	m.Parent = parent
+end
+
+------------------------------------------------------------------
+-- Ceasuri. Cadran rotund, fata spre -Z local: disc de alama, email crem, cifre romane.
+-- Fiecare strat iese cu minimum 0.02 in fata celui de dedesubt (fara z-fighting).
+------------------------------------------------------------------
+local ROMAN = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII" }
+local FACE_TURN = CFrame.Angles(0, math.rad(90), 0) -- axa cilindrului pe Z
+
+local function clockDial(parent: Instance, cf: CFrame, d: number, numerals: boolean)
+	local bezel = P(parent, "DialBezel", Vector3.new(0.1, d, d), cf * CFrame.new(0, 0, -0.02) * FACE_TURN, C.brass, Enum.Material.Metal)
+	bezel.Shape = Enum.PartType.Cylinder
+	local enamel = P(parent, "DialFace", Vector3.new(0.1, d * 0.88, d * 0.88), cf * CFrame.new(0, 0, -0.05) * FACE_TURN, C.cream, Enum.Material.SmoothPlastic)
+	enamel.Shape = Enum.PartType.Cylinder
+	enamel.CastShadow = false
+	local glass = P(parent, "DialPrint", Vector3.new(d * 0.88, d * 0.88, 0.02), cf * CFrame.new(0, 0, -0.14), C.cream, Enum.Material.SmoothPlastic)
+	glass.Transparency = 1
+	glass.CastShadow = false
+	local sg = Instance.new("SurfaceGui")
+	sg.Face = Enum.NormalId.Front
+	sg.CanvasSize = Vector2.new(300, 300)
+	sg.LightInfluence = 1
+	sg.Parent = glass
+	local function rod(angle: number, from: number, to: number, w: number, color: Color3, z: number)
+		-- Roblox roteste in jurul centrului, deci bara se pune direct la mijlocul ei
+		local a, mid = math.rad(angle), (from + to) / 2
+		local f = Instance.new("Frame")
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.fromScale(0.5 + math.sin(a) * mid, 0.5 - math.cos(a) * mid)
+		f.Size = UDim2.fromScale(w, to - from)
+		f.Rotation = angle
+		f.BackgroundColor3 = color
+		f.BorderSizePixel = 0
+		f.ZIndex = z
+		f.Parent = sg
+	end
+	for i = 1, 12 do
+		local a = math.rad(i * 30)
+		if numerals then
+			rod(i * 30, 0.43, 0.46, if i % 3 == 0 then 0.016 else 0.009, C.walnutDark, 1)
+			local n = Instance.new("TextLabel")
+			n.BackgroundTransparency = 1
+			n.AnchorPoint = Vector2.new(0.5, 0.5)
+			n.Position = UDim2.fromScale(0.5 + math.sin(a) * 0.345, 0.5 - math.cos(a) * 0.345)
+			n.Size = UDim2.fromScale(0.17, 0.12)
+			n.Font = Enum.Font.Garamond
+			n.TextScaled = true
+			n.Text = ROMAN[i]
+			n.TextColor3 = C.walnutDark
+			n.Parent = sg
+		else
+			rod(i * 30, 0.36, 0.44, if i % 3 == 0 then 0.035 else 0.018, C.walnutDark, 1)
+		end
+	end
+	rod(305, -0.05, 0.2, 0.03, C.soot, 2)
+	rod(60, -0.06, 0.32, 0.02, C.soot, 3)
+	local pin = Instance.new("Frame")
+	pin.AnchorPoint = Vector2.new(0.5, 0.5)
+	pin.Position = UDim2.fromScale(0.5, 0.5)
+	pin.Size = UDim2.fromScale(0.06, 0.06)
+	pin.BackgroundColor3 = C.brassDark
+	pin.BorderSizePixel = 0
+	pin.ZIndex = 4
+	pin.Parent = sg
+	local pc = Instance.new("UICorner")
+	pc.CornerRadius = UDim.new(0.5, 0)
+	pc.Parent = pin
+end
+
+-- Ceas inalt cu cutie deschisa: pendulul si greutatile stau in adancime, fara geam
+local function grandfatherClock(parent: Instance, cc: CFrame)
+	local W = Enum.Material.Wood
+	local clock = Instance.new("Model")
+	clock.Name = "GrandfatherClock"
+	P(clock, "Plinth", Vector3.new(2.0, 0.35, 1.2), cc * CFrame.new(0, 0.175, 0), C.walnutDark, W, true)
+	P(clock, "Base", Vector3.new(1.8, 1.25, 1.04), cc * CFrame.new(0, 0.975, 0), C.walnut, W, true)
+	P(clock, "BasePanel", Vector3.new(1.2, 0.75, 0.06), cc * CFrame.new(0, 0.975, -0.53), C.walnutDark, W)
+	P(clock, "BaseMould", Vector3.new(1.9, 0.14, 1.12), cc * CFrame.new(0, 1.67, 0), C.brassDark, Enum.Material.Metal)
+	-- trunchiul: spate, doi montanti si doua traverse in jurul deschiderii
+	P(clock, "CaseBack", Vector3.new(1.1, 3.8, 0.2), cc * CFrame.new(0, 3.64, 0.36), h("2A1810"), W, true)
+	for _, s in { -1, 1 } do
+		P(clock, "Post", Vector3.new(0.24, 3.8, 0.9), cc * CFrame.new(s * 0.67, 3.64, 0.01), C.walnut, W, true)
+		P(clock, "PostTrim", Vector3.new(0.06, 3.1, 0.06), cc * CFrame.new(s * 0.67, 3.64, -0.46), C.brass, Enum.Material.Metal)
+	end
+	P(clock, "RailLow", Vector3.new(1.1, 0.3, 0.8), cc * CFrame.new(0, 1.89, 0), C.walnut, W, true)
+	P(clock, "RailTop", Vector3.new(1.1, 0.3, 0.8), cc * CFrame.new(0, 5.39, 0), C.walnut, W, true)
+	P(clock, "HoodMould", Vector3.new(1.9, 0.14, 1.12), cc * CFrame.new(0, 5.61, 0), C.brassDark, Enum.Material.Metal)
+	P(clock, "Hood", Vector3.new(1.8, 1.75, 1.04), cc * CFrame.new(0, 6.555, 0), C.walnut, W, true)
+	P(clock, "Crown", Vector3.new(2.05, 0.22, 1.2), cc * CFrame.new(0, 7.54, 0), C.walnutDark, W)
+	P(clock, "CrownStep", Vector3.new(1.2, 0.26, 0.8), cc * CFrame.new(0, 7.78, 0), C.walnut, W)
+	for _, x in { -0.85, 0, 0.85 } do
+		local y = if x == 0 then 8.05 else 7.78
+		ball(clock, "Finial", Vector3.one * (if x == 0 then 0.32 else 0.26), cc * CFrame.new(x, y, 0), C.brass, Enum.Material.Metal)
+	end
+	clockDial(clock, cc * CFrame.new(0, 6.555, -0.52), 1.5, true)
+	for _, s in { -1, 1 } do
+		local at = cc * CFrame.new(s * 0.34, 0, 0.1)
+		V(clock, "Chain", at, 3.9, 1.34, 0.04, C.brassDark, Enum.Material.Metal)
+		V(clock, "Weight", at, if s < 0 then 3.0 else 3.2, if s < 0 then 0.92 else 0.72, 0.2, C.brass, Enum.Material.Metal)
+	end
+	-- pendul (animat pe client, tag "Pendulum")
+	local pend = Instance.new("Model")
+	pend.Name = "Pendulum"
+	local pivot = P(pend, "Pivot", Vector3.new(0.1, 0.1, 0.1), cc * CFrame.new(0, 5.2, -0.16), C.brass, Enum.Material.Metal)
+	pivot.Transparency = 1
+	pend.PrimaryPart = pivot
+	P(pend, "Rod", Vector3.new(0.05, 2.4, 0.04), cc * CFrame.new(0, 4.0, -0.16), C.brass, Enum.Material.Metal)
+	local bob = P(pend, "Bob", Vector3.new(0.1, 0.46, 0.46), cc * CFrame.new(0, 2.75, -0.16) * FACE_TURN, C.gold, Enum.Material.Metal)
+	bob.Shape = Enum.PartType.Cylinder
+	pend.Parent = clock
+	CollectionService:AddTag(pend, "Pendulum")
+	noQuery(clock)
+	clock.Parent = parent
 end
 
 ------------------------------------------------------------------
@@ -540,77 +667,11 @@ local function buildEntrance(decor: Instance, o: CFrame, ownerName: string)
 		ball(decor, "TopiaryTop", Vector3.new(1.1, 1.1, 1.1), b * CFrame.new(0, 4.6, 0), C.leaf, Enum.Material.LeafyGrass)
 	end
 	-- portrete pe peretele de intrare
-	painting(decor, o * CFrame.new(-10.5, 6.2, zf - 0.15), 3.2, 4, { h("C9D8E0"), h("F1DCB8"), h("6E8B5E"), h("4F6B47"), h("3A4F36") })
-	painting(decor, o * CFrame.new(10.5, 6.2, zf - 0.15), 3.2, 4, { h("E8C9A0"), h("F6E2C4"), h("B07A4F"), h("7E5A3C"), h("5A3E2A") })
+	painting(decor, o * CFrame.new(-10.5, 6.2, zf - 0.15), PaintingsConfig.IntrareDreapta, { h("C9D8E0"), h("F1DCB8"), h("6E8B5E"), h("4F6B47"), h("3A4F36") })
+	painting(decor, o * CFrame.new(10.5, 6.2, zf - 0.15), PaintingsConfig.IntrareStanga, { h("E8C9A0"), h("F6E2C4"), h("B07A4F"), h("7E5A3C"), h("5A3E2A") })
 
 	-- ceas cu pendul (coltul stang)
-	local cc = o * CFrame.new(-HALF_W + 0.95, 0, zf - 4.5) * CFrame.Angles(0, math.rad(-90), 0)
-	local clock = Instance.new("Model")
-	clock.Name = "GrandfatherClock"
-	P(clock, "Base", Vector3.new(1.7, 1.3, 1.0), cc * CFrame.new(0, 0.65, 0), C.walnutDark, Enum.Material.Wood, true)
-	P(clock, "Trunk", Vector3.new(1.3, 4.3, 0.85), cc * CFrame.new(0, 3.45, 0.05), C.walnut, Enum.Material.Wood, true)
-	P(clock, "Hood", Vector3.new(1.7, 1.9, 1.0), cc * CFrame.new(0, 6.55, 0), C.walnutDark, Enum.Material.Wood, true)
-	P(clock, "Crown", Vector3.new(1.9, 0.3, 1.1), cc * CFrame.new(0, 7.65, 0), C.walnut, Enum.Material.Wood)
-	ball(clock, "Finial", Vector3.new(0.3, 0.3, 0.3), cc * CFrame.new(0, 7.95, 0), C.brass, Enum.Material.Metal)
-	local face = P(clock, "Face", Vector3.new(1.2, 1.2, 0.04), cc * CFrame.new(0, 6.55, -0.52), C.cream, Enum.Material.SmoothPlastic)
-	local fg = Instance.new("SurfaceGui")
-	fg.Face = Enum.NormalId.Front
-	fg.CanvasSize = Vector2.new(240, 240)
-	fg.LightInfluence = 1
-	fg.Parent = face
-	local ring = Instance.new("Frame")
-	ring.AnchorPoint = Vector2.new(0.5, 0.5)
-	ring.Position = UDim2.fromScale(0.5, 0.5)
-	ring.Size = UDim2.fromScale(0.9, 0.9)
-	ring.BackgroundTransparency = 1
-	ring.Parent = fg
-	local rc = Instance.new("UICorner")
-	rc.CornerRadius = UDim.new(0.5, 0)
-	rc.Parent = ring
-	local rs = Instance.new("UIStroke")
-	rs.Color = C.walnutDark
-	rs.Thickness = 5
-	rs.Parent = ring
-	for i = 0, 11 do
-		local tick = Instance.new("Frame")
-		tick.AnchorPoint = Vector2.new(0.5, 1)
-		tick.Position = UDim2.fromScale(0.5, 0.5)
-		tick.Size = UDim2.fromScale(0.025, 0.4)
-		tick.BackgroundTransparency = 1
-		tick.Rotation = i * 30
-		tick.Parent = fg
-		local mark = Instance.new("Frame")
-		mark.Size = UDim2.fromScale(1, if i % 3 == 0 then 0.22 else 0.12)
-		mark.BackgroundColor3 = C.walnutDark
-		mark.BorderSizePixel = 0
-		mark.Parent = tick
-	end
-	for _, spec in { { 0.3, 300, 0.035 }, { 0.4, 60, 0.025 } } do
-		local hand = Instance.new("Frame")
-		hand.AnchorPoint = Vector2.new(0.5, 1)
-		hand.Position = UDim2.fromScale(0.5, 0.5)
-		hand.Size = UDim2.fromScale(spec[3], spec[1])
-		hand.Rotation = spec[2]
-		hand.BackgroundColor3 = C.soot
-		hand.BorderSizePixel = 0
-		hand.Parent = fg
-	end
-	local win = P(clock, "Window", Vector3.new(0.75, 2.6, 0.04), cc * CFrame.new(0, 3.4, -0.46), h("FFF2DC"), Enum.Material.Glass)
-	win.Transparency = 0.6
-	win.CastShadow = false
-	-- pendul (animat pe client, tag "Pendulum")
-	local pend = Instance.new("Model")
-	pend.Name = "Pendulum"
-	local pivot = P(pend, "Pivot", Vector3.new(0.1, 0.1, 0.1), cc * CFrame.new(0, 4.6, -0.405), C.brass, Enum.Material.Metal)
-	pivot.Transparency = 1
-	pend.PrimaryPart = pivot
-	P(pend, "Rod", Vector3.new(0.06, 2.0, 0.03), cc * CFrame.new(0, 3.6, -0.405), C.brass, Enum.Material.Metal)
-	local bob = P(pend, "Bob", Vector3.new(0.04, 0.5, 0.5), cc * CFrame.new(0, 2.6, -0.405) * CFrame.Angles(0, math.rad(90), 0), C.brass, Enum.Material.Metal)
-	bob.Shape = Enum.PartType.Cylinder
-	pend.Parent = clock
-	CollectionService:AddTag(pend, "Pendulum")
-	noQuery(clock)
-	clock.Parent = decor
+	grandfatherClock(decor, o * CFrame.new(-HALF_W + 0.95, 0, zf - 4.5) * CFrame.Angles(0, math.rad(-90), 0))
 end
 
 ------------------------------------------------------------------
@@ -700,13 +761,12 @@ local function buildFireplace(decor: Instance, o: CFrame)
 	end
 	local mc = o * CFrame.new(0, 6.45, zb + 0.8)
 	P(f, "MantelClock", Vector3.new(1.3, 0.9, 0.5), mc * CFrame.new(0, 0.45, 0), C.walnutDark, Enum.Material.Wood)
-	local dial = P(f, "Dial", Vector3.new(0.55, 0.55, 0.03), mc * CFrame.new(0, 0.5, 0.265), C.cream, Enum.Material.SmoothPlastic)
-	dial.Shape = Enum.PartType.Block
+	clockDial(f, mc * CFrame.new(0, 0.47, 0.25) * CFrame.Angles(0, math.pi, 0), 0.64, false)
 	noQuery(f)
 	f.Parent = decor
 
 	-- tablou mare deasupra polite
-	painting(decor, o * CFrame.new(0, 8.75, zb + 0.15) * CFrame.Angles(0, math.pi, 0), 5.2, 3.2, { h("8FA8B8"), h("F0D2A8"), h("7C8F5A"), h("566B44"), h("3E4E33") })
+	painting(decor, o * CFrame.new(0, 8.75, zb + 0.15) * CFrame.Angles(0, math.pi, 0), PaintingsConfig.Semineu, { h("8FA8B8"), h("F0D2A8"), h("7C8F5A"), h("566B44"), h("3E4E33") })
 
 	-- biblioteci de o parte si de alta
 	local rng = Random.new(42)
