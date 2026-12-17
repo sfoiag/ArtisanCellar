@@ -9,3 +9,7 @@ roblox.yml
 .DS_Store
 Thumbs.db
 globalTypes.d.luau
+
+# skill-uri instalate local (roclicks.gg) si mediul lor Python
+.claude/skills/
+.claude/venv/

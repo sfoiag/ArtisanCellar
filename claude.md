@@ -107,3 +107,8 @@ Fără hărți goale sau blocuri gri. Construiește din cod un mediu care arată
 - `check.ps1` = luau-lsp + selene.
 - `test.project.json` + `test/` = auto-test în Play (hook, tăiere, caravană, ușă, furtișag, mătură, vizită, evenimente, platouri, noroc, muzică); scrie `[TEST]` în Output. Nu intră în jocul final.
 - `LANSARE.md` = pașii de publicare pe Roblox.
+
+## SKILL-URI INSTALATE (`.claude/skills/`, de pe roclicks.gg)
+- `roblox-vfx` (efecte), `roblox-ui-maker` (interfețe), `roblox-game-pipeline` (echilibrare, QA, lansare, actualizări). Nu sunt în git.
+- **Regulile din acest fișier au prioritate față de skill-uri.** Nu se aplică aici: stilul „stud” implicit, meshlab pentru tot, interdicția emoji-urilor și interdicția de a rula playtest (auto-testul rămâne). Stilul rămâne Old Money + sat Ghibli, iar codul se scrie prin Rojo, nu direct în Studio.
+- Python pentru scripturile lor: `.claude/venv/Scripts/python.exe` (numpy + pillow); Chrome: variabila `CHROME` = `C:/Program Files/Google/Chrome/Application/chrome.exe`.
