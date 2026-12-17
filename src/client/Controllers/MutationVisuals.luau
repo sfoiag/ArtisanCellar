@@ -11,6 +11,7 @@ local MutationsConfig = require(Shared.Config.MutationsConfig)
 
 local ShelfVisuals = require(script.Parent.ShelfVisuals)
 local SoundController = require(script.Parent.SoundController)
+local VFX = require(script.Parent.VFX)
 
 local MutationVisuals = {}
 
@@ -67,6 +68,80 @@ local function particles(st: State, props: { [string]: any })
 	st.folder.Destroying:Connect(function()
 		e:Destroy()
 	end)
+end
+
+-- Aura dupa raritate (1 = x5 ... 4 = x50): inel pe polita, apoi sclipiri, apoi raze care urca,
+-- apoi un halou de stele. Tot emitere constante, fara palpait si fara lumini.
+local function aura(st: State, color: Color3, tier: number)
+	local w = math.max(st.root.Size.X, st.root.Size.Z)
+	local base = Instance.new("Attachment")
+	base.Position = Vector3.new(0, -st.root.Size.Y / 2 + 0.07, 0)
+	base.Parent = st.root
+	st.folder.Destroying:Connect(function()
+		base:Destroy()
+	end)
+	local a = 0.78 - tier * 0.1
+	VFX.emitter(base, {
+		Texture = VFX.RING,
+		Color = ColorSequence.new(color),
+		LightEmission = 0.7,
+		Brightness = 1 + tier * 0.4,
+		Size = NumberSequence.new(w * (1.3 + tier * 0.12)),
+		Transparency = VFX.seq({ 0, 1 }, { 0.3, a }, { 0.7, a }, { 1, 1 }),
+		Lifetime = NumberRange.new(3),
+		Speed = NumberRange.new(0.001),
+		EmissionDirection = Enum.NormalId.Top,
+		Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
+		LockedToPart = true,
+		Rate = 1.1,
+	})
+	if tier >= 2 then
+		particles(st, {
+			Texture = SPARK,
+			Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.5)),
+			LightEmission = 1,
+			LightInfluence = 0,
+			Brightness = 2,
+			Size = VFX.seq({ 0, 0 }, { 0.5, 0.25 + tier * 0.12, 0.1 }, { 1, 0 }),
+			Lifetime = NumberRange.new(0.4, 0.7),
+			Rate = tier * 0.7,
+			Speed = NumberRange.new(0),
+			ZOffset = 0.6,
+		})
+	end
+	if tier >= 3 then
+		VFX.emitter(base, {
+			Texture = VFX.GLOW,
+			Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.35), color),
+			LightEmission = 1,
+			Brightness = 2,
+			Size = VFX.seq({ 0, 0 }, { 0.3, 0.14, 0.04 }, { 1, 0 }),
+			Squash = NumberSequence.new(2.2),
+			Lifetime = NumberRange.new(1, 1.7),
+			Rate = (tier - 2) * 6,
+			Speed = NumberRange.new(1, 2),
+			SpreadAngle = Vector2.new(24, 24),
+			EmissionDirection = Enum.NormalId.Top,
+			Orientation = Enum.ParticleOrientation.VelocityParallel,
+			Rotation = NumberRange.new(-90),
+		})
+	end
+	if tier >= 4 then
+		VFX.emitter(base, {
+			Texture = VFX.VORTEX,
+			Color = ColorSequence.new(Color3.fromHex("F4E3A1"), color),
+			LightEmission = 1,
+			Size = NumberSequence.new(w * 2),
+			Transparency = VFX.seq({ 0, 1 }, { 0.3, 0.55 }, { 0.7, 0.55 }, { 1, 1 }),
+			Lifetime = NumberRange.new(4),
+			Speed = NumberRange.new(0.001),
+			RotSpeed = NumberRange.new(26),
+			EmissionDirection = Enum.NormalId.Top,
+			Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
+			LockedToPart = true,
+			Rate = 0.8,
+		})
+	end
 end
 
 local function growIn(p: BasePart, delay: number)
@@ -221,12 +296,24 @@ local function sync(model: Model, animateNew: boolean)
 		if not state.applied[id] and builders[id] then
 			state.applied[id] = true
 			builders[id](state, Random.new(seed + #id))
+			local def = MutationsConfig.ById[id]
+			if def then
+				aura(state, def.culoare, table.find(MutationsConfig.List, def) or 1)
+				if animateNew then
+					VFX.burst(root.Position, 1.3, VFX.palette(def.culoare), 0.7)
+				end
+			end
 			if animateNew and id ~= "Gigant" then
 				ShelfVisuals.wobble(model)
 				SoundController.playAt("Crystal", root.Position, 0.9)
 			end
 		end
 	end
+end
+
+-- Pentru modele din afara rafturilor (produsul expus pe piedestal)
+function MutationVisuals.attach(model: Model)
+	sync(model, false)
 end
 
 function MutationVisuals.Start()

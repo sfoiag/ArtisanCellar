@@ -10,11 +10,13 @@ local Types = require(Shared.Types)
 local EnvironmentConfig = require(Shared.Config.EnvironmentConfig)
 local MutationsConfig = require(Shared.Config.MutationsConfig)
 local ItemsConfig = require(Shared.Config.ItemsConfig)
+local UpgradesPlusConfig = require(Shared.Config.UpgradesPlusConfig)
 local Remotes = require(Shared.Remotes)
 
 local Services = script.Parent
 local DataService = require(Services.DataService)
 local AgingService = require(Services.AgingService)
+local CellarService = require(Services.CellarService)
 
 type EnvironmentEventDef = Types.EnvironmentEventDef
 
@@ -74,6 +76,17 @@ function EnvironmentService.chanceFor(mutId: string, luck: number): number
 	return if MutationsConfig.Luck.Excluded[mutId] then base else base * (1 + luck)
 end
 
+-- Fantana si clopoteii: inmultesc sansa doar in evenimentul lor (norocul ramane plafonat separat)
+function EnvironmentService.microclimateBoost(data: Types.PlayerData, eventId: string): number
+	local boost = 1
+	for _, def in UpgradesPlusConfig.Microclimate do
+		if def.eveniment == eventId and def.multiplicatorSansa and table.find(data.microclimateItems, def.id) then
+			boost *= def.multiplicatorSansa
+		end
+	end
+	return boost
+end
+
 -- Ruleaza sansele de mutatie pentru toate produsele de pe rafturi
 function EnvironmentService.mutationTick(ev: EnvironmentEventDef)
 	local mutId = ev.mutatie
@@ -86,7 +99,7 @@ function EnvironmentService.mutationTick(ev: EnvironmentEventDef)
 	end
 	for player, data in DataService.getAll() do
 		local gained = {}
-		local chance = EnvironmentService.chanceFor(mutId, data.norocMutatie)
+		local chance = EnvironmentService.chanceFor(mutId, data.norocMutatie) * EnvironmentService.microclimateBoost(data, ev.id)
 		for _, p in data.plasate do
 			if not p.blocat and #p.mutatii < MutationsConfig.MaxMutatii and not table.find(p.mutatii, mutId) then
 				took[player] = took[player] or false
@@ -147,7 +160,8 @@ function EnvironmentService.Start()
 		end
 	end)
 
-	-- Comenzi de test (doar in Studio): /event Briza|Umiditate|CurentRece|Spori, /bani 5000
+	-- Comenzi de test (doar in Studio): /event Briza|Umiditate|CurentRece|Spori, /bani 5000, /gata,
+	-- /tot (toate imbunatatirile), /tema DefaultStone|EnchantedForest|WhiteMarble|VolcanicObsidian
 	if RunService:IsStudio() then
 		local function hook(p: Player)
 			p.Chatted:Connect(function(msg: string)
@@ -160,6 +174,19 @@ function EnvironmentService.Start()
 					DataService.mutate(p, function(d)
 						d.bani += tonumber(amount) or 0
 					end)
+				end
+				local theme = msg:match("^/tema%s+(%w+)")
+				if msg == "/tot" or (theme and UpgradesPlusConfig.ThemesById[theme]) then
+					DataService.mutate(p, function(d)
+						if theme then
+							d.cellarTheme = theme
+							return
+						end
+						d.microclimateItems = { "Hearth", "MossFountain", "CopperChimes" }
+						d.spiritsHired = { "SootDuster", "LanternGuard" }
+						d.activeTraps = { "ButterFloor", "BeeHive" }
+					end)
+					CellarService.refreshUpgrades(p)
 				end
 				if msg == "/gata" then
 					local data = DataService.get(p)

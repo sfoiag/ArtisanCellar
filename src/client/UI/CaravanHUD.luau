@@ -14,6 +14,7 @@ local CaravanConfig = require(Shared.Config.CaravanConfig)
 local C = require(script.Parent.Components)
 local Windows = require(script.Parent.Windows)
 local SoundController = require(script.Parent.Parent.Controllers.SoundController)
+local VFX = require(script.Parent.Parent.Controllers.VFX)
 
 local CaravanHUD = {}
 
@@ -25,7 +26,7 @@ local BASE = UDim2.fromScale(0.21, 0.075)
 local CONFETTI = { Theme.Auriu, Theme.Felinar, Theme.Cupru, Theme.Pergament }
 
 local function burst()
-	for i = 1, 22 do
+	for i = 1, 30 do
 		local p = Instance.new("Frame")
 		p.AnchorPoint = Vector2.new(0.5, 0.5)
 		p.Size = UDim2.fromScale(0.008, 0.008)
@@ -58,11 +59,24 @@ local function arrived()
 	task.delay(0.44, SoundController.play, "Bell", 1.5)
 	pulse(1.3)
 	burst()
+	local wide = UDim2.fromScale(BASE.X.Scale * 1.7, BASE.Y.Scale * 2.4)
+	C.ring(gui, banner.Position, BASE, wide, Theme.Auriu, 0.3, 1)
+	task.delay(0.16, C.ring, gui, banner.Position, BASE, wide, Theme.Felinar, 0.3, 1)
+	-- in piateta: praf la roti si o fantana de scantei deasupra Caravanei
+	local village = workspace:FindFirstChild("Village")
+	local caravan = village and village:FindFirstChild("Caravan") :: Model?
+	local cam = workspace.CurrentCamera
+	if caravan and cam and (caravan:GetPivot().Position - cam.CFrame.Position).Magnitude < 160 then
+		VFX.arrival(CFrame.new(0, 0.12, 0))
+	end
 	title.Text = Locale.t("caravan_here")
 	task.delay(6, function()
 		title.Text = Locale.t("caravan_title")
 	end)
 end
+
+-- Folosit si la verificari: reda sosirea imediat
+CaravanHUD.arrived = arrived
 
 function CaravanHUD.Init()
 	gui = Instance.new("ScreenGui")

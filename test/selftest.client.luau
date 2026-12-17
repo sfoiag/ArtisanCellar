@@ -45,6 +45,19 @@ cmd.OnClientEvent:Connect(function(what, a, b, c)
 			end
 		end
 		cmd:FireServer("music", { calmOn, danger, loaded })
+	elseif what == "duster" then
+		local stop = os.clock() + 4
+		while os.clock() < stop do
+			local d = workspace:FindFirstChild("SootDuster")
+			if d then
+				local p = d:GetPivot()
+				workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable
+				workspace.CurrentCamera.CFrame = CFrame.lookAt((p * CFrame.new(a)).Position, p.Position)
+			end
+			task.wait()
+		end
+	elseif what == "caravan" then
+		require(player.PlayerScripts.Client.UI.CaravanHUD).arrived()
 	elseif what == "light" then
 		cmd:FireServer("light", game.Lighting.Brightness)
 	elseif what == "look" then

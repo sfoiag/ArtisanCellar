@@ -168,6 +168,25 @@ local STRINGS: { [string]: { ro: string, en: string } } = {
 	n_whack_ok = { ro = "L-ai dat afară pe {name}!", en = "You swept {name} out!" },
 	n_banned = { ro = "Nu ești binevenit aici încă {n}s.", en = "You're not welcome here for {n}s." },
 
+	n_butter = { ro = "Ai alunecat pe unt!", en = "You slipped on butter!" },
+	n_butter_ok = { ro = "{name} a alunecat pe unt!", en = "{name} slipped on the butter!" },
+	n_bees = { ro = "Ai supărat albinele! Fugi!", en = "You upset the bees! Run!" },
+	n_bees_ok = { ro = "Albinele îl aleargă pe {name}!", en = "The bees are after {name}!" },
+	n_bees_out = { ro = "Albinele te-au dat afară!", en = "The bees chased you out!" },
+	n_bees_out_ok = { ro = "Albinele l-au dat afară pe {name}!", en = "The bees chased {name} out!" },
+	n_guard = { ro = "Gnomul cu Felinar te-a dat afară!", en = "The Lantern Gnome threw you out!" },
+	n_guard_ok = { ro = "Gnomul cu Felinar l-a dat afară pe {name}!", en = "The Lantern Gnome threw {name} out!" },
+
+	-- Piedestalul de muzeu
+	showcase = { ro = "Piedestalul de Onoare", en = "Showcase Pedestal" },
+	showcase_put = { ro = "Expune cel mai valoros produs", en = "Display your most valuable product" },
+	showcase_take = { ro = "Ia produsul înapoi", en = "Take it back" },
+	showcase_name = { ro = "Comoara lui {name}", en = "{name}'s Treasure" },
+	showcase_value = { ro = "{item} · {value} 💰", en = "{item} · {value} 💰" },
+	n_showcase_empty = { ro = "Recoltează întâi un produs, apoi expune-l aici.", en = "Harvest a product first, then display it here." },
+	n_showcase_on = { ro = "{item} e expus. De aici nu poate fi furat!", en = "{item} is on display. Nobody can steal it here!" },
+	n_showcase_off = { ro = "{item} e înapoi în jurnal.", en = "{item} is back in your journal." },
+
 	-- Platouri (comenzi speciale)
 	side_boards = { ro = "Platouri", en = "Boards" },
 	win_boards = { ro = "Comenzi de Platouri", en = "Charcuterie Orders" },

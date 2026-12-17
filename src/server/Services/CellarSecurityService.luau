@@ -10,6 +10,7 @@ local SecurityConfig = require(Shared.Config.SecurityConfig)
 local MusicConfig = require(Shared.Config.MusicConfig)
 local ItemsConfig = require(Shared.Config.ItemsConfig)
 local ToolsConfig = require(Shared.Config.ToolsConfig)
+local UpgradesPlusConfig = require(Shared.Config.UpgradesPlusConfig)
 local Remotes = require(Shared.Remotes)
 local Valuation = require(Shared.Modules.Valuation)
 
@@ -18,6 +19,7 @@ local DataService = require(Services.DataService)
 local CellarService = require(Services.CellarService)
 local AgingService = require(Services.AgingService)
 local CellarBuilder = require(script.Parent.Parent.Cellar.CellarBuilder)
+local PropsBuilder = require(script.Parent.Parent.Cellar.PropsBuilder)
 
 type PlayerData = Types.PlayerData
 type PlacedItem = Types.PlacedItem
@@ -27,7 +29,7 @@ local CellarSecurityService = {}
 local openedAt: { [Player]: number } = {}
 local lastSwing: { [Player]: number } = {}
 local bans: { [Player]: { [Player]: number } } = {} -- proprietar -> intrus -> pana cand
-
+local restUntil: { [Player]: { [string]: number } } = {} -- proprietar -> capcana -> pana cand se odihneste
 
 local function notify(p: Player, key: string, args: { [string]: any }?, kind: string)
 	Remotes.event("Notify"):FireClient(p, key, args, kind)
@@ -66,6 +68,7 @@ local function setDoor(owner: Player, open: boolean)
 		openedAt[owner] = os.clock()
 	end
 	CellarBuilder.setDoorState(c.model, open)
+	CellarService.refreshUpgrades(owner)
 	notify(owner, if open then "n_door_open" else "n_door_locked", nil, if open then "event" else "success")
 end
 
@@ -101,7 +104,7 @@ local function stealBlocked(thief: Player, owner: Player, uid: string): boolean
 	if thief == owner or not data or not c or not hrp or not DataService.get(thief) then
 		return true
 	end
-	if not CellarSecurityService.isOpen(owner) or thief:GetAttribute("Whacked") or banLeft(owner, thief) > 0 then
+	if not CellarSecurityService.isOpen(owner) or thief:GetAttribute("Whacked") or thief:GetAttribute("Slipping") or banLeft(owner, thief) > 0 then
 		return true
 	end
 	local p = AgingService.findPlaced(data, uid)
@@ -157,6 +160,7 @@ local function addPrompt(owner: Player, model: Model, uid: string)
 			began[thief] = os.clock()
 			heistMusic(thief, owner, SecurityConfig.HoldSeconds + MusicConfig.HoldTail)
 			notify(owner, "n_thief", { name = thief.DisplayName }, "alert")
+			CellarSecurityService.springTraps(owner, thief)
 		end
 	end)
 	prompt.PromptButtonHoldEnded:Connect(function(thief: Player)
@@ -248,24 +252,22 @@ local function eject(owner: Player, victim: Player)
 	Remotes.event("CameraFace"):FireClient(victim)
 end
 
-function CellarSecurityService.whack(owner: Player, victim: Player)
+-- Intrusul e trantit in directia `dir`, dat afara si nu poate reveni o vreme
+local function knockOut(owner: Player, victim: Player, dir: Vector3, victimKey: string, ownerKey: string)
 	local char = victim.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	local vr, hr = rootOf(victim), rootOf(owner)
-	if not char or not hum or not vr or not hr or victim:GetAttribute("Whacked") then
+	if not char or not hum or not rootOf(victim) or victim:GetAttribute("Whacked") then
 		return
 	end
 	victim:SetAttribute("Whacked", true)
 	bans[owner] = bans[owner] or {}
 	bans[owner][victim] = os.clock() + SecurityConfig.BanSeconds
-	local flat = (vr.Position - hr.Position) * Vector3.new(1, 0, 1)
-	local dir = if flat.Magnitude > 0.1 then flat.Unit else hr.CFrame.LookVector
 	local restore = ragdoll(char)
 	hum.PlatformStand = true
 	Remotes.event("Knocked"):FireClient(victim, (dir + Vector3.new(0, 0.7, 0)) * SecurityConfig.Knockback)
 	heistMusic(victim, owner, MusicConfig.WhackTail)
-	notify(victim, "n_whacked", { name = owner.DisplayName }, "error")
-	notify(owner, "n_whack_ok", { name = victim.DisplayName }, "success")
+	notify(victim, victimKey, { name = owner.DisplayName }, "error")
+	notify(owner, ownerKey, { name = victim.DisplayName }, "success")
 	task.delay(SecurityConfig.RagdollTime, function()
 		if char.Parent then
 			restore()
@@ -275,6 +277,142 @@ function CellarSecurityService.whack(owner: Player, victim: Player)
 		Remotes.event("Knocked"):FireClient(victim, nil)
 		victim:SetAttribute("Whacked", nil)
 	end)
+end
+
+local function away(victim: Player, from: Vector3, fallback: Vector3): Vector3
+	local vr = rootOf(victim)
+	local flat = if vr then (vr.Position - from) * Vector3.new(1, 0, 1) else Vector3.zero
+	return if flat.Magnitude > 0.1 then flat.Unit else fallback
+end
+
+function CellarSecurityService.whack(owner: Player, victim: Player)
+	local hr = rootOf(owner)
+	if hr then
+		knockOut(owner, victim, away(victim, hr.Position, hr.CFrame.LookVector), "n_whacked", "n_whack_ok")
+	end
+end
+
+------------------------------------------------------------------
+-- Capcane si gnomul de paza (doar cand usa e descuiata). Dupa ce se declanseaza, fiecare se
+-- odihneste: usa deschisa ramane un risc, capcanele doar il micsoreaza.
+------------------------------------------------------------------
+-- true daca proprietarul are capcana si e gata; o consuma. `who` = pauza separata per hot
+local function ready(owner: Player, owned: { string }, def: Types.UpgradeDef, who: string): boolean
+	if not table.find(owned, def.id) then
+		return false
+	end
+	local rests: { [string]: number } = restUntil[owner] or {}
+	restUntil[owner] = rests
+	local key = def.id .. who
+	if os.clock() < (rests[key] or 0) then
+		return false
+	end
+	rests[key] = os.clock() + (def.reincarcare or 0)
+	return true
+end
+
+local function stillInside(owner: Player, victim: Player): boolean
+	local c, r = CellarService.get(owner), rootOf(victim)
+	return c ~= nil and r ~= nil and CellarService.isInside(c, r.Position)
+end
+
+local function slip(owner: Player, victim: Player, data: PlayerData)
+	local def = UpgradesPlusConfig.TrapsById.ButterFloor
+	local char = victim.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local vr = rootOf(victim)
+	if not char or not hum or not vr or victim:GetAttribute("Whacked") or victim:GetAttribute("Slipping") then
+		return
+	end
+	if not ready(owner, data.activeTraps, def, tostring(victim.UserId)) then
+		return
+	end
+	local seconds = def.durata or 2
+	victim:SetAttribute("Slipping", true)
+	local restore = ragdoll(char)
+	hum.PlatformStand = true
+	local look = vr.CFrame.LookVector * Vector3.new(1, 0, 1)
+	Remotes.event("Knocked"):FireClient(victim, look * 20 + Vector3.new(0, 14, 0))
+	Remotes.event("TrapFX"):FireAllClients(def.id, owner.UserId, char, seconds)
+	notify(victim, "n_butter", nil, "error")
+	notify(owner, "n_butter_ok", { name = victim.DisplayName }, "success")
+	task.delay(seconds, function()
+		restore()
+		victim:SetAttribute("Slipping", nil)
+		-- daca intre timp a fost lovit cu matura, il ridica aceea
+		if not victim:GetAttribute("Whacked") then
+			hum.PlatformStand = false
+			Remotes.event("Knocked"):FireClient(victim, nil)
+		end
+	end)
+end
+
+local function releaseBees(owner: Player, victim: Player, data: PlayerData): boolean
+	local def = UpgradesPlusConfig.TrapsById.BeeHive
+	if not ready(owner, data.activeTraps, def, "") then
+		return false
+	end
+	local seconds = def.durata or 3
+	Remotes.event("TrapFX"):FireAllClients(def.id, owner.UserId, victim.Character, seconds)
+	notify(victim, "n_bees", nil, "error")
+	notify(owner, "n_bees_ok", { name = victim.DisplayName }, "event")
+	task.delay(seconds, function()
+		-- cine a fugit la timp scapa
+		local c = CellarService.get(owner)
+		if c and stillInside(owner, victim) then
+			knockOut(owner, victim, -c.origin.LookVector, "n_bees_out", "n_bees_out_ok")
+		end
+	end)
+	return true
+end
+
+local function callGuard(owner: Player, victim: Player, data: PlayerData)
+	local def = UpgradesPlusConfig.SpiritsById.LanternGuard
+	local c = CellarService.get(owner)
+	if not c or not ready(owner, data.spiritsHired, def, "") then
+		return
+	end
+	task.delay(0.8, function()
+		if not stillInside(owner, victim) then
+			return
+		end
+		Remotes.event("TrapFX"):FireAllClients(def.id, owner.UserId, victim.Character, 0.35)
+		task.wait(0.35) -- gnomul sare pana la hot
+		if stillInside(owner, victim) then
+			local from = (c.origin * PropsBuilder.Spots.LanternGuard).Position
+			knockOut(owner, victim, away(victim, from, Vector3.xAxis), "n_guard", "n_guard_ok")
+		end
+	end)
+end
+
+-- Cineva a pus mana pe un produs: untul il incetineste, apoi albinele sau, daca se odihnesc, gnomul
+function CellarSecurityService.springTraps(owner: Player, thief: Player)
+	local data = DataService.get(owner)
+	if not data or thief == owner or not CellarSecurityService.isOpen(owner) then
+		return
+	end
+	slip(owner, thief, data)
+	if not releaseBees(owner, thief, data) then
+		callGuard(owner, thief, data)
+	end
+end
+
+-- Balta de unt de langa usa
+local function checkButter(owner: Player, data: PlayerData)
+	local c = CellarService.get(owner)
+	if not c or not table.find(data.activeTraps, "ButterFloor") or not CellarSecurityService.isOpen(owner) then
+		return
+	end
+	local center = c.origin * PropsBuilder.Spots.ButterFloor
+	for _, p in Players:GetPlayers() do
+		local r = if p ~= owner then rootOf(p) else nil
+		if r then
+			local lp = center:PointToObjectSpace(r.Position)
+			if lp.Y > 0 and lp.Y < 4.5 and (lp * Vector3.new(1, 0, 1)).Magnitude < PropsBuilder.BUTTER_RADIUS then
+				slip(owner, p, data)
+			end
+		end
+	end
 end
 
 local function showBroom(char: Model)
@@ -376,9 +514,17 @@ function CellarSecurityService.Start()
 		openedAt[p] = nil
 		lastSwing[p] = nil
 		bans[p] = nil
-
+		restUntil[p] = nil
 		for _, b in bans do
 			b[p] = nil
+		end
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(0.15)
+			for owner, data in DataService.getAll() do
+				checkButter(owner, data)
+			end
 		end
 	end)
 	task.spawn(function()

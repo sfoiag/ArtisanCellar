@@ -170,7 +170,7 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 		task.wait(0.4) print("[TEST] SHOT whack")
 		task.wait(Sc.RagdollTime + 0.4)
 		check("intruder thrown out", not Cellar.isInside(c, npc.HumanoidRootPart.Position), npc.HumanoidRootPart.Position)
-		npc:PivotTo(c.origin * CFrame.new(0, 3, 10)) task.wait(1.2)
+		npc:PivotTo(c.origin * CFrame.new(6, 3, 10)) task.wait(1.2)
 		check("banned intruder cannot return", not Cellar.isInside(c, npc.HumanoidRootPart.Position))
 		npc:Destroy()
 		for p in Data.getAll() do if type(p) == "table" then Data.getAll()[p] = nil end end
@@ -186,6 +186,15 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 		check("second cellar placed apart", (oc.origin.Position - c.origin.Position).Magnitude > 60)
 		cmd:FireClient(player, "fire", "VisitCellar", -79) task.wait(1.2)
 		check("visit neighbor", Cellar.isInside(oc, hrp.Position))
+		-- jucatorul real calca pe unt
+		Data.get(other).activeTraps = { "ButterFloor" }
+		oc.model:SetAttribute("DoorOpen", true) Cellar.refreshUpgrades(other)
+		player.Character:PivotTo(oc.origin * CFrame.new(0, 3, 32.6))
+		check("butter puddle trips a real player", waitFor(function() return player:GetAttribute("Slipping") end, 2))
+		task.wait(0.35) print("[TEST] SHOT slip") task.wait(0.5)
+		check("player is down", hrp.CFrame.UpVector.Y < 0.8, hrp.CFrame.UpVector.Y)
+		check("player gets up again", waitFor(function() return not player:GetAttribute("Slipping") and hrp.CFrame.UpVector.Y > 0.9 end, 4))
+		oc.model:SetAttribute("DoorOpen", false) Cellar.refreshUpgrades(other)
 		r.CFrame = hrp.CFrame * CFrame.new(0, 0, -3)
 		Sec.whack(other, player) task.wait(Sc.RagdollTime + 1)
 		check("real player swept out alive", not Cellar.isInside(oc, hrp.Position) and char.Humanoid.Health > 0 and not char.Humanoid.PlatformStand, hrp.Position)
@@ -298,6 +307,98 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 		cmd:FireClient(player, "music") task.wait(6)
 		cmd:FireClient(player, "music") task.wait(0.6)
 		check("music checks ran", musicStep == 3)
+
+		-- 7d. microclimat, teme, piedestal, spiridusi, capcane
+		local Show = require(S.ShowcaseService)
+		local Props = require(Server.Cellar.PropsBuilder)
+		local ups = c.model:FindFirstChild("Upgrades")
+		check("no upgrades built before buying", ups and #ups:GetChildren() == 0)
+		local function view(name, from, to, t)
+			cmd:FireClient(player, "look", c.origin * CFrame.lookAt(from, to)) task.wait(t or 2.5) shot(name)
+		end
+		data.microclimateItems = { "Hearth", "MossFountain", "CopperChimes" }
+		data.spiritsHired = { "SootDuster", "LanternGuard" }
+		data.activeTraps = { "ButterFloor", "BeeHive" }
+		if not Sec.isOpen(player) then Sec.toggleDoor(player) end
+		Cellar.refreshUpgrades(player) Cellar.refreshUpgrades(player)
+		check("props built once", #ups:GetChildren() == 6, #ups:GetChildren())
+		check("butter appears with open door", ups:FindFirstChild("ButterFloor"))
+		check("fountain doubles blue mold only in fog", Env.microclimateBoost(data, "Umiditate") == 2 and Env.microclimateBoost(data, "CurentRece") == 2 and Env.microclimateBoost(data, "Spori") == 1 and Env.microclimateBoost(data, "Eclipsa") == 1)
+		view("hearth", Vector3.new(5.5, 5.5, -27), Vector3.new(12, 2.6, -34.6))
+		view("fountain", Vector3.new(-5.5, 5.5, -27), Vector3.new(-12, 2.4, -34.6))
+		view("chimes", Vector3.new(7.5, 5, 28), Vector3.new(11.5, 3.2, 35))
+		view("gnome", Vector3.new(4.2, 2.8, 30.6), Vector3.new(8.3, 1.9, 33.6))
+		view("hive", Vector3.new(-5.2, 4.2, 29.4), Vector3.new(-9.6, 3.2, 34.6))
+		view("butter", Vector3.new(0, 6, 24), Vector3.new(0, 0, 33))
+		Env.trigger("CurentRece") task.wait(1.6)
+		view("chimesawake", Vector3.new(7.5, 5, 28), Vector3.new(11.5, 3.2, 35), 0.3)
+
+		local count = #data.inventarProduseFinite
+		give("Parmesan", 987654) data.inventarProduseFinite[count + 1].mutatii = { "Cosmic" }
+		check("showcase takes the best product", Show.place(player) and data.showcaseItem.valoare == 987654 and #data.inventarProduseFinite == count)
+		check("only one product at a time", not Show.place(player) and #data.inventarProduseFinite == count)
+		check("display built", c.model.Showcase:FindFirstChild("Display"))
+		view("showcase", Vector3.new(4.5, 5.6, 18.5), Vector3.new(0, 4.4, 12))
+		player:SetAttribute("InTrade", true)
+		check("locked while trading", not Show.take(player) and data.showcaseItem ~= nil)
+		player:SetAttribute("InTrade", nil)
+		check("take it back, nothing lost or copied", Show.take(player) and data.showcaseItem == nil and #data.inventarProduseFinite == count + 1 and not c.model.Showcase:FindFirstChild("Display"))
+		Show.place(player)
+
+		-- spiridusul: pozitia se vede din camera aflata la mijlocul randului
+		cmd:FireClient(player, "duster", Vector3.new(0.8, 0.7, -3)) task.wait(1) shot("duster1")
+		task.wait(1) cmd:FireClient(player, "duster", Vector3.new(4, 1.2, 1)) task.wait(1) shot("duster2") task.wait(1)
+
+		for _, id in { "EnchantedForest", "WhiteMarble", "VolcanicObsidian" } do
+			data.cellarTheme = id Cellar.refreshUpgrades(player)
+			view(id, Vector3.new(6, 6.5, 37), Vector3.new(-2, 4, 0))
+			view(id .. "2", Vector3.new(-6, 4, 0), Vector3.new(-17, 3, -7.6), 0.6)
+		end
+		check("theme applied", c.model.Shell.Floor.Material == Enum.Material.Slate)
+		data.cellarTheme = "DefaultStone" Cellar.refreshUpgrades(player)
+		check("classic look restored", c.model.Shell.Floor.Material == Enum.Material.WoodPlanks and c.model.Shell.BrickWall.Material == Enum.Material.Brick and c.model.Shell.Vault.Color == Color3.fromHex("74594D"))
+
+		player.Character.Archivable = true
+		local function intruder(id, z)
+			local n = player.Character:Clone()
+			n.Name = "Intruder"
+			for _, d in n:GetDescendants() do if d:IsA("LuaSourceContainer") then d:Destroy() end end
+			n.Parent = workspace
+			n:PivotTo(c.origin * CFrame.new(-3, 3, z) * CFrame.Angles(0, math.pi / 2, 0))
+			local f = fakePlayer(id, "Intruder", n, clone(data))
+			Data.get(f).plasate = {}
+			return f, n
+		end
+		cmd:FireClient(player, "fire", "VisitCellar", player.UserId) task.wait(1)
+		local a, an = intruder(-90, 22)
+		cmd:FireClient(player, "look", c.origin * CFrame.lookAt(Vector3.new(3, 5.5, 31), Vector3.new(-3, 2, 22))) task.wait(0.5)
+		Sec.springTraps(player, a)
+		check("butter: thief slips", a:GetAttribute("Slipping") == true and an.Humanoid.PlatformStand)
+		task.wait(1.4) print("[TEST] SHOT bees") task.wait(0.8)
+		check("slip ends after 2s", not a:GetAttribute("Slipping"))
+		task.wait(0.9)
+		check("bees strike after 3s", a:GetAttribute("Whacked") == true)
+		task.wait(Sc.RagdollTime + 0.3)
+		check("bees chased the thief out", not Cellar.isInside(c, an.HumanoidRootPart.Position))
+		an:Destroy() Data.getAll()[a] = nil
+		local b, bn = intruder(-91, 22)
+		Sec.springTraps(player, b) task.wait(0.6)
+		check("bees rest, gnome still waiting", not b:GetAttribute("Whacked"))
+		task.wait(0.7) print("[TEST] SHOT guard") task.wait(0.2)
+		check("gnome strikes", b:GetAttribute("Whacked") == true)
+		task.wait(Sc.RagdollTime + 0.5)
+		check("gnome threw the thief out", not Cellar.isInside(c, bn.HumanoidRootPart.Position))
+		bn:Destroy() Data.getAll()[b] = nil
+		local d3, dn = intruder(-92, 22)
+		Sec.springTraps(player, d3) task.wait(3.6)
+		check("all resting: door still a risk", not d3:GetAttribute("Whacked") and Cellar.isInside(c, dn.HumanoidRootPart.Position))
+		dn:Destroy() Data.getAll()[d3] = nil
+		task.wait(12)
+		Sec.toggleDoor(player) task.wait(0.2)
+		check("butter gone when locked", not Sec.isOpen(player) and not ups:FindFirstChild("ButterFloor"))
+		cmd:FireClient(player, "look", CFrame.lookAt(Vector3.new(16, 8, 26), Vector3.new(0, 7, 0))) task.wait(1)
+		cmd:FireClient(player, "caravan") task.wait(0.35) print("[TEST] SHOT arrival") task.wait(0.8) print("[TEST] SHOT arrival2") task.wait(2)
+		cmd:FireClient(player, "look", nil)
 
 		-- 8. eclipsa
 		Env.trigger("Eclipsa")
