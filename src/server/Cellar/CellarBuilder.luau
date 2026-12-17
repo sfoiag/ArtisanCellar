@@ -954,7 +954,88 @@ function B.applyTheme(cellar: Model, themeId: string)
 			p.Material = look.material
 		end
 	end
+	-- felinare si candelabre (focul din semineu ramane cald)
+	local glow = if def then def.lumina else nil
+	for _, d in cellar:GetDescendants() do
+		if d:IsA("BasePart") and d.Name == "Flame" then
+			d.Color = if glow then glow.flacara else C.flame
+		elseif d:IsA("PointLight") and d.Parent and (d.Parent.Name == "Flame" or d.Parent.Name == "LightCore") then
+			d.Color = if glow then glow.lumina else C.light
+		end
+	end
 	cellar:SetAttribute("Theme", themeId)
+end
+
+-- Coroana de aur; cf = centrul bazei, s = scara
+function B.crown(parent: Instance, cf: CFrame, s: number)
+	local gold = h("E6B84E")
+	V(parent, "CrownBand", cf, 0, 0.3 * s, 1.3 * s, gold, Enum.Material.Metal)
+	V(parent, "CrownVelvet", cf, 0.3 * s, 0.06 * s, 1.05 * s, C.velvet, Enum.Material.Fabric)
+	for i = 0, 5 do
+		local at = cf * CFrame.Angles(0, i * math.pi / 3, 0) * CFrame.new(0, 0.36 * s, 0.58 * s)
+		P(parent, "CrownPoint", Vector3.new(0.4, 0.4, 0.08) * s, at * CFrame.Angles(0, 0, math.rad(45)), gold, Enum.Material.Metal)
+		ball(parent, "CrownPearl", Vector3.one * 0.15 * s, at * CFrame.new(0, 0.33 * s, 0), C.cream, Enum.Material.SmoothPlastic)
+	end
+end
+
+-- Patron VIP: firma de la usa si cea din interior devin aurii
+function B.setVip(cellar: Model)
+	local decor = cellar:FindFirstChild("Decor")
+	if not decor or cellar:GetAttribute("VIP") then
+		return
+	end
+	cellar:SetAttribute("VIP", true)
+	local ink = h("2A170D")
+	for _, p in decor:GetChildren() do
+		if not p:IsA("BasePart") then
+			continue
+		end
+		if p.Name == "FrontSign" or p.Name == "NameSign" then
+			p.Color = h("E2B24A")
+			p.Material = Enum.Material.SmoothPlastic
+			p.Reflectance = 0.12
+			for _, l in p:GetDescendants() do
+				if l:IsA("SurfaceGui") then
+					-- foaie de aur: ramane aurie si in umbra fatadei
+					l.LightInfluence = 0.3
+					local foil = Instance.new("Frame")
+					foil.Name = "Gold"
+					foil.Size = UDim2.fromScale(1, 1)
+					foil.BackgroundColor3 = Color3.new(1, 1, 1)
+					foil.BorderSizePixel = 0
+					foil.ZIndex = 0
+					local shade = Instance.new("UIGradient")
+					shade.Rotation = 75
+					shade.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, h("F8D77C")), ColorSequenceKeypoint.new(0.5, h("E3A93A")), ColorSequenceKeypoint.new(1, h("B97A1E")) })
+					shade.Parent = foil
+					foil.Parent = l
+				elseif l:IsA("TextLabel") then
+					if l.Name == "DoorStateText" then
+						-- culoarea usii (rosu / verde) ramane lizibila pe fond inchis
+						l.BackgroundColor3 = ink
+						l.BackgroundTransparency = 0
+						l.Size = UDim2.fromScale(0.5, 0.32)
+						l.Position = UDim2.fromScale(0.25, 0.61)
+						local corner = Instance.new("UICorner")
+						corner.CornerRadius = UDim.new(0.3, 0)
+						corner.Parent = l
+					else
+						l.TextColor3 = ink
+					end
+				end
+			end
+			if p.Name == "FrontSign" then
+				local m = Instance.new("Model")
+				m.Name = "VipCrown"
+				B.crown(m, p.CFrame * CFrame.new(0, p.Size.Y / 2 + 0.18, 0), 1)
+				noQuery(m)
+				m.Parent = decor
+			end
+		elseif p.Name == "FrontSignTrim" or p.Name == "NameSignTrim" then
+			p.Color = C.walnutDark
+			p.Material = Enum.Material.Wood
+		end
+	end
 end
 
 -- Rosu = incuiat, verde = descuiat (felinare, placuta, prompt, coliziune)
@@ -976,16 +1057,30 @@ function B.setDoorState(cellar: Model, open: boolean)
 end
 
 -- Matura de nuiele; cf = locul de prindere, coada de-a lungul Y
-function B.buildBroom(cf: CFrame, color: Color3): Model
+function B.buildBroom(cf: CFrame, color: Color3, gold: boolean?): Model
 	local m = Instance.new("Model")
 	m.Name = "Broom"
-	V(m, "Handle", cf, -1.2, 4.4, 0.16, C.walnutLight, Enum.Material.Wood)
+	local shine = h("FFC53A")
+	local handle = V(m, "Handle", cf, -1.2, 4.4, 0.16, if gold then shine else C.walnutLight, if gold then Enum.Material.SmoothPlastic else Enum.Material.Wood)
 	V(m, "Binding", cf, 3.0, 0.35, 0.42, C.rugRed, Enum.Material.Fabric)
 	local rng = Random.new(5)
 	for i = 1, 14 do
 		local a = i * 2.4
 		local r = 0.04 + (i % 4) * 0.05
-		P(m, "Twig", Vector3.new(0.09, 1.5, 0.09), cf * CFrame.new(math.cos(a) * r, 3.9, math.sin(a) * r) * CFrame.Angles(rng:NextNumber(-0.22, 0.22), 0, rng:NextNumber(-0.22, 0.22)), color, Enum.Material.Wood)
+		P(m, "Twig", Vector3.new(0.09, 1.5, 0.09), cf * CFrame.new(math.cos(a) * r, 3.9, math.sin(a) * r) * CFrame.Angles(rng:NextNumber(-0.22, 0.22), 0, rng:NextNumber(-0.22, 0.22)), if gold then shine else color, if gold then Enum.Material.SmoothPlastic else Enum.Material.Wood)
+	end
+	if gold then
+		local e = Instance.new("ParticleEmitter")
+		e.Name = "GoldGlints"
+		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		e.Color = ColorSequence.new(h("FFE08A"))
+		e.LightEmission = 1
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.4, 0.45), NumberSequenceKeypoint.new(1, 0) })
+		e.Lifetime = NumberRange.new(0.3, 0.6)
+		e.Rate = 45
+		e.Speed = NumberRange.new(0.5, 1.5)
+		e.SpreadAngle = Vector2.new(180, 180)
+		e.Parent = handle
 	end
 	noQuery(m)
 	return m

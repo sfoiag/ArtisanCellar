@@ -25,6 +25,7 @@ Props.Spots = {
 	BeeHive = CFrame.lookAt(Vector3.new(-9.6, 0, 34.6), Vector3.new(0, 0, 28)),
 	ButterFloor = CFrame.new(0, 0, 32.6),
 	Showcase = CFrame.new(0, 0, 12),
+	Showcase2 = CFrame.new(0, 0, -12),
 } :: { [string]: CFrame }
 Props.BUTTER_RADIUS = 2.9
 
@@ -416,10 +417,10 @@ end
 local TOP = 3.1
 Props.SHOWCASE_FIT = 1.5 -- produsul expus incape in cupola
 
-function Props.buildShowcase(parent: Instance, origin: CFrame): BasePart
+function Props.buildShowcase(parent: Instance, origin: CFrame, name: string?): BasePart
 	local m = Instance.new("Model")
-	m.Name = "Showcase"
-	local o = origin * Props.Spots.Showcase
+	m.Name = name or "Showcase"
+	local o = origin * Props.Spots[m.Name]
 	local stone, stoneDark, gold = h("B9AFA0"), h("8D8376"), h("D9AE4E")
 	V(m, "Step", o, 0, 0.45, 4.6, stoneDark, M.Slate, true)
 	V(m, "StepTrim", o, 0.4, 0.12, 4.2, gold, M.Metal)
@@ -493,6 +494,136 @@ function Props.showcaseLight(parent: Instance, spot: CFrame): BasePart
 		ZOffset = 1,
 	})
 	return src
+end
+
+------------------------------------------------------------------
+-- Decorul temelor exclusive (refacut doar cand se schimba tema)
+------------------------------------------------------------------
+local function ceiling(x: number): number
+	return CellarBuilder.WALL_H + CellarBuilder.VAULT_B * math.sqrt(1 - (x / CellarBuilder.HALF_W) ^ 2)
+end
+
+-- Steaguri care atarna de nervurile boltii
+local function royalManor(m: Model, o: CFrame)
+	local gold, navy = h("E0B04A"), h("243463")
+	for _, z in CellarBuilder.PILASTERS do
+		for _, sx in { -1, 1 } do
+			local x = sx * 7.2
+			local top = ceiling(x) - 2
+			local cf = o * CFrame.new(x, top, z)
+			for _, dx in { -1.05, 1.05 } do
+				V(m, "BannerCord", cf * CFrame.new(dx, 0, 0), 0, ceiling(x + dx) - top - 0.3, 0.05, gold, M.Fabric)
+			end
+			local rod = P(m, "BannerRod", Vector3.new(2.9, 0.14, 0.14), cf, gold, M.Metal)
+			rod.Shape = Enum.PartType.Cylinder
+			for _, dx in { -1.5, 1.5 } do
+				ball(m, "BannerKnob", Vector3.one * 0.26, cf * CFrame.new(dx, 0, 0), gold, M.Metal)
+			end
+			P(m, "BannerTrim", Vector3.new(2.4, 3.3, 0.06), cf * CFrame.new(0, -1.65, 0), gold, M.Fabric)
+			P(m, "BannerTip", Vector3.new(1.697, 1.697, 0.05), cf * CFrame.new(0, -3.3, 0) * CFrame.Angles(0, 0, math.rad(45)), gold, M.Fabric)
+			P(m, "BannerCloth", Vector3.new(2.1, 3.2, 0.1), cf * CFrame.new(0, -1.6, 0), navy, M.Fabric)
+			P(m, "BannerClothTip", Vector3.new(1.485, 1.485, 0.08), cf * CFrame.new(0, -3.2, 0) * CFrame.Angles(0, 0, math.rad(45)), navy, M.Fabric)
+			-- blazon: romb auriu cu piatra rosie, pe ambele fete
+			P(m, "Crest", Vector3.new(0.85, 0.85, 0.14), cf * CFrame.new(0, -1.9, 0) * CFrame.Angles(0, 0, math.rad(45)), gold, M.Metal)
+			ball(m, "CrestGem", Vector3.new(0.42, 0.42, 0.26), cf * CFrame.new(0, -1.9, 0), h("A3202F"), M.SmoothPlastic)
+		end
+	end
+	-- coroana deasupra tabloului de la semineu
+	CellarBuilder.crown(m, o * CFrame.new(0, 12.2, -CellarBuilder.HALF_L + 0.95), 1.3)
+end
+
+-- Cer instelat, luna, felinare albastre, clopotei si licurici
+local function nightGarden(m: Model, o: CFrame)
+	local rng = Random.new(11)
+	local brass, paper = h("6E86A0"), h("6FB4FF")
+	for _ = 1, 90 do
+		local x, z = rng:NextNumber(-13.5, 13.5), rng:NextNumber(-38, 38)
+		local clear = math.abs(x) > 0.8
+		for _, rib in CellarBuilder.PILASTERS do
+			clear = clear and math.abs(z - rib) > 0.9
+		end
+		if clear then
+			ball(m, "Star", Vector3.one * rng:NextNumber(0.1, 0.24), o * CFrame.new(x, ceiling(x) - 0.12, z), if rng:NextNumber() < 0.3 then h("FFE9B0") else h("D6E6FF"), M.Neon).CastShadow = false
+		end
+	end
+	-- semiluna pe peretele din spate, deasupra semineului
+	local back = -CellarBuilder.HALF_L
+	local function disc(name: string, size: number, x: number, out: number, color: Color3, material: Enum.Material)
+		local p = P(m, name, Vector3.new(0.08, size, size), o * CFrame.new(x, 13.7, back + out) * CFrame.Angles(0, math.rad(90), 0), color, material)
+		p.Shape = Enum.PartType.Cylinder
+		p.CastShadow = false
+	end
+	disc("Moon", 3, 0, 0.08, h("FFF2C4"), M.Neon)
+	disc("MoonShade", 2.7, 0.75, 0.14, h("35506A"), M.Cobblestone)
+	for _, z in { -23, 0, 23 } do
+		for _, sx in { -1, 1 } do
+			local x = sx * 7.5
+			local cf = o * CFrame.new(x, 9.2, z)
+			V(m, "LanternCord", cf, 1.55, ceiling(x) - 10.75, 0.06, brass, M.Metal)
+			V(m, "LanternCap", cf, 1.35, 0.2, 0.8, brass, M.Metal)
+			V(m, "LanternFoot", cf, -0.15, 0.2, 0.8, brass, M.Metal)
+			local shade = ball(m, "LanternPaper", Vector3.new(1.5, 1.6, 1.5), cf * CFrame.new(0, 0.7, 0), paper, M.SmoothPlastic)
+			shade.Transparency = 0.45
+			shade.CastShadow = false
+			local core = ball(m, "LanternCore", Vector3.one * 0.7, cf * CFrame.new(0, 0.7, 0), h("BFE0FF"), M.Neon)
+			core.CastShadow = false
+			local light = Instance.new("PointLight")
+			light.Color = h("7FB9FF")
+			light.Range = 16
+			light.Brightness = 1
+			light.Shadows = false
+			light.Parent = core
+		end
+	end
+	-- clopotei luminosi la baza pilastrilor
+	for _, z in CellarBuilder.PILASTERS do
+		for _, sx in { -1, 1 } do
+			local bed = o * CFrame.new(sx * (CellarBuilder.HALF_W - 1.75), 0, z)
+			ball(m, "Moss", Vector3.new(1.3, 0.5, 1.7), bed, h("4C7A4A"), M.Grass)
+			for i = 1, 4 do
+				local hgt = rng:NextNumber(0.7, 1.5)
+				local stem = bed * CFrame.new(rng:NextNumber(-0.35, 0.35), 0.1, -0.75 + i * 0.3) * CFrame.Angles(rng:NextNumber(-0.18, 0.18), 0, rng:NextNumber(-0.18, 0.18))
+				V(m, "Stem", stem, 0, hgt, 0.06, h("5E9457"), M.Grass)
+				ball(m, "Bloom", Vector3.new(0.3, 0.34, 0.3), stem * CFrame.new(0, hgt + 0.05, 0), if i % 2 == 0 then h("8FC4FF") else h("C3A6FF"), M.Neon).CastShadow = false
+			end
+		end
+	end
+	local air = hidden(m, "Fireflies", Vector3.new(27, 8, 72), o * CFrame.new(0, 5.2, 0))
+	air.CanQuery = false
+	emit(air, "Fireflies", {
+		Texture = GLOW,
+		Color = ColorSequence.new(h("F2FF9A"), h("C8FF6E")),
+		LightEmission = 1,
+		LightInfluence = 0,
+		Brightness = 3,
+		Size = seq({ 0, 0.16 }, { 0.5, 0.26, 0.06 }, { 1, 0.14 }),
+		Transparency = seq({ 0, 1 }, { 0.15, 0.1 }, { 0.35, 0.8 }, { 0.55, 0.05 }, { 0.75, 0.75 }, { 0.88, 0.1 }, { 1, 1 }),
+		Lifetime = NumberRange.new(6, 10),
+		Rate = 14,
+		Speed = NumberRange.new(0.3, 0.8),
+		SpreadAngle = Vector2.new(180, 180),
+		Acceleration = Vector3.new(0, 0.03, 0),
+		Shape = Enum.ParticleEmitterShape.Box,
+	})
+end
+
+local THEMES: { [string]: (Model, CFrame) -> () } = { RoyalManor = royalManor, NightGarden = nightGarden }
+
+function Props.themeProps(cellar: Model, origin: CFrame, themeId: string)
+	local old = cellar:FindFirstChild("ThemeProps")
+	if old and old:GetAttribute("Theme") == themeId then
+		return
+	elseif old then
+		old:Destroy()
+	end
+	local build = THEMES[themeId]
+	if build then
+		local m = Instance.new("Model")
+		m.Name = "ThemeProps"
+		m:SetAttribute("Theme", themeId)
+		build(m, origin)
+		finish(m, cellar)
+	end
 end
 
 return Props

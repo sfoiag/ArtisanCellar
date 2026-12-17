@@ -1,6 +1,7 @@
 --!strict
 -- "Pivnita mea": microclimat, spirite si capcane, tematici. Clientul trimite doar id-ul;
 -- pretul si ce detii se verifica in ExtrasService.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -9,9 +10,11 @@ local Types = require(Shared.Types)
 local Remotes = require(Shared.Remotes)
 local Locale = require(Shared.Locale)
 local Config = require(Shared.Config.UpgradesPlusConfig)
+local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local C = require(script.Parent.Components)
 local HUD = require(script.Parent.HUD)
 local Layout = require(script.Parent.Layout)
+local Robux = require(script.Parent.Robux)
 local Windows = require(script.Parent.Windows)
 local ClientState = require(script.Parent.Parent.Controllers.ClientState)
 local SpiritController = require(script.Parent.Parent.Controllers.SpiritController)
@@ -75,6 +78,25 @@ local function swatch(parent: Frame, def: UpgradeDef)
 	end
 end
 
+-- Patron VIP: card lat, deasupra temelor
+local function vipCard(size: UDim2, pos: UDim2)
+	local def = MonetizationConfig.ById.VIP_Patron
+	local f = Windows.card(size, pos)
+	C.stroke(f, Theme.Auriu, 2.5)
+	C.label(f, "👑", UDim2.fromScale(0.1, 0.76), UDim2.fromScale(0.02, 0.12), Theme.Cerneala, Theme.Font)
+	local name = C.label(f, Locale.name(def), UDim2.fromScale(0.5, 0.4), UDim2.fromScale(0.14, 0.1), Color3.fromHex("A8741A"), Theme.Font)
+	name.TextXAlignment = Enum.TextXAlignment.Left
+	local desc = C.label(f, Locale.desc(def), UDim2.fromScale(0.58, 0.34), UDim2.fromScale(0.14, 0.54), Theme.Stejar, Theme.FontText)
+	desc.TextXAlignment = Enum.TextXAlignment.Left
+	if Robux.owns(def.id) then
+		C.label(f, Locale.t("robux_owned"), UDim2.fromScale(0.2, 0.4), UDim2.fromScale(0.77, 0.3), Theme.Salvie, Theme.Font)
+	else
+		Windows.smallButton(f, Robux.price(def.id), UDim2.fromScale(0.2, 0.6), UDim2.fromScale(0.77, 0.2), function()
+			Robux.request(def.id)
+		end, Theme.Cupru)
+	end
+end
+
 local function render(tab: string?)
 	local d = ClientState.data
 	if not d then
@@ -93,35 +115,56 @@ local function render(tab: string?)
 		list = table.clone(Config.Spirits)
 		table.move(Config.Traps, 1, #Config.Traps, #list + 1, list)
 	else
-		list = Config.Themes
+		for _, def in Config.Themes do
+			if def.gamepass and Robux.owns(def.gamepass) then
+				owned[def.id] = true
+			end
+			if not def.gamepass or owned[def.id] or Robux.enabled(def.gamepass) then
+				table.insert(list, def)
+			end
+		end
 	end
+	local themes = tab == "tab_themes"
+	local vip = themes and (Robux.owns("VIP_Patron") or Robux.enabled("VIP_Patron"))
+	local first = if vip then 2 else 0 -- cardul VIP ocupa primul rand
 	local touch = Layout.touch()
+	local cols = touch or themes -- doua coloane
 	-- totul incape fara derulare; pe telefon pe doua coloane
 	local height = Windows.bodyHeight()
-	local at = if touch then Windows.grid(#list, 2, height / 2) else Windows.rows(#list, height / math.max(3, #list))
+	local rowsCount = math.ceil((#list + first) / 2)
+	local at = if cols then Windows.grid(#list + first, 2, height / (if touch then math.min(rowsCount, if themes then 3 else 2) else rowsCount)) else Windows.rows(#list, height / math.max(3, #list))
+	if vip then
+		local size, pos = at(1)
+		vipCard(UDim2.fromScale(0.96, size.Y.Scale), UDim2.fromScale(0.02, pos.Y.Scale))
+	end
 	for i, def in list do
-		local f = Windows.card(at(i))
-		local art = frame(f, UDim2.fromScale(if touch then 0.23 else 0.17, 0.8), UDim2.fromScale(0.025, 0.1))
+		local f = Windows.card(at(i + first))
+		local art = frame(f, UDim2.fromScale(if cols then 0.23 else 0.17, 0.8), UDim2.fromScale(0.025, 0.1))
 		C.aspect(art, 1)
 		C.corner(art, 0.14)
 		C.stroke(art, Theme.Auriu, 2)
-		if tab == "tab_themes" then
+		if themes then
 			swatch(art, def)
 		else
 			preview(art, def)
 		end
-		local x, w = if touch then 0.28 else 0.21, if touch then 0.36 else 0.46
-		local name = C.label(f, Locale.name(def), UDim2.fromScale(w, if touch then 0.32 else 0.34), UDim2.fromScale(x, 0.1), Theme.Cerneala, Theme.Font)
+		local x, w = if cols then 0.28 else 0.21, if cols then 0.36 else 0.46
+		local name = C.label(f, Locale.name(def), UDim2.fromScale(w, if cols then 0.32 else 0.34), UDim2.fromScale(x, 0.1), Theme.Cerneala, Theme.Font)
 		name.TextXAlignment = Enum.TextXAlignment.Left
-		local desc = C.label(f, Locale.desc(def), UDim2.fromScale(w, if touch then 0.46 else 0.4), UDim2.fromScale(x, if touch then 0.44 else 0.48), Theme.Stejar, Theme.FontText)
+		local desc = C.label(f, Locale.desc(def), UDim2.fromScale(w, if cols then 0.46 else 0.4), UDim2.fromScale(x, if cols then 0.44 else 0.48), Theme.Stejar, Theme.FontText)
 		desc.TextXAlignment = Enum.TextXAlignment.Left
 		desc.TextYAlignment = Enum.TextYAlignment.Top
-		local size, pos = UDim2.fromScale(if touch then 0.32 else 0.28, if touch then 0.5 else 0.56), UDim2.fromScale(if touch then 0.66 else 0.7, if touch then 0.25 else 0.22)
-		if def.id == d.cellarTheme or (owned[def.id] and tab ~= "tab_themes") then
-			C.label(f, Locale.t(if tab == "tab_themes" then "extra_active" else "extra_owned"), UDim2.fromScale(size.X.Scale, 0.3), UDim2.fromScale(pos.X.Scale, 0.35), Theme.Salvie, Theme.Font)
+		local size, pos = UDim2.fromScale(if cols then 0.32 else 0.28, if cols then 0.5 else 0.56), UDim2.fromScale(if cols then 0.66 else 0.7, if cols then 0.25 else 0.22)
+		if def.id == d.cellarTheme or (owned[def.id] and not themes) then
+			C.label(f, Locale.t(if themes then "extra_active" else "extra_owned"), UDim2.fromScale(size.X.Scale, 0.3), UDim2.fromScale(pos.X.Scale, 0.35), Theme.Salvie, Theme.Font)
 		elseif owned[def.id] then
 			Windows.smallButton(f, Locale.t("extra_use"), size, pos, function()
 				Remotes.event("SetTheme"):FireServer(def.id)
+			end, Theme.Cupru)
+		elseif def.gamepass then
+			local pass: string = def.gamepass
+			Windows.smallButton(f, Robux.price(pass), size, pos, function()
+				Robux.request(pass)
 			end, Theme.Cupru)
 		else
 			Windows.smallButton(f, `{C.formatMoney(def.pret)} 💰`, size, pos, function()
@@ -136,6 +179,11 @@ function CellarExtrasUI.Init()
 end
 
 function CellarExtrasUI.Start()
+	-- pass cumparat: cardurile se actualizeaza pe loc
+	Players.LocalPlayer:GetAttributeChangedSignal("PaidRandomOk"):Connect(Windows.refresh)
+	for _, def in MonetizationConfig.Passes do
+		Players.LocalPlayer:GetAttributeChangedSignal("Pass_" .. def.id):Connect(Windows.refresh)
+	end
 	HUD.addSideButton(Locale.t("my_cellar"), "🏛️", 5, function()
 		Windows.open("Pivnita")
 	end)

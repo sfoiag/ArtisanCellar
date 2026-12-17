@@ -38,6 +38,12 @@ cmd.OnClientEvent:Connect(function(what, a, b, c)
 		Remotes.event(a):FireServer(b, table.unpack(c or {}))
 	elseif what == "open" then
 		require(player.PlayerScripts.Client.UI.Windows).open(a, b)
+	elseif what == "select" then
+		for _, m in workspace.Cellars:GetDescendants() do
+			if m:IsA("Model") and m:GetAttribute("Uid") == a then
+				require(player.PlayerScripts.Client.Controllers.ClientState).selectedProduct = m
+			end
+		end
 	elseif what == "music" then
 		local calmOn, danger, loaded = false, false, 0
 		for _, s in game:GetService("SoundService"):GetChildren() do
@@ -87,5 +93,5 @@ catcher.Parent = shield
 shield.Parent = player.PlayerGui
 local State = require(player.PlayerScripts:WaitForChild("Client"):WaitForChild("Controllers"):WaitForChild("ClientState"))
 game:GetService("RunService").RenderStepped:Connect(function()
-	State.busy = true
+	State.busy = not State.selectedProduct
 end)

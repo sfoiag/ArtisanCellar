@@ -415,13 +415,13 @@ local function checkButter(owner: Player, data: PlayerData)
 	end
 end
 
-local function showBroom(char: Model)
+local function showBroom(char: Model, gold: boolean)
 	local hand = (char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm")) :: BasePart?
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	if not hand or not hum then
 		return
 	end
-	local broom = CellarBuilder.buildBroom(hand.CFrame * CFrame.new(0, -0.2, 0) * CFrame.Angles(math.rad(-90), 0, 0), ToolsConfig.Broom.culoare)
+	local broom = CellarBuilder.buildBroom(hand.CFrame * CFrame.new(0, -0.2, 0) * CFrame.Angles(math.rad(-90), 0, 0), ToolsConfig.Broom.culoare, gold)
 	for _, d in broom:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.Anchored = false
@@ -461,7 +461,7 @@ local function onSwing(owner: Player)
 		return
 	end
 	lastSwing[owner] = now
-	showBroom(owner.Character)
+	showBroom(owner.Character, owner:GetAttribute("Pass_VIP_Patron") == true)
 	local target: Player? = nil
 	local best = SecurityConfig.BroomRange
 	for _, p in Players:GetPlayers() do

@@ -45,8 +45,17 @@ local function showTitle(p: Player)
 	stroke.Color = Color3.fromHex("2A170D")
 	stroke.Thickness = 1.5
 	stroke.Parent = label
+	local vip = p:GetAttribute("Pass_VIP_Patron") == true
+	if vip then
+		bb.Size = UDim2.fromScale(6.2, 0.78)
+		label.TextColor3 = Color3.new(1, 1, 1)
+		local shine = Instance.new("UIGradient")
+		shine.Rotation = 90
+		shine.Color = ColorSequence.new(Color3.fromHex("FFF3B8"), Color3.fromHex("E8A92E"))
+		shine.Parent = label
+	end
 	label.Parent = bb
-	CellarBuilder.localize(label, "Text", "rank_title", { rank = UpgradesPlusConfig.Ranks[index].id })
+	CellarBuilder.localize(label, "Text", if vip then "rank_title_vip" else "rank_title", { rank = UpgradesPlusConfig.Ranks[index].id })
 	bb.Parent = head
 end
 
@@ -71,6 +80,11 @@ end
 
 function RankService.get(p: Player): number
 	return ranks[p] or 1
+end
+
+-- Redeseneaza titlul (ex: dupa cumpararea Patron VIP)
+function RankService.refresh(p: Player)
+	showTitle(p)
 end
 
 function RankService.Start()

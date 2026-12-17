@@ -152,6 +152,7 @@ function CellarService.refreshUpgrades(owner: any, dataOverride: PlayerData?)
 	end
 	c.model:SetAttribute("Spirits", table.concat(data.spiritsHired, ",")) -- spiridusul e desenat pe client
 	CellarBuilder.applyTheme(c.model, data.cellarTheme)
+	PropsBuilder.themeProps(c.model, c.origin, data.cellarTheme)
 end
 
 function CellarService.upgradeShelf(player: Player)

@@ -12,6 +12,7 @@ type PlayerData = Types.PlayerData
 local ClientState = {
 	data = nil :: PlayerData?,
 	selectedBase = nil :: string?,
+	selectedProduct = nil :: Model?, -- produsul propriu la maturat pe care s-a dat clic
 	environment = nil :: string?,
 	environmentEndsAt = 0,
 	busy = false, -- mini-jocul de taiere e pe ecran

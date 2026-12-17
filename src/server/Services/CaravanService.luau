@@ -47,18 +47,28 @@ local function rerolls(data: PlayerData): number
 	return if data.caravana.ciclu == cycle then data.shopRerollCount else 0
 end
 
+local function paidRerolls(data: PlayerData): number
+	return if data.caravana.ciclu == cycle then data.robuxReroll else 0
+end
+
 local function thisCycle(d: PlayerData)
 	if d.caravana.ciclu ~= cycle then
 		d.caravana = { ciclu = cycle, cumparat = {} }
 		d.shopRerollCount = 0
+		d.robuxReroll = 0
 	end
 end
 
 local function stockFor(p: Player): { [string]: number }
 	local data = DataService.get(p)
 	local n = if data then rerolls(data) else 0
+	local paid = if data then paidRerolls(data) else 0
 	-- stocul personal iese din ciclu + jucator + numarul reimprospatarii: reintrarea in joc nu-l schimba
-	local stock = if n > 0 then roll(Random.new((cycle * 31 + p.UserId % 1000003) * 64 + n)) else table.clone(globalStock)
+	local seed = (cycle * 31 + p.UserId % 1000003) * 64 + n
+	if paid > 0 then
+		seed = seed * 128 + paid
+	end
+	local stock = if n + paid > 0 then roll(Random.new(seed)) else table.clone(globalStock)
 	if data and RankMath.recipes(data) >= #ItemsConfig.List then
 		stock[SCROLL.id] = 0
 	end
@@ -85,6 +95,7 @@ local function restock(newCycle: number)
 	globalStock = roll(Random.new(cycle))
 	for p, data in DataService.getAll() do
 		data.shopRerollCount = rerolls(data)
+		data.robuxReroll = paidRerolls(data)
 		sync(p)
 	end
 end
@@ -148,6 +159,22 @@ local function onReroll(p: Player)
 	end)
 	sync(p)
 	notify(p, "n_restocked", nil, "success")
+end
+
+-- Reimprospatare platita cu Robux: aceleasi sanse, iar pretul in bani nu creste
+function CaravanService.paidReroll(p: Player): boolean
+	local data = DataService.get(p)
+	if not data or not data.hookFacut then
+		return false
+	end
+	DataService.mutate(p, function(d)
+		thisCycle(d)
+		d.robuxReroll += 1
+		d.caravana.cumparat = {}
+	end)
+	sync(p)
+	notify(p, "n_restocked", nil, "success")
+	return true
 end
 
 local function onBuyItem(p: Player, itemId: any)
