@@ -58,7 +58,7 @@ local function clone(t)
 end
 
 local light, announced = nil, {}
-local started = false
+local started, hasScroll = false, false
 local musicStep = 0
 cmd.OnServerEvent:Connect(function(player, what, arg)
 	if what == "light" then light = arg return end
@@ -69,6 +69,7 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 		return
 	end
 	if what == "sliceStart" then print("[TEST] slice started, aimed:", arg) return end
+	if what == "scroll" then hasScroll = arg return end
 	if what == "announce" then announced[arg] = true return end
 	if what ~= "ready" or started then return end
 	started = true
@@ -472,6 +473,18 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 		check("master announced", Rank.get(player) == 4 and announced.ann_rank)
 		local title = player.Character.Head:FindFirstChild("RankTitle")
 		check("title over the name", title)
+		for _, t in { "tab_climate", "tab_spirits", "tab_themes" } do
+			cmd:FireClient(player, "open", "Pivnita", t) task.wait(0.8) shot("ui_" .. t)
+			cmd:FireClient(player, "open", "Pivnita") task.wait(0.8)
+		end
+		for k in data.reteteDeblocate do if k == "TruffleWheel" then data.reteteDeblocate[k] = nil end end
+		for _ = 1, 60 do
+			data.shopRerollCount = math.min(data.shopRerollCount, 40) data.bani = 1e15
+			cmd:FireClient(player, "fire", "RerollShop") task.wait(0.2)
+			if hasScroll then break end
+		end
+		cmd:FireClient(player, "open", "Magazin") task.wait(0.8) shot("ui_shop")
+		cmd:FireClient(player, "open", "Magazin") task.wait(5)
 		local at = player.Character.HumanoidRootPart.CFrame
 		cmd:FireClient(player, "look", CFrame.lookAt((at * CFrame.new(0, 2.5, -9)).Position, at.Position + Vector3.new(0, 2, 0))) task.wait(1) shot("rank")
 		local cl = c.model:FindFirstChild("GrandfatherClock", true):GetBoundingBox().Position

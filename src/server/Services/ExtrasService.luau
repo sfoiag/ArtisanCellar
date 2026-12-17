@@ -1,12 +1,14 @@
 --!strict
 -- Cumpararea imbunatatirilor din UpgradesPlusConfig si schimbarea temei pivnitei.
 -- Clientul trimite doar un id; categoria, pretul si ce detine jucatorul se decid aici.
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared.Types)
 local Config = require(Shared.Config.UpgradesPlusConfig)
 local Remotes = require(Shared.Remotes)
+local PropsBuilder = require(script.Parent.Parent.Cellar.PropsBuilder)
 local Services = script.Parent
 local DataService = require(Services.DataService)
 local CellarService = require(Services.CellarService)
@@ -90,6 +92,31 @@ function ExtrasService.setTheme(p: Player, id: any)
 		d.cellarTheme = id
 	end)
 	CellarService.refreshUpgrades(p)
+end
+
+-- Copii ale obiectelor, pentru previzualizarea din fereastra "Pivnita mea"
+function ExtrasService.Init()
+	local folder = Instance.new("Folder")
+	folder.Name = "UpgradeModels"
+	for _, list in { Config.Microclimate, Config.Spirits, Config.Traps } :: { { UpgradeDef } } do
+		for _, def in list do
+			if PropsBuilder.has(def.id) then
+				local m = PropsBuilder.build(def.id, folder, CFrame.new())
+				for _, d in m:GetDescendants() do
+					for _, tag in CollectionService:GetTags(d) do
+						CollectionService:RemoveTag(d, tag)
+					end
+					if d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("Sound") then
+						d:Destroy()
+					end
+				end
+				for _, tag in CollectionService:GetTags(m) do
+					CollectionService:RemoveTag(m, tag)
+				end
+			end
+		end
+	end
+	folder.Parent = ReplicatedStorage
 end
 
 function ExtrasService.Start()

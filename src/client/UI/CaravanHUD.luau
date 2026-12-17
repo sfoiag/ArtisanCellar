@@ -4,7 +4,6 @@
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Theme = require(Shared.Theme)
@@ -13,6 +12,7 @@ local Spring = require(Shared.Modules.Spring)
 local CaravanConfig = require(Shared.Config.CaravanConfig)
 
 local C = require(script.Parent.Components)
+local Layout = require(script.Parent.Layout)
 local Windows = require(script.Parent.Windows)
 local SoundController = require(script.Parent.Parent.Controllers.SoundController)
 local VFX = require(script.Parent.Parent.Controllers.VFX)
@@ -23,9 +23,9 @@ local gui: ScreenGui
 local banner: Frame
 local timer: TextLabel
 local title: TextLabel
-local BASE = UDim2.fromScale(0.19, 0.07)
-local CORNER = UDim2.fromScale(0.895, 0.93)
-local CORNER_TOUCH = UDim2.fromScale(0.895, 0.045)
+local BASE = UDim2.fromScale(0.2, 0.12)
+local CORNER = UDim2.fromScale(0.89, 0.93)
+local CORNER_TOUCH = UDim2.fromScale(0.885, 0.08)
 local CONFETTI = { Theme.Auriu, Theme.Felinar, Theme.Cupru, Theme.Pergament }
 
 local function burst()
@@ -89,11 +89,9 @@ function CaravanHUD.Init()
 	gui.DisplayOrder = 2
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	banner = C.parchment(gui, "Caravan", BASE, CORNER, 4.6)
-	local function place()
-		banner.Position = if UserInputService.PreferredInput == Enum.PreferredInput.Touch then CORNER_TOUCH else CORNER
-	end
-	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(place)
-	place()
+	Layout.bind(function(touch: boolean)
+		banner.Position = if touch then CORNER_TOUCH else CORNER
+	end)
 	title = C.label(banner, Locale.t("caravan_title"), UDim2.fromScale(0.56, 0.5), UDim2.fromScale(0.05, 0.25), Theme.Cerneala, Theme.Font)
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	timer = C.label(banner, "5:00", UDim2.fromScale(0.3, 0.68), UDim2.fromScale(0.65, 0.16), Theme.Cupru, Theme.Font)

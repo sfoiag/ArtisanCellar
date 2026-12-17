@@ -389,6 +389,14 @@ local function stepIdle(eye: Vector3, now: number)
 	end
 end
 
+-- Model static pentru ferestre
+function SpiritController.model(): Model
+	local d = buildDuster()
+	d.trail:Destroy()
+	d.dust:Destroy()
+	return d.model
+end
+
 function SpiritController.Start()
 	Remotes.event("TrapFX").OnClientEvent:Connect(onTrap)
 	RunService.RenderStepped:Connect(function()

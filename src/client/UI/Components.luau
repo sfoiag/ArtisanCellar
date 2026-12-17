@@ -150,6 +150,10 @@ end
 -- Feedback tactil: +6% si 2° la hover, apasare la click (Spring)
 function C.tactile(button: GuiButton, onClick: (() -> ())?)
 	local baseSize = button.Size
+	button:GetAttributeChangedSignal("BaseSize"):Connect(function()
+		baseSize = button:GetAttribute("BaseSize") :: UDim2
+		button.Size = baseSize
+	end)
 	local function scaled(k: number): UDim2
 		return UDim2.new(baseSize.X.Scale * k, baseSize.X.Offset, baseSize.Y.Scale * k, baseSize.Y.Offset)
 	end
@@ -236,6 +240,21 @@ function C.popOut(frame: GuiObject, onDone: (() -> ())?)
 			onDone()
 		end
 	end)
+end
+
+-- Schimba marimea de baza a unui buton tactil (hover-ul porneste de la ea)
+function C.resize(button: GuiButton, size: UDim2)
+	button:SetAttribute("BaseSize", size)
+end
+
+-- 50000 -> 50K, 15000000 -> 15M
+function C.shortMoney(n: number): string
+	if n >= 1e6 then
+		return `{math.floor(n / 1e5) / 10}M`
+	elseif n >= 1e3 then
+		return `{math.floor(n / 100) / 10}K`
+	end
+	return tostring(n)
 end
 
 -- Inel de lumina care se deschide si se stinge; `parent` trebuie sa fie patrat pentru un cerc

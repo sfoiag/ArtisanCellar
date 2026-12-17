@@ -12,11 +12,14 @@ local ItemsConfig = require(Shared.Config.ItemsConfig)
 local ToolsConfig = require(Shared.Config.ToolsConfig)
 local MutationsConfig = require(Shared.Config.MutationsConfig)
 local BoardsConfig = require(Shared.Config.BoardsConfig)
+local CaravanConfig = require(Shared.Config.CaravanConfig)
+local RankMath = require(Shared.Modules.RankMath)
 local BoardMath = require(Shared.Modules.BoardMath)
 local Types = require(Shared.Types)
 local Locale = require(Shared.Locale)
 
 local C = require(script.Parent.Components)
+local Layout = require(script.Parent.Layout)
 local HUD = require(script.Parent.HUD)
 local BoardReveal = require(script.Parent.BoardReveal)
 local ClientState = require(script.Parent.Parent.Controllers.ClientState)
@@ -27,17 +30,30 @@ type FinishedProduct = Types.FinishedProduct
 
 local player = Players.LocalPlayer
 
-local Windows = { open = nil :: any, close = nil :: any }
+local Windows = {
+	open = nil :: any,
+	close = nil :: any,
+	register = nil :: any,
+	bodyHeight = nil :: any,
+	rows = nil :: any,
+	grid = nil :: any,
+	card = nil :: any,
+	smallButton = nil :: any,
+}
 
 local gui: ScreenGui
 local window: Frame
 local titleLbl: TextLabel
 local tabsBar: Frame
+local windowRatio: UIAspectRatioConstraint
 local body: ScrollingFrame
 local current: string? = nil
 local currentTab: string? = nil
 local shopStock: { [string]: number } = {}
 local nextRestock = 0
+local shopRerolls = 0
+local closeBtn: TextButton
+local DENSE = 1.4 -- pe telefon randurile sunt mai inalte, ca butoanele sa ramana usor de atins
 local tradeState: any = nil
 local tradeWin: Frame
 local inviteFrame: Frame
@@ -54,9 +70,13 @@ local function clearBody()
 	body.CanvasPosition = Vector2.zero
 end
 
--- rowFrac = inaltimea unui rand ca fractie din inaltimea ferestrei vizibile
+-- rowFrac = inaltimea unui rand ca fractie din inaltimea ferestrei (CanvasSize se raporteaza la
+-- parintele listei, nu la lista); continutul care incape nu se deruleaza
 local function rows(n: number, rowFrac: number): (number) -> (UDim2, UDim2)
-	local k = math.max(1, n * rowFrac)
+	if Layout.touch() then
+		rowFrac *= DENSE
+	end
+	local k = math.max(body.Size.Y.Scale, n * rowFrac)
 	body.CanvasSize = UDim2.fromScale(0, k)
 	return function(i: number)
 		local h = rowFrac / k
@@ -66,7 +86,7 @@ end
 
 local function grid(n: number, cols: number, cellFrac: number): (number) -> (UDim2, UDim2)
 	local rowsCount = math.ceil(n / cols)
-	local k = math.max(1, rowsCount * cellFrac)
+	local k = math.max(body.Size.Y.Scale, rowsCount * cellFrac)
 	body.CanvasSize = UDim2.fromScale(0, k)
 	return function(i: number)
 		local r = (i - 1) // cols
@@ -99,7 +119,19 @@ end
 -- Pagini
 ------------------------------------------------------------------
 -- title / tabs sunt chei de localizare
-local pages: { [string]: { title: string, tabs: { string }?, render: (tab: string?) -> () } } = {}
+type Page = { title: string, tabs: { string }?, render: (tab: string?) -> () }
+local pages: { [string]: Page } = {}
+
+-- Inaltimea listei, ca fractie din fereastra
+function Windows.bodyHeight(): number
+	return body.Size.Y.Scale
+end
+
+-- Ferestre definite in alte module (ex: CellarExtrasUI)
+function Windows.register(name: string, page: Page)
+	pages[name] = page
+end
+Windows.rows, Windows.grid, Windows.card, Windows.smallButton = rows, grid, card, smallButton
 
 local function render()
 	if not current then
@@ -235,7 +267,7 @@ pages.Retete = {
 			end
 			local at = rows(#list + 1, 0.22)
 			local head = card(at(1))
-			C.label(head, Locale.t("luck_head", { n = math.floor(d.norocMutatie * 100 + 0.5) }), UDim2.fromScale(0.9, 0.36), UDim2.fromScale(0.05, 0.12), Theme.Cupru, Theme.Font)
+			C.label(head, Locale.t(if d.norocMutatie >= 0.3 then "luck_high" elseif d.norocMutatie >= 0.1 then "luck_mid" else "luck_low"), UDim2.fromScale(0.9, 0.36), UDim2.fromScale(0.05, 0.12), Theme.Cupru, Theme.Font)
 			C.label(head, Locale.t("luck_info"), UDim2.fromScale(0.9, 0.3), UDim2.fromScale(0.05, 0.54), Theme.Stejar, Theme.FontText)
 			for i, m in list do
 				local known = d.statistici.mutatiiGasite[m.id] == true
@@ -286,9 +318,33 @@ pages.Magazin = {
 				table.insert(list, item)
 			end
 		end
-		local at = rows(#list + 1, 0.2)
+		local scroll = CaravanConfig.Scroll
+		local hasScroll = shopStock[scroll.id] ~= nil and RankMath.recipes(d) < #ItemsConfig.List
+		local offset = if hasScroll then 2 else 1
+		local at = rows(#list + offset, 0.2)
 		local head = card(at(1))
-		local timer = C.label(head, "", UDim2.fromScale(0.9, 0.6), UDim2.fromScale(0.05, 0.2), Theme.Cerneala, Theme.Font)
+		local timer = C.label(head, "", UDim2.fromScale(0.54, 0.42), UDim2.fromScale(0.03, 0.12), Theme.Cerneala, Theme.Font)
+		timer.TextXAlignment = Enum.TextXAlignment.Left
+		C.label(head, Locale.t("restock_hint"), UDim2.fromScale(0.54, 0.28), UDim2.fromScale(0.03, 0.58), Theme.Stejar, Theme.FontText).TextXAlignment = Enum.TextXAlignment.Left
+		local cost = CaravanConfig.RerollCost(shopRerolls)
+		smallButton(head, `🔄 {Locale.t("btn_restock")}\n{C.formatMoney(cost)} 💰`, UDim2.fromScale(0.36, 0.74), UDim2.fromScale(0.61, 0.13), function()
+			Remotes.event("RerollShop"):FireServer()
+		end, if d.bani >= cost then Theme.Cupru else Theme.PiatraInchisa)
+		if hasScroll then
+			local f = card(at(2))
+			C.stroke(f, Theme.Auriu, 2.5)
+			C.label(f, "📜", UDim2.fromScale(0.14, 0.72), UDim2.fromScale(0.02, 0.14), Theme.Cerneala, Theme.Font)
+			C.label(f, Locale.name(scroll), UDim2.fromScale(0.5, 0.38), UDim2.fromScale(0.19, 0.1), ItemsConfig.RarityColors.Epic).TextXAlignment = Enum.TextXAlignment.Left
+			C.label(f, Locale.desc(scroll), UDim2.fromScale(0.52, 0.28), UDim2.fromScale(0.19, 0.54), Theme.Stejar, Theme.FontText).TextXAlignment = Enum.TextXAlignment.Left
+			local price = scroll.pret(RankMath.recipes(d))
+			if shopStock[scroll.id] > 0 then
+				smallButton(f, `{C.formatMoney(price)} 💰`, UDim2.fromScale(0.24, 0.6), UDim2.fromScale(0.73, 0.2), function()
+					Remotes.event("BuyItem"):FireServer(scroll.id)
+				end, if d.bani >= price then Theme.Salvie else Theme.PiatraInchisa)
+			else
+				C.label(f, Locale.t("sold_out"), UDim2.fromScale(0.24, 0.4), UDim2.fromScale(0.73, 0.3), Theme.Stejar)
+			end
+		end
 		task.spawn(function()
 			while timer.Parent do
 				timer.Text = Locale.t("restock_in", { time = C.formatTime(nextRestock - workspace:GetServerTimeNow()) })
@@ -298,7 +354,7 @@ pages.Magazin = {
 		for i, item in list do
 			local known = d.reteteDeblocate[item.id] == true
 			local stock = shopStock[item.id] or 0
-			local f = card(at(i + 1))
+			local f = card(at(i + offset))
 			local vp = HUD.viewport(f, item.id, UDim2.fromScale(0.16, 0.9), UDim2.fromScale(0.01, 0.05))
 			if not known then
 				vp.Ambient = Color3.new(0, 0, 0)
@@ -467,6 +523,22 @@ local function buildTabs()
 	end
 end
 
+-- Pe telefon fereastra ocupa aproape tot ecranul, cu butoane mai mari
+local function arrange()
+	local touch = Layout.touch()
+	local tabs = current ~= nil and pages[current].tabs ~= nil
+	window.Size = if touch then UDim2.fromScale(0.9, 0.96) else UDim2.fromScale(0.56, 0.78)
+	windowRatio.AspectRatio = if touch then 2.1 else 1.25
+	titleLbl.Size = UDim2.fromScale(0.7, if touch then 0.1 else 0.08)
+	C.resize(closeBtn, if touch then UDim2.fromScale(0.07, 0.14) else UDim2.fromScale(0.07, 0.08))
+	closeBtn.Position = if touch then UDim2.fromScale(0.95, 0.095) else UDim2.fromScale(0.93, 0.07)
+	tabsBar.Size = UDim2.fromScale(0.8, if touch then 0.13 else 0.075)
+	tabsBar.Position = UDim2.fromScale(0.1, if touch then 0.15 else 0.125)
+	local top = if touch then (if tabs then 0.3 else 0.17) elseif tabs then 0.22 else 0.14
+	body.Position = UDim2.fromScale(0.04, top)
+	body.Size = UDim2.fromScale(0.92, 0.96 - top)
+end
+
 function Windows.open(name: string, tab: string?)
 	if current == name then
 		Windows.close()
@@ -477,13 +549,14 @@ function Windows.open(name: string, tab: string?)
 		return
 	end
 	local d = ClientState.data
-	if (name == "Magazin" or name == "Platouri") and d and not d.hookFacut then
+	if (name == "Magazin" or name == "Platouri" or name == "Pivnita") and d and not d.hookFacut then
 		ClientState.notify(Locale.t("n_shop_locked"), "info")
 		return
 	end
 	current = name
 	currentTab = tab or (if page.tabs then page.tabs[1] else nil)
 	titleLbl.Text = Locale.t(page.title)
+	arrange()
 	buildTabs()
 	render()
 	C.popIn(window, true)
@@ -739,7 +812,8 @@ function Windows.Init()
 	C.stroke(spine, Theme.StejarInchis, 2)
 
 	titleLbl = C.label(window, "", UDim2.fromScale(0.7, 0.08), UDim2.fromScale(0.15, 0.03), Theme.Cerneala, Theme.FontScris)
-	C.button(window, "X", UDim2.fromScale(0.07, 0.08), UDim2.fromScale(0.93, 0.07), Windows.close, Color3.fromHex("9C4A3A"))
+	windowRatio = window:FindFirstChildOfClass("UIAspectRatioConstraint") :: UIAspectRatioConstraint
+	closeBtn = C.button(window, "X", UDim2.fromScale(0.07, 0.08), UDim2.fromScale(0.93, 0.07), Windows.close, Color3.fromHex("9C4A3A"))
 
 	tabsBar = Instance.new("Frame")
 	tabsBar.BackgroundTransparency = 1
@@ -776,7 +850,7 @@ function Windows.Start()
 	HUD.addSideButton(Locale.t("side_boards"), "🍇", 4, function()
 		Windows.open("Platouri")
 	end)
-	HUD.addSideButton(Locale.t("side_neighbors"), "🏡", 5, function()
+	HUD.addSideButton(Locale.t("side_neighbors"), "🏡", 6, function()
 		Windows.open("Vizite")
 	end)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt)
@@ -785,6 +859,12 @@ function Windows.Start()
 		end
 	end)
 
+	Layout.Changed:Connect(function()
+		if current then
+			arrange()
+			render()
+		end
+	end)
 	ClientState.DataChanged:Connect(function()
 		if current then
 			local pos = body.CanvasPosition
@@ -795,8 +875,9 @@ function Windows.Start()
 			renderTrade()
 		end
 	end)
-	Remotes.event("ShopSync").OnClientEvent:Connect(function(stock: { [string]: number }, nr: number)
+	Remotes.event("ShopSync").OnClientEvent:Connect(function(stock: { [string]: number }, nr: number, rerolls: number)
 		shopStock = stock
+		shopRerolls = rerolls
 		nextRestock = nr
 		if current == "Magazin" then
 			render()
