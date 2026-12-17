@@ -285,7 +285,7 @@ function HUD.Init()
 	toastHolder.Name = "Toasts"
 	toastHolder.BackgroundTransparency = 1
 	toastHolder.AnchorPoint = Vector2.new(0.5, 0)
-	toastHolder.Position = UDim2.fromScale(0.5, 0.26)
+	toastHolder.Position = UDim2.fromScale(0.5, 0.18)
 	toastHolder.Size = UDim2.fromScale(0.3, 0.32)
 	toastHolder.Parent = gui
 	C.aspect(toastHolder, 2.6)
@@ -306,7 +306,7 @@ function HUD.Init()
 	C.aspect(sideBar, 0.75)
 
 	-- Banner eveniment
-	envBanner = C.parchment(gui, "EnvBanner", UDim2.fromScale(0.24, 0.06), UDim2.fromScale(0.5, 0.125), 5.5)
+	envBanner = C.parchment(gui, "EnvBanner", UDim2.fromScale(0.24, 0.06), UDim2.fromScale(0.5, 0.045), 5.5)
 	envBanner.Visible = false
 	envTitle = C.label(envBanner, "", UDim2.fromScale(0.7, 0.7), UDim2.fromScale(0.05, 0.15), Theme.Cerneala, Theme.Font)
 	envTimer = C.label(envBanner, "", UDim2.fromScale(0.2, 0.6), UDim2.fromScale(0.76, 0.2), Theme.Cupru, Theme.Font)
