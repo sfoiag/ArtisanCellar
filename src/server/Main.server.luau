@@ -17,6 +17,7 @@ local ORDER = {
 	"OnboardingService",
 	"BoardService",
 	"TradeService",
+	"MonetizationService",
 }
 
 local servicesFolder = script.Parent:WaitForChild("Services")

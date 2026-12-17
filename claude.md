@@ -109,6 +109,9 @@ Fără hărți goale sau blocuri gri. Construiește din cod un mediu care arată
 - **Telefon**: aranjarea trece prin `UI/Layout.luau` (`Layout.bind`); machetele aprobate sunt în `design/`.
 - **Tablouri**: naturi moarte din domeniul public (`PaintingsConfig`, surse în `assets/paintings/SURSE.md`).
 - **HUD**: cronometrul Caravanei stă dreapta-jos (pe telefon dreapta-sus); sus-centru apar doar evenimentele, temporar.
+- **Robux** (`MonetizationConfig`, `MonetizationService`): nu se vând bani, noroc, mutații sau protecție la furt. `PurchaseId` și recompensa stau în același profil, iar chitanța se confirmă doar după salvare; ce nu poate fi acordat devine jeton gratuit (`jetoane`). Pass-urile deținute sunt atribute puse de server (`Pass_<id>`). `robuxId = 0` = buton ascuns în joc, cumpărare simulată în Studio.
+- **Reroll-ul cu Robux** e obiect aleatoriu plătit: șansele se arată înainte de plată (fereastra „Sanse”) și nu se vinde unde `PolicyService` îl interzice. Orice schimbare de șanse se face doar în `ItemsConfig`/`CaravanConfig`, de unde citește și fereastra.
+- **Briza chemată** merge în paralel cu evenimentele (nu oprește unul rar) și nu se adună cu briza naturală, ci o prelungește (maximum 10 minute).
 - **Comenzi de test în Studio** (chat): `/tot`, `/tema WhiteMarble`, `/event Umiditate`, `/bani 5000`, `/gata`.
 - Fără suprafețe coplanare (z-fighting). Ferestrele cu liste nu se rotesc la animație (Roblox nu mai decupează conținutul).
 

@@ -238,7 +238,13 @@ end
 ------------------------------------------------------------------
 -- Banner eveniment de mediu
 ------------------------------------------------------------------
-local function onEnvironment(id: string?, endsAt: number)
+local shownEnv: string? = nil
+
+local function onEnvironment(id: string?)
+	if id and id == shownEnv then
+		return -- acelasi eveniment, prelungit: se schimba doar cronometrul
+	end
+	shownEnv = id
 	if not id then
 		C.popOut(envBanner)
 		return
@@ -254,7 +260,7 @@ local function onEnvironment(id: string?, endsAt: number)
 	SoundController.play("Event")
 	task.spawn(function()
 		while ClientState.environment == id and envBanner.Visible do
-			envTimer.Text = C.formatTime(endsAt - workspace:GetServerTimeNow())
+			envTimer.Text = C.formatTime(ClientState.environmentEndsAt - workspace:GetServerTimeNow())
 			task.wait(0.5)
 		end
 	end)
@@ -357,7 +363,7 @@ function HUD.Start()
 	ClientState.Notified:Connect(HUD.toast)
 	ClientState.EnvironmentChanged:Connect(onEnvironment)
 	if ClientState.environment then
-		onEnvironment(ClientState.environment, ClientState.environmentEndsAt)
+		onEnvironment(ClientState.environment)
 	end
 
 	-- numere 1-9 pentru selectie rapida

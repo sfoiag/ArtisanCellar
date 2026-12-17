@@ -109,6 +109,29 @@ function AgingService.findPlaced(data: PlayerData, uid: string): (PlacedItem?, n
 	return nil, nil
 end
 
+-- Cat mai are produsul pana e gata, la viteza de acum (nil = nu se matureaza)
+function AgingService.secondsLeft(player: Player, uid: string): number?
+	local data = DataService.get(player)
+	local p = data and AgingService.findPlaced(data, uid)
+	local def = p and ItemsConfig.ById[p.itemId]
+	if not p or not def or p.blocat or p.progres >= def.timpMaturare then
+		return nil
+	end
+	return (def.timpMaturare - p.progres) / AgingService.getSpeed(player)
+end
+
+-- Duce timerul la 100%, fara alt efect (mutatiile raman cele de pana acum)
+function AgingService.finish(player: Player, uid: string): boolean
+	local data = DataService.get(player)
+	local p = data and AgingService.findPlaced(data, uid)
+	if not p or not AgingService.secondsLeft(player, uid) then
+		return false
+	end
+	p.progres = ItemsConfig.ById[p.itemId].timpMaturare
+	AgingService.refreshModel(player, p)
+	return true
+end
+
 -- Scoate produsul de pe raft (folosit la recoltare). Nu sincronizeaza.
 function AgingService.removePlaced(player: Player, data: PlayerData, uid: string): PlacedItem?
 	local p, i = AgingService.findPlaced(data, uid)

@@ -16,6 +16,7 @@ local EnvironmentConfig = require(Config.EnvironmentConfig)
 local DropsConfig = require(Config.DropsConfig)
 local BoardsConfig = require(Config.BoardsConfig)
 local UpgradesPlusConfig = require(Config.UpgradesPlusConfig)
+local MonetizationConfig = require(Config.MonetizationConfig)
 
 export type Lang = string -- "ro" | "en"
 
@@ -192,9 +193,29 @@ local STRINGS: { [string]: { ro: string, en: string } } = {
 
 	-- Ranguri si imbunatatiri
 	rank_title = { ro = "{rank}", en = "{rank}" },
+	rank_title_vip = { ro = "👑 Patron · {rank}", en = "👑 Patron · {rank}" },
 	n_rank_up = { ro = "Rang nou: {rank}!", en = "New rank: {rank}!" },
 	ann_rank = { ro = "{name} a ajuns {rank}!", en = "{name} is now a {rank}!" },
 	n_upgrade_bought = { ro = "{upgrade} e acum în pivnița ta!", en = "{upgrade} is now in your cellar!" },
+
+	-- Cumparaturi cu Robux ({price} = simbolul si pretul)
+	btn_reroll_robux = { ro = "Reroll ({price})", en = "Reroll ({price})" },
+	btn_finish = { ro = "Finalizează ({price})", en = "Finish now ({price})" },
+	btn_breeze = { ro = "Cheamă Briza ({price})", en = "Call the Breeze ({price})" },
+	breeze_more = { ro = "{time} · +2 min ({price})", en = "{time} · +2 min ({price})" },
+	price_free = { ro = "gratis", en = "free" },
+	robux_owned = { ro = "✔ Al tău", en = "✔ Yours" },
+	win_odds = { ro = "Șanse la Reroll", en = "Reroll Odds" },
+	odds_info = { ro = "Stocul tău se schimbă pe loc. Fiecare marfă are șansa ei, separat de celelalte. Orice cantitate din interval e la fel de probabilă.", en = "Your stock changes at once. Each good has its own separate chance. Every amount in the range is equally likely." },
+	odds_line = { ro = "Apare {yes}% · nu apare {no}%", en = "In stock {yes}% · not in stock {no}%" },
+	odds_one = { ro = "1 buc.", en = "1 pc" },
+	odds_range = { ro = "{min}-{max} buc.", en = "{min}-{max} pcs" },
+	ann_breeze = { ro = "<b>{name}</b> a adus Briza Caldă!", en = "<b>{name}</b> brought the Warm Breeze!" },
+	n_breeze_max = { ro = "Briza e deja la maximul de 10 minute.", en = "The breeze is already at its 10 minute maximum." },
+	n_robux_thanks = { ro = "Mulțumim! {robux}", en = "Thank you! {robux}" },
+	n_robux_token = { ro = "{robux}: păstrat, data viitoare e gratis!", en = "{robux}: saved, your next one is free!" },
+	n_robux_soon = { ro = "Disponibil în curând.", en = "Coming soon." },
+	n_robux_region = { ro = "Nu e disponibil în regiunea ta.", en = "Not available in your region." },
 
 	-- Piedestalul de muzeu
 	showcase = { ro = "Piedestalul de Onoare", en = "Showcase Pedestal" },
@@ -282,6 +303,8 @@ local function lookupDef(kind: string, id: string): any
 		return BoardsConfig.ById[id]
 	elseif kind == "upgrade" then
 		return UpgradesPlusConfig.MicroclimateById[id] or UpgradesPlusConfig.SpiritsById[id] or UpgradesPlusConfig.TrapsById[id] or UpgradesPlusConfig.ThemesById[id]
+	elseif kind == "robux" then
+		return MonetizationConfig.ById[id]
 	elseif kind == "rank" then
 		for _, r in UpgradesPlusConfig.Ranks do
 			if r.id == id then

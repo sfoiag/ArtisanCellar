@@ -59,8 +59,12 @@ local function previewData(): PlayerData
 		cellarTheme = UpgradesPlusConfig.DefaultTheme,
 		unlockedThemes = { UpgradesPlusConfig.DefaultTheme },
 		showcaseItem = nil,
+		showcaseItem2 = nil,
 		activeTraps = {},
 		shopRerollCount = 0,
+		robuxReroll = 0,
+		jetoane = {},
+		achizitii = {},
 		lifetimeEarned = 0,
 	}
 end

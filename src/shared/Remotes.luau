@@ -32,6 +32,7 @@ local EVENTS = {
 	"RerollShop", -- ()
 	"BuyUpgrade", -- (id din UpgradesPlusConfig)
 	"SetTheme", -- (id tema detinuta)
+	"RobuxRequest", -- (id din MonetizationConfig | "InstantFinishItem", uid produs)
 	"SellProduct", -- (uid)
 	"SellAll", -- ()
 	"UpgradeShelf", -- ()

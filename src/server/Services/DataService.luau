@@ -25,6 +25,7 @@ local DataService = {}
 local profiles: { [Player]: PlayerData } = {}
 local loadedCallbacks: { (Player, PlayerData) -> () } = {}
 local changedCallbacks: { (Player, PlayerData) -> () } = {}
+local releasing: { [Player]: boolean } = {}
 local releasingCallbacks: { (Player, PlayerData) -> () } = {}
 local store: DataStore? = nil
 local memoryMode = false
@@ -65,8 +66,12 @@ local function defaultData(): PlayerData
 		cellarTheme = UpgradesPlusConfig.DefaultTheme,
 		unlockedThemes = { UpgradesPlusConfig.DefaultTheme },
 		showcaseItem = nil,
+		showcaseItem2 = nil,
 		activeTraps = {},
 		shopRerollCount = 0,
+		robuxReroll = 0,
+		jetoane = {},
+		achizitii = {},
 		lifetimeEarned = 0,
 	}
 end
@@ -171,13 +176,20 @@ local function ensureLeaderstats(player: Player): IntValue
 	return bani :: IntValue
 end
 
+-- Copia trimisa clientului, fara lista de cumparaturi
+local function view(data: PlayerData): PlayerData
+	local copy = table.clone(data)
+	copy.achizitii = {}
+	return copy
+end
+
 function DataService.sync(player: Player)
 	local data = profiles[player]
 	if not data then
 		return
 	end
 	ensureLeaderstats(player).Value = math.floor(data.bani)
-	Remotes.event("DataSync"):FireClient(player, data)
+	Remotes.event("DataSync"):FireClient(player, view(data))
 end
 
 ------------------------------------------------------------------
@@ -240,6 +252,9 @@ function DataService.save(player: Player, release: boolean?): boolean
 	local data = profiles[player]
 	if not data then
 		return false
+	end
+	if releasing[player] and not release then
+		return false -- iesirea salveaza deja: o salvare tarzie ar reface lock-ul
 	end
 	data.lastLogoutTimestamp = os.time()
 	local lostLock = false
@@ -337,8 +352,10 @@ local function release(player: Player)
 			warn("[DataService] releasing cb: ", err)
 		end
 	end
+	releasing[player] = true
 	DataService.save(player, true)
 	profiles[player] = nil
+	releasing[player] = nil
 end
 
 function DataService.Init()
@@ -355,7 +372,8 @@ function DataService.Init()
 		while not profiles[player] and t < 15 and player.Parent do
 			t += task.wait(0.25)
 		end
-		return profiles[player]
+		local data = profiles[player]
+		return if data then view(data) else nil
 	end
 end
 

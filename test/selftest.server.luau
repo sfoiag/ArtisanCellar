@@ -493,6 +493,105 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 			cmd:FireClient(player, "look", c.origin * CFrame.lookAt(cp + off, cp)) task.wait(1.2) shot(nme)
 		end
 		cmd:FireClient(player, "look", c.origin * CFrame.lookAt(Vector3.new(0, 8.2, -27), Vector3.new(0, 7.6, -40))) task.wait(1.2) shot("mantel")
+		-- cumparaturi cu Robux
+		local Mon = require(S.MonetizationService)
+		local MC = require(Shared.Config.MonetizationConfig)
+		local Show2 = require(S.ShowcaseService)
+		local G, L8 = Enum.ProductPurchaseDecision.PurchaseGranted, Enum.ProductPurchaseDecision.NotProcessedYet
+		cmd:FireClient(player, "look", nil)
+		data.jetoane, data.achizitii, data.plasate = {}, {}, {}
+		MC.ById.CaravanRerollRobux.robuxId = 9002 MC.ById.SkipSmall.robuxId = 9003 MC.ById.SummonWarmBreeze.robuxId = 9001
+		local function receipt(product, id, user)
+			return Mon.processReceipt({ PurchaseId = id, PlayerId = user or player.UserId, ProductId = product, CurrencySpent = 1 })
+		end
+		waitFor(function() return 300 - workspace:GetServerTimeNow() % 300 > 25 end, 30)
+		Data.mutate(player, function() end)
+		data.bani = 500 fire("RerollShop")
+		local coin, paid = data.shopRerollCount, data.robuxReroll
+		check("reroll receipt granted", receipt(9002, "r1") == G and data.robuxReroll == paid + 1)
+		check("coin reroll price untouched", data.shopRerollCount == coin and coin >= 1)
+		check("same receipt twice grants once", receipt(9002, "r1") == G and data.robuxReroll == paid + 1)
+		check("unknown product / absent player wait", receipt(777, "r2") == L8 and receipt(9002, "r3", 12345) == L8 and #data.achizitii == 1)
+		local realSave = Data.save
+		Data.save = function() return false end
+		check("failed save is not confirmed", receipt(9002, "r4") == L8)
+		Data.save = realSave
+		check("retry confirms without a second grant", receipt(9002, "r4") == G and data.robuxReroll == paid + 2)
+		-- saritura
+		MC.ById.SkipSmall.robuxId = 0
+		local function put(slot)
+			data.inventarBaze.StrawberryJam = 5
+			cmd:FireClient(player, "fire", "VisitCellar", player.UserId) task.wait(0.8)
+			player.Character:PivotTo(Cellar.slotCFrame(c, 1, slot) * CFrame.new(0, 3, -5)) task.wait(0.4)
+			cmd:FireClient(player, "fire", "PlaceItem", "StrawberryJam", { 1, slot })
+			return waitFor(function() for _, p in data.plasate do if p.slotIndex == slot then return p end end end, 4)
+		end
+		local a1 = put(1)
+		cmd:FireClient(player, "select", a1.uid) task.wait(0.6) shot("finish")
+		task.wait(0.6)
+		local other = put(2)
+		fire("RobuxRequest", "InstantFinishItem", { a1.uid })
+		check("skip finishes only the chosen product", a1.progres == Items.ById.StrawberryJam.timpMaturare and #a1.mutatii == 0 and other.progres < a1.progres, other.progres)
+		local realGrant = Mon.grant
+		Mon.grant = function() return true end
+		local n2 = #data.achizitii
+		fire("RobuxRequest", "InstantFinishItem", { other.uid })
+		Mon.grant = realGrant
+		Aging.removePlaced(player, data, other.uid)
+		check("product gone before payment: free token", Mon.grant(player, "SkipSmall", "s2") and data.jetoane.SkipSmall == 1 and #data.achizitii == n2 + 1)
+		local third = put(3)
+		fire("RobuxRequest", "InstantFinishItem", { third.uid })
+		check("token used instead of Robux", third.progres == Items.ById.StrawberryJam.timpMaturare and data.jetoane.SkipSmall == nil and #data.achizitii == n2 + 1)
+		fire("RobuxRequest", "InstantFinishItem", { "nope" }) fire("RobuxRequest", "SkipLarge") fire("RobuxRequest", 5) fire("RobuxRequest", "nope")
+		check("bad requests ignored", #data.achizitii == n2 + 1 and next(data.jetoane) == nil)
+		check("price tiers", MC.skipFor(900).id == "SkipSmall" and MC.skipFor(901).id == "SkipMedium" and MC.skipFor(7201).id == "SkipLarge" and MC.freeSkip({ SkipSmall = 1 }, "SkipLarge") == nil)
+		-- briza
+		Env.trigger("Umiditate") task.wait(1)
+		local sp = Aging.getSpeed(player)
+		check("breeze receipt", receipt(9001, "b1") == G and math.abs(Aging.getSpeed(player) - sp - 0.25) < 0.001, Aging.getSpeed(player))
+		check("running event is not cancelled", Env.getCurrent() and Env.getCurrent().id == "Umiditate" and workspace:GetAttribute("Environment") == "Umiditate")
+		for k = 2, 5 do receipt(9001, "b" .. k) end
+		local left = workspace:GetAttribute("BreezeUntil") - workspace:GetServerTimeNow()
+		check("breeze stacks to 10 minutes", left > 590 and left <= 601 and math.abs(Aging.getSpeed(player) - sp - 0.25) < 0.001, left)
+		check("over the limit: token", not Env.canSummonBreeze() and receipt(9001, "b6") == G and data.jetoane.SummonWarmBreeze == 1)
+		data.jetoane = {} Env.trigger("Briza")
+		task.wait(0.5) check("breeze announced", announced.ann_breeze)
+		shot("breeze")
+		-- pass-uri
+		MC.ById.SummonWarmBreeze.robuxId = 0 MC.ById.CaravanRerollRobux.robuxId = 0
+		data.unlockedThemes, data.cellarTheme = { "DefaultStone" }, "DefaultStone"
+		data.bani = 1e6
+		fire("BuyUpgrade", "RoyalManor") fire("SetTheme", "NightGarden")
+		check("exclusive themes refused without the pass", data.cellarTheme == "DefaultStone" and data.bani == 1e6 and #data.unlockedThemes == 1)
+		cmd:FireClient(player, "open", "Pivnita", "tab_themes") task.wait(0.8) shot("ui_robux_themes") cmd:FireClient(player, "open", "Pivnita") task.wait(0.8)
+		cmd:FireClient(player, "open", "Magazin") task.wait(0.8) shot("ui_robux_shop") cmd:FireClient(player, "open", "Sanse") task.wait(0.8) shot("ui_odds") cmd:FireClient(player, "open", "Sanse") task.wait(0.8)
+		check("no VIP extras yet", not c.model:FindFirstChild("Showcase2") and not c.model:GetAttribute("VIP"))
+		for _, id in { "RoyalManor", "NightGarden" } do
+			fire("RobuxRequest", "Theme_" .. id)
+			check(id .. " pass applies the theme", data.cellarTheme == id and c.model:FindFirstChild("ThemeProps") and c.model.ThemeProps:GetAttribute("Theme") == id)
+			view(id, Vector3.new(6, 6.5, 37), Vector3.new(-2, 4, 0))
+			view(id .. "2", Vector3.new(-6, 4, 0), Vector3.new(-17, 3, -7.6), 0.6)
+			view(id .. "3", Vector3.new(0, 4.5, -8), Vector3.new(0, 9, -40), 0.6)
+		end
+		fire("SetTheme", "DefaultStone")
+		check("classic look and lights restored", not c.model:FindFirstChild("ThemeProps") and c.model.Decor:FindFirstChild("LightCore", true).PointLight.Color == Color3.fromHex("FFE0B8"))
+		fire("RobuxRequest", "VIP_Patron")
+		local second = waitFor(function() return c.model:FindFirstChild("Showcase2") end, 5)
+		check("VIP: second pedestal, sign, title", second and c.model:GetAttribute("VIP") and player.Character.Head.RankTitle.TextLabel:FindFirstChildOfClass("UIGradient"))
+		if data.showcaseItem then Show2.take(player) end
+		give("Honey", 5555) give("Parmesan", 7777)
+		local nItems = #data.inventarProduseFinite
+		check("two products on display", Show2.place(player) and Show2.place(player, nil, 2) and data.showcaseItem and data.showcaseItem2 and data.showcaseItem.uid ~= data.showcaseItem2.uid and #data.inventarProduseFinite == nItems - 2)
+		view("vip_showcase", Vector3.new(6, 6.5, 24), Vector3.new(0, 4, -4))
+		view("vip_sign", Vector3.new(4, 8, 54), Vector3.new(0, 10, 42))
+		check("second pedestal returns its product", Show2.take(player, 2) and data.showcaseItem2 == nil and #data.inventarProduseFinite == nItems - 1)
+		player.Character:PivotTo(c.origin * CFrame.new(0, 3, 24) * CFrame.Angles(0, math.pi, 0)) task.wait(0.6)
+		cmd:FireClient(player, "look", c.origin * CFrame.lookAt(Vector3.new(3, 6, 31), Vector3.new(0, 4, 24))) task.wait(0.5)
+		cmd:FireClient(player, "fire", "BroomSwing")
+		check("golden broom in hand", waitFor(function() local b = player.Character:FindFirstChild("Broom") return b and b:FindFirstChild("GoldGlints", true) end, 2))
+		local br = require(Server.Cellar.CellarBuilder).buildBroom(c.origin * CFrame.new(1.5, 4, 26.5) * CFrame.Angles(0, 0, 0.5), Color3.new(), true)
+		br.Parent = workspace task.wait(1) shot("vip_broom") br:Destroy()
+		check("save with purchases", Data.save(player))
 	end, debug.traceback)
 	if not ok then check("no crash", false, err) end
 	print(string.format("[TEST] DONE pass=%d fail=%d", pass, fail))

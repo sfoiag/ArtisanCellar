@@ -10,6 +10,7 @@ local Types = require(Shared.Types)
 local EnvironmentConfig = require(Shared.Config.EnvironmentConfig)
 local MutationsConfig = require(Shared.Config.MutationsConfig)
 local ItemsConfig = require(Shared.Config.ItemsConfig)
+local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local UpgradesPlusConfig = require(Shared.Config.UpgradesPlusConfig)
 local Remotes = require(Shared.Remotes)
 
@@ -47,10 +48,48 @@ local function pickWeighted(): EnvironmentEventDef
 	return EnvironmentConfig.List[1]
 end
 
+-- Briza chemata cu Robux merge in paralel cu evenimentele obisnuite (nu opreste unul rar)
+local BREEZE = MonetizationConfig.Breeze
+local breezeUntil = 0
+local breezeOn = false
+
+local function breezeActive(): boolean
+	return breezeUntil > workspace:GetServerTimeNow()
+end
+
+-- Ce se vede pe ecran: evenimentul curent sau, in lipsa lui, briza chemata
+local function shown(): (string?, number)
+	if breezeActive() and (not current or current.id == BREEZE.eveniment) then
+		return BREEZE.eveniment, math.max(endsAt, breezeUntil)
+	end
+	return if current then current.id else nil, endsAt
+end
+
 local function broadcast()
-	local id = if current then current.id else nil
+	local id, ends = shown()
 	workspace:SetAttribute("Environment", id)
-	Remotes.event("EnvironmentChanged"):FireAllClients(id, endsAt)
+	Remotes.event("EnvironmentChanged"):FireAllClients(id, ends)
+end
+
+-- Momentul de la care s-ar adauga o noua briza (dupa cea in curs, naturala sau chemata)
+local function breezeBase(): number
+	local base = math.max(workspace:GetServerTimeNow(), breezeUntil)
+	return if current and current.id == BREEZE.eveniment then math.max(base, endsAt) else base
+end
+
+function EnvironmentService.canSummonBreeze(): boolean
+	return breezeBase() + BREEZE.durata - workspace:GetServerTimeNow() <= BREEZE.maxim + 1
+end
+
+function EnvironmentService.summonBreeze(): boolean
+	if not EnvironmentService.canSummonBreeze() then
+		return false
+	end
+	breezeUntil = breezeBase() + BREEZE.durata
+	breezeOn = true
+	workspace:SetAttribute("BreezeUntil", breezeUntil)
+	broadcast()
+	return true
 end
 
 -- Cine a avut produse in joc in evenimentul curent si daca a primit ceva
@@ -124,6 +163,10 @@ end
 local function runEvent(ev: EnvironmentEventDef)
 	current = ev
 	endsAt = workspace:GetServerTimeNow() + EnvironmentConfig.Duration
+	if ev.id == BREEZE.eveniment and breezeActive() then
+		breezeUntil += EnvironmentConfig.Duration -- timpul platit nu se pierde sub briza naturala
+		workspace:SetAttribute("BreezeUntil", breezeUntil)
+	end
 	broadcast()
 	while workspace:GetServerTimeNow() < endsAt and current == ev do
 		task.wait(MutationsConfig.TickInterval)
@@ -149,14 +192,25 @@ end
 
 function EnvironmentService.Init()
 	AgingService.addSpeedBonus(function()
-		return if current then current.multiplicatorViteza - 1 else 0
+		local natural = if current then current.multiplicatorViteza - 1 else 0
+		return if breezeActive() then math.max(natural, EnvironmentConfig.ById[BREEZE.eveniment].multiplicatorViteza - 1) else natural
 	end)
 end
 
 function EnvironmentService.Start()
 	DataService.onLoaded(function(player: Player)
-		if current then
-			Remotes.event("EnvironmentChanged"):FireClient(player, current.id, endsAt)
+		local id, ends = shown()
+		if id then
+			Remotes.event("EnvironmentChanged"):FireClient(player, id, ends)
+		end
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(0.5)
+			if breezeOn and not breezeActive() then
+				breezeOn = false
+				broadcast()
+			end
 		end
 	end)
 

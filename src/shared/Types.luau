@@ -72,8 +72,12 @@ export type PlayerData = {
 	cellarTheme: string,
 	unlockedThemes: { string },
 	showcaseItem: FinishedItem?,
+	showcaseItem2: FinishedItem?, -- al doilea piedestal (Patron VIP)
 	activeTraps: { string },
 	shopRerollCount: number,
+	robuxReroll: number, -- reimprospatari cu Robux in ciclul curent (nu scumpesc varianta pe bani)
+	jetoane: { [string]: number }, -- cumparaturi platite care n-au putut fi folosite: gratis data viitoare
+	achizitii: { string }, -- PurchaseId-uri deja acordate (nu ajung la client)
 	lifetimeEarned: number, -- bani castigati in total (fara schimburi); conteaza la rang
 }
 
@@ -90,6 +94,8 @@ export type UpgradeDef = {
 	alungaHoti: boolean?,
 	durata: number?, -- secunde
 	reincarcare: number?, -- secunde de pauza intre doua declansari
+	gamepass: string?, -- teme: se obtine doar prin pass-ul din MonetizationConfig
+	lumina: { flacara: Color3, lumina: Color3 }?, -- teme: culoarea felinarelor
 	aspect: { [string]: { culoare: Color3, material: Enum.Material } }?, -- teme: zona pivnitei -> infatisare
 }
 

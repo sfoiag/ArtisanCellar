@@ -167,6 +167,8 @@ local function onActivate()
 		return
 	end
 	local prod = hoveredProduct
+	local previous = ClientState.selectedProduct
+	ClientState.selectedProduct = nil
 	if prod and prod.Parent then
 		if prod:GetAttribute("Owner") ~= player.UserId then
 			ShelfVisuals.wobble(prod)
@@ -175,6 +177,7 @@ local function onActivate()
 		if prod:GetAttribute("Ready") == true then
 			Remotes.event("Harvest"):FireServer(prod:GetAttribute("Uid"))
 		else
+			ClientState.selectedProduct = if previous ~= prod then prod else nil
 			ShelfVisuals.wobble(prod)
 			SoundController.playAt("Wood", prod:GetPivot().Position, 1.2)
 		end

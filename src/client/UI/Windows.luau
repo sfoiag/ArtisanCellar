@@ -22,6 +22,7 @@ local C = require(script.Parent.Components)
 local Layout = require(script.Parent.Layout)
 local HUD = require(script.Parent.HUD)
 local BoardReveal = require(script.Parent.BoardReveal)
+local Robux = require(script.Parent.Robux)
 local ClientState = require(script.Parent.Parent.Controllers.ClientState)
 local SoundController = require(script.Parent.Parent.Controllers.SoundController)
 
@@ -34,6 +35,7 @@ local Windows = {
 	open = nil :: any,
 	close = nil :: any,
 	register = nil :: any,
+	refresh = nil :: any,
 	bodyHeight = nil :: any,
 	rows = nil :: any,
 	grid = nil :: any,
@@ -141,6 +143,8 @@ local function render()
 	clearBody()
 	page.render(currentTab)
 end
+
+Windows.refresh = render
 
 -- INVENTAR
 pages.Inventar = {
@@ -323,13 +327,21 @@ pages.Magazin = {
 		local offset = if hasScroll then 2 else 1
 		local at = rows(#list + offset, 0.2)
 		local head = card(at(1))
-		local timer = C.label(head, "", UDim2.fromScale(0.54, 0.42), UDim2.fromScale(0.03, 0.12), Theme.Cerneala, Theme.Font)
+		local paid = Robux.canReroll()
+		local textW = if paid then 0.4 else 0.54
+		local timer = C.label(head, "", UDim2.fromScale(textW, 0.42), UDim2.fromScale(0.03, 0.12), Theme.Cerneala, Theme.Font)
 		timer.TextXAlignment = Enum.TextXAlignment.Left
-		C.label(head, Locale.t("restock_hint"), UDim2.fromScale(0.54, 0.28), UDim2.fromScale(0.03, 0.58), Theme.Stejar, Theme.FontText).TextXAlignment = Enum.TextXAlignment.Left
+		C.label(head, Locale.t("restock_hint"), UDim2.fromScale(textW, 0.28), UDim2.fromScale(0.03, 0.58), Theme.Stejar, Theme.FontText).TextXAlignment = Enum.TextXAlignment.Left
 		local cost = CaravanConfig.RerollCost(shopRerolls)
-		smallButton(head, `🔄 {Locale.t("btn_restock")}\n{C.formatMoney(cost)} 💰`, UDim2.fromScale(0.36, 0.74), UDim2.fromScale(0.61, 0.13), function()
+		smallButton(head, `🔄 {Locale.t("btn_restock")}\n{C.formatMoney(cost)} 💰`, UDim2.fromScale(if paid then 0.27 else 0.36, 0.74), UDim2.fromScale(if paid then 0.445 else 0.61, 0.13), function()
 			Remotes.event("RerollShop"):FireServer()
 		end, if d.bani >= cost then Theme.Cupru else Theme.PiatraInchisa)
+		if paid then
+			-- intai sansele, apoi plata
+			smallButton(head, Locale.t("btn_reroll_robux", { price = Robux.price("CaravanRerollRobux") }), UDim2.fromScale(0.245, 0.74), UDim2.fromScale(0.735, 0.13), function()
+				Windows.open("Sanse")
+			end, Theme.Salvie)
+		end
 		if hasScroll then
 			local f = card(at(2))
 			C.stroke(f, Theme.Auriu, 2.5)

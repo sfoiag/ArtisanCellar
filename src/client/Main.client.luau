@@ -20,9 +20,11 @@ local ORDER = {
 	"Layout",
 	"HUD",
 	"RankBarHUD",
+	"Robux",
 	"BoardReveal",
 	"Windows",
 	"CellarExtrasUI",
+	"RobuxUI",
 	"CaravanHUD",
 }
 

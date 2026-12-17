@@ -65,7 +65,7 @@ function ExtrasService.buy(p: Player, id: any)
 		return
 	end
 	local def, owned = find(data, id)
-	if not def or table.find(owned, id) then
+	if not def or def.gamepass or table.find(owned, id) then
 		return
 	end
 	if data.bani < def.pret then
@@ -85,7 +85,12 @@ end
 
 function ExtrasService.setTheme(p: Player, id: any)
 	local data = allowed(p, id)
-	if not data or not Config.ThemesById[id] or data.cellarTheme == id or not table.find(data.unlockedThemes, id) then
+	local def = Config.ThemesById[id]
+	if not data or not def or data.cellarTheme == id then
+		return
+	end
+	local owned = if def.gamepass then p:GetAttribute("Pass_" .. def.gamepass) == true else table.find(data.unlockedThemes, id) ~= nil
+	if not owned then
 		return
 	end
 	DataService.mutate(p, function(d)

@@ -18,8 +18,34 @@ local CellarBuilder = require(script.Parent.Parent.Cellar.CellarBuilder)
 local PropsBuilder = require(script.Parent.Parent.Cellar.PropsBuilder)
 
 type FinishedItem = Types.FinishedItem
+type PlayerData = Types.PlayerData
+type Stand = { model: string, spot: string, get: (PlayerData) -> FinishedItem?, set: (PlayerData, FinishedItem?) -> () }
 
 local ShowcaseService = {}
+
+-- 1 = piedestalul fiecaruia, 2 = cel al Patronului VIP
+local STANDS: { Stand } = {
+	{
+		model = "Showcase",
+		spot = "Showcase",
+		get = function(d)
+			return d.showcaseItem
+		end,
+		set = function(d, item)
+			d.showcaseItem = item
+		end,
+	},
+	{
+		model = "Showcase2",
+		spot = "Showcase2",
+		get = function(d)
+			return d.showcaseItem2
+		end,
+		set = function(d, item)
+			d.showcaseItem2 = item
+		end,
+	},
+}
 
 local function notify(p: Player, key: string, args: { [string]: any }?, kind: string)
 	Remotes.event("Notify"):FireClient(p, key, args, kind)
@@ -76,10 +102,11 @@ local function plaque(item: FinishedItem, owner: string, parent: BasePart)
 end
 
 -- Reconstruieste ce se vede pe piedestal
-function ShowcaseService.refresh(player: Player)
+function ShowcaseService.refresh(player: Player, index: number?)
+	local which = STANDS[index or 1]
 	local data = DataService.get(player)
 	local c = CellarService.get(player)
-	local stand = c and c.model:FindFirstChild("Showcase")
+	local stand = c and c.model:FindFirstChild(which.model)
 	local spot = stand and stand:FindFirstChild("Spot") :: BasePart?
 	if not data or not stand or not spot then
 		return
@@ -88,7 +115,7 @@ function ShowcaseService.refresh(player: Player)
 	if old then
 		old:Destroy()
 	end
-	local item = data.showcaseItem
+	local item = which.get(data)
 	local prompt = spot:FindFirstChild("ShowcasePrompt")
 	if prompt then
 		CellarBuilder.localize(prompt, "ActionText", if item then "showcase_take" else "showcase_put")
@@ -116,9 +143,10 @@ function ShowcaseService.refresh(player: Player)
 end
 
 -- Expune produsul cu uid-ul dat sau, fara uid, cel mai valoros din inventar
-function ShowcaseService.place(player: Player, uid: string?): boolean
+function ShowcaseService.place(player: Player, uid: string?, index: number?): boolean
+	local which = STANDS[index or 1]
 	local data = DataService.get(player)
-	if not data or data.showcaseItem or player:GetAttribute("InTrade") then
+	if not data or which.get(data) or player:GetAttribute("InTrade") then
 		return false
 	end
 	local at: number? = nil
@@ -139,61 +167,75 @@ function ShowcaseService.place(player: Player, uid: string?): boolean
 	local item = data.inventarProduseFinite[at]
 	DataService.mutate(player, function(d)
 		table.remove(d.inventarProduseFinite, at)
-		d.showcaseItem = item
+		which.set(d, item)
 	end)
-	ShowcaseService.refresh(player)
+	ShowcaseService.refresh(player, index)
 	notify(player, "n_showcase_on", { item = item.itemId }, "success")
 	return true
 end
 
-function ShowcaseService.take(player: Player): boolean
+function ShowcaseService.take(player: Player, index: number?): boolean
+	local which = STANDS[index or 1]
 	local data = DataService.get(player)
-	local item = data and data.showcaseItem
+	local item = data and which.get(data)
 	if not item or player:GetAttribute("InTrade") then
 		return false
 	end
 	DataService.mutate(player, function(d)
-		d.showcaseItem = nil
+		which.set(d, nil)
 		table.insert(d.inventarProduseFinite, item)
 	end)
-	ShowcaseService.refresh(player)
+	ShowcaseService.refresh(player, index)
 	notify(player, "n_showcase_off", { item = item.itemId }, "info")
 	return true
 end
 
-function ShowcaseService.Start()
-	DataService.onLoaded(function(player: Player, data: Types.PlayerData)
-		while player.Parent and not CellarService.get(player) do
-			task.wait(0.1)
-		end
-		local c = CellarService.get(player)
-		if not c then
+local function setup(player: Player, data: PlayerData, index: number)
+	while player.Parent and not CellarService.get(player) do
+		task.wait(0.1)
+	end
+	local c = CellarService.get(player)
+	local which = STANDS[index]
+	if not c or c.model:FindFirstChild(which.model) then
+		return
+	end
+	local spot = PropsBuilder.buildShowcase(c.model, c.origin, which.spot)
+	-- in primul minut nimic nu acopera Mostenirea Maestrului
+	while player.Parent and not data.hookFacut do
+		task.wait(1)
+	end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "ShowcasePrompt"
+	prompt.HoldDuration = 0.4
+	prompt.MaxActivationDistance = 8
+	prompt.RequiresLineOfSight = false
+	CellarBuilder.localize(prompt, "ObjectText", "showcase")
+	prompt:AddTag("OwnerPrompt")
+	prompt.Parent = spot
+	prompt.Triggered:Connect(function(p: Player)
+		if p ~= player then
 			return
 		end
-		local spot = PropsBuilder.buildShowcase(c.model, c.origin)
-		-- in primul minut nimic nu acopera Mostenirea Maestrului
-		while player.Parent and not data.hookFacut do
-			task.wait(1)
+		if which.get(data) then
+			ShowcaseService.take(player, index)
+		else
+			ShowcaseService.place(player, nil, index)
 		end
-		local prompt = Instance.new("ProximityPrompt")
-		prompt.Name = "ShowcasePrompt"
-		prompt.HoldDuration = 0.4
-		prompt.MaxActivationDistance = 8
-		prompt.RequiresLineOfSight = false
-		CellarBuilder.localize(prompt, "ObjectText", "showcase")
-		prompt:AddTag("OwnerPrompt")
-		prompt.Parent = spot
-		prompt.Triggered:Connect(function(p: Player)
-			if p ~= player then
-				return
-			end
-			if data.showcaseItem then
-				ShowcaseService.take(player)
-			else
-				ShowcaseService.place(player)
-			end
-		end)
-		ShowcaseService.refresh(player)
+	end)
+	ShowcaseService.refresh(player, index)
+end
+
+-- Al doilea piedestal (Patron VIP)
+function ShowcaseService.addSecond(player: Player)
+	local data = DataService.get(player)
+	if data then
+		setup(player, data, 2)
+	end
+end
+
+function ShowcaseService.Start()
+	DataService.onLoaded(function(player: Player, data: PlayerData)
+		setup(player, data, 1)
 	end)
 end
 
