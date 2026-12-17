@@ -193,7 +193,7 @@ local STRINGS: { [string]: { ro: string, en: string } } = {
 
 	-- Ranguri si imbunatatiri
 	rank_title = { ro = "{rank}", en = "{rank}" },
-	rank_title_vip = { ro = "👑 Patron · {rank}", en = "👑 Patron · {rank}" },
+	rank_title_vip = { ro = "👑 [PATRON] {rank}", en = "👑 [PATRON] {rank}" },
 	n_rank_up = { ro = "Rang nou: {rank}!", en = "New rank: {rank}!" },
 	ann_rank = { ro = "{name} a ajuns {rank}!", en = "{name} is now a {rank}!" },
 	n_upgrade_bought = { ro = "{upgrade} e acum în pivnița ta!", en = "{upgrade} is now in your cellar!" },

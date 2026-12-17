@@ -12,14 +12,15 @@ local CellarController = require(script.Parent.CellarController)
 
 local AtmosphereController = {}
 
-type Sway = { model: Model, base: CFrame, speed: number, angle: number, phase: number }
+type Sway = { model: Model, base: CFrame, speed: number, angle: number, phase: number, bob: number }
 local swaying: { [Instance]: Sway } = {}
 
-local function track(tag: string, speed: number, angle: number)
+-- bob = cat urca si coboara (felinarele plutitoare)
+local function track(tag: string, speed: number, angle: number, bob: number?)
 	local function add(inst: Instance)
 		if inst:IsA("Model") and inst.PrimaryPart then
 			local base = inst:GetPivot()
-			swaying[inst] = { model = inst, base = base, speed = speed, angle = math.rad(angle), phase = base.Position.X * 0.37 }
+			swaying[inst] = { model = inst, base = base, speed = speed, angle = math.rad(angle), phase = base.Position.X * 0.37 + base.Position.Z * 0.21, bob = bob or 0 }
 		end
 	end
 	CollectionService:GetInstanceAddedSignal(tag):Connect(add)
@@ -34,6 +35,7 @@ end
 function AtmosphereController.Start()
 	track("Pendulum", math.pi, 5)
 	track("SwayLantern", 1.1, 5)
+	track("FloatLantern", 0.9, 3, 0.4)
 
 	local blend = 0 -- 0 = pivnita, 1 = afara
 	local applied = -1
@@ -48,7 +50,7 @@ function AtmosphereController.Start()
 			if m.Parent == nil then
 				swaying[m] = nil
 			elseif (s.base.Position - cam.CFrame.Position).Magnitude < 90 then
-				s.model:PivotTo(s.base * CFrame.Angles(0, 0, math.sin(t * s.speed + s.phase) * s.angle))
+				s.model:PivotTo(s.base * CFrame.new(0, math.sin(t * s.speed * 0.8 + s.phase * 2) * s.bob, 0) * CFrame.Angles(0, 0, math.sin(t * s.speed + s.phase) * s.angle))
 			end
 		end
 
