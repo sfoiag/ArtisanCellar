@@ -536,7 +536,7 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 			view("sign_down", Vector3.new(-9, 6, -31), Vector3.new(-13.95, 6.5, -41))
 			view("sign_up", Vector3.new(9, 6, -31), Vector3.new(13.95, 6.5, -41))
 			view("fountain_path", Vector3.new(-6, 7, -16), Vector3.new(-12, 2, -40))
-			view("deep_posts", Vector3.new(7, -13, -26), Vector3.new(7, -13.5, -41))
+			view("deep_posts", Vector3.new(10, -13, -24), Vector3.new(10, -12.5, -41))
 			data.unlockedFloors = { basement = false, upperGallery = false }
 			Cellar.refreshFloors(player) Cellar.rebuildShelves(player)
 		end
