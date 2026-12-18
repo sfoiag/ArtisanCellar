@@ -857,6 +857,8 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 		cmd:FireClient(player, "look", nil)
 		data.jetoane, data.achizitii, data.plasate = {}, {}, {}
 		MC.ById.CaravanRerollRobux.robuxId = 9002 MC.ById.SkipSmall.robuxId = 9003 MC.ById.SummonWarmBreeze.robuxId = 9001
+		for _, k in { "VIP_Patron", "Theme_RoyalManor", "Theme_NightGarden" } do MC.ById[k].robuxId = 0 end -- pass-uri simulate in test
+		check("real Robux ids set", MC.ById.VIP_Patron ~= nil and MC.ById.SkipLarge.robuxId > 0)
 		local function receipt(product, id, user)
 			return Mon.processReceipt({ PurchaseId = id, PlayerId = user or player.UserId, ProductId = product, CurrencySpent = 1 })
 		end
@@ -924,13 +926,20 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 		shot("breeze")
 		-- pass-uri
 		MC.ById.SummonWarmBreeze.robuxId = 0 MC.ById.CaravanRerollRobux.robuxId = 0
+		-- cu ID-uri reale, contul care testeaza (creatorul) detine deja pass-urile: le scoatem pentru test
+		local ownedAtJoin = player:GetAttribute("Pass_VIP_Patron") == true
+		print("[TEST] tester owns passes at join:", ownedAtJoin, player:GetAttribute("Pass_Theme_RoyalManor"), player:GetAttribute("Pass_Theme_NightGarden"))
+		player:SetAttribute("Pass_Theme_RoyalManor", nil) player:SetAttribute("Pass_Theme_NightGarden", nil)
 		data.unlockedThemes, data.cellarTheme = { "DefaultStone" }, "DefaultStone"
+		Cellar.refreshUpgrades(player)
 		data.bani = 1e6
 		fire("BuyUpgrade", "RoyalManor") fire("SetTheme", "NightGarden")
 		check("exclusive themes refused without the pass", data.cellarTheme == "DefaultStone" and data.bani == 1e6 and #data.unlockedThemes == 1)
 		cmd:FireClient(player, "open", "Pivnita", "tab_themes") task.wait(0.8) shot("ui_robux_themes") cmd:FireClient(player, "open", "Pivnita") task.wait(0.8)
 		cmd:FireClient(player, "open", "Magazin") task.wait(0.8) shot("ui_robux_shop") cmd:FireClient(player, "open", "Sanse") task.wait(0.8) shot("ui_odds") cmd:FireClient(player, "open", "Sanse") task.wait(0.8)
-		check("no VIP extras yet", not c.model:FindFirstChild("Showcase2") and not c.model:GetAttribute("VIP"))
+		if not ownedAtJoin then
+			check("no VIP extras yet", not c.model:FindFirstChild("Showcase2") and not c.model:GetAttribute("VIP"))
+		end
 		for _, id in { "RoyalManor", "NightGarden" } do
 			fire("RobuxRequest", "Theme_" .. id)
 			check(id .. " pass applies the theme", data.cellarTheme == id and c.model:FindFirstChild("ThemeProps") and c.model.ThemeProps:GetAttribute("Theme") == id)

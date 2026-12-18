@@ -16,7 +16,7 @@ export type RobuxDef = {
 local Passes: { RobuxDef } = {
 	{
 		id = "VIP_Patron",
-		robuxId = 0,
+		robuxId = 2129230984,
 		pret = 199,
 		nume = "Patron VIP",
 		numeEn = "VIP Patron",
@@ -25,7 +25,7 @@ local Passes: { RobuxDef } = {
 	},
 	{
 		id = "Theme_RoyalManor",
-		robuxId = 0,
+		robuxId = 2129026990,
 		pret = 149,
 		nume = "Conac Regal",
 		numeEn = "Royal Manor",
@@ -35,7 +35,7 @@ local Passes: { RobuxDef } = {
 	},
 	{
 		id = "Theme_NightGarden",
-		robuxId = 0,
+		robuxId = 2131448922,
 		pret = 149,
 		nume = "Grădina de Noapte",
 		numeEn = "Night Garden",
@@ -48,7 +48,7 @@ local Passes: { RobuxDef } = {
 local Products: { RobuxDef } = {
 	{
 		id = "SummonWarmBreeze",
-		robuxId = 0,
+		robuxId = 3747726490,
 		pret = 39,
 		nume = "Cheamă Briza Caldă",
 		numeEn = "Summon Warm Breeze",
@@ -57,7 +57,7 @@ local Products: { RobuxDef } = {
 	},
 	{
 		id = "CaravanRerollRobux",
-		robuxId = 0,
+		robuxId = 3747726676,
 		pret = 29,
 		nume = "Marfă nouă la Caravană",
 		numeEn = "Caravan Restock",
@@ -66,7 +66,7 @@ local Products: { RobuxDef } = {
 	},
 	{
 		id = "SkipSmall",
-		robuxId = 0,
+		robuxId = 3747726898,
 		pret = 15,
 		nume = "Finalizare (până la 15 min)",
 		numeEn = "Instant Finish (up to 15 min)",
@@ -76,7 +76,7 @@ local Products: { RobuxDef } = {
 	},
 	{
 		id = "SkipMedium",
-		robuxId = 0,
+		robuxId = 3747727056,
 		pret = 29,
 		nume = "Finalizare (până la 2 ore)",
 		numeEn = "Instant Finish (up to 2 h)",
@@ -86,7 +86,7 @@ local Products: { RobuxDef } = {
 	},
 	{
 		id = "SkipLarge",
-		robuxId = 0,
+		robuxId = 3747727212,
 		pret = 49,
 		nume = "Finalizare (peste 2 ore)",
 		numeEn = "Instant Finish (over 2 h)",
