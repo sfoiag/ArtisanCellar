@@ -114,6 +114,7 @@ Fără hărți goale sau blocuri gri. Construiește din cod un mediu care arată
 - **Briza chemată** merge în paralel cu evenimentele (nu oprește unul rar) și nu se adună cu briza naturală, ci o prelungește (maximum 10 minute).
 - **Comenzi de test în Studio** (chat): `/tot`, `/tema WhiteMarble`, `/event Umiditate`, `/bani 5000`, `/gata`.
 - **Etaje** (`UpgradesPlusConfig.Floors`): Galeria de Degustare (rafturi 9–10) și Crama Adâncă (rafturi 11–12, +10% viteză doar acolo, `SpeedMath.shelfBonus`). Construcția e în `FloorsBuilder`, limitele camerelor în `CellarSpace` (comun client/server: „în pivniță” înseamnă toate nivelurile deblocate). După orice schimbare în `unlockedFloors` se apelează `CellarService.refreshFloors` și `rebuildShelves`.
+- **Decor** (`DecorConfig`, `DecorService`, `DecorBuilder`, `DecorUI`): 9 obiecte doar de frumusețe, pe locuri fixe după fel (podea, covor, perete, tavan), inclusiv pe etaje. La cumpărare se așază singur pe primul loc liber; altfel stă în cufăr. Locurile noi se verifică în auto-test să nu intre în rafturi, piedestale sau îmbunătățiri.
 - Fără suprafețe coplanare (z-fighting). Ferestrele cu liste nu se rotesc la animație (Roblox nu mai decupează conținutul).
 
 ## VERIFICARE

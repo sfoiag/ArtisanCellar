@@ -489,6 +489,7 @@ local function books(parent: Instance, shelfCF: CFrame, width: number, rng: Rand
 end
 
 B.sconce, B.chandelier = sconce, chandelier
+B.grandfatherClock, B.books = grandfatherClock, books
 
 ------------------------------------------------------------------
 -- Zid cu deschideri arcuite. cf = mijlocul bazei, X de-a lungul zidului; spring = de unde incepe arcul.

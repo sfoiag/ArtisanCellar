@@ -22,6 +22,8 @@ export type ItemBase = {
 	sansaMagazin: number, -- 0..1, sansa sa apara la restock
 }
 
+export type DecorPlacement = { id: string, slot: string } -- DecorConfig: obiect si loc
+
 export type PlacedItem = {
 	uid: string,
 	itemId: string,
@@ -72,6 +74,8 @@ export type PlayerData = {
 	cellarTheme: string,
 	unlockedThemes: { string },
 	unlockedFloors: { basement: boolean, upperGallery: boolean },
+	ownedDecor: { string }, -- DecorConfig
+	placedDecor: { DecorPlacement },
 	showcaseItem: FinishedItem?,
 	showcaseItem2: FinishedItem?, -- al doilea piedestal (Patron VIP)
 	activeTraps: { string },
