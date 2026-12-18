@@ -159,6 +159,36 @@ function DecorService.place(p: Player, id: any, at: any, fromKey: any): boolean
 	return true
 end
 
+-- Vinde o bucata: din cufar (key = nil) sau una asezata (key). Primesti SellShare din pret.
+-- E o restituire, nu un castig: nu intra in baniTotal / lifetimeEarned (rangul nu se cumpara asa).
+function DecorService.sell(p: Player, id: any, key: any): boolean
+	local data = allowed(p, id)
+	if not data then
+		return false
+	end
+	local from = if type(key) == "string" then find(data, key) else nil
+	if key ~= nil and (not from or data.placedDecor[from :: number].id ~= id) then
+		return false
+	end
+	local owned, placed = DecorService.counts(data, id)
+	if owned < 1 or (not from and owned - placed < 1) then
+		return false
+	end
+	local refund = math.floor(DecorConfig.ById[id].pret * DecorConfig.SellShare)
+	DataService.mutate(p, function(d)
+		if from then
+			table.remove(d.placedDecor, find(d, key) :: number)
+		end
+		table.remove(d.ownedDecor, table.find(d.ownedDecor, id) :: number)
+		d.bani += refund
+	end)
+	if from then
+		CellarService.refreshDecor(p)
+	end
+	notify(p, "n_decor_sold", { decor = id, n = refund }, "info")
+	return true
+end
+
 local function validAt(at: any): boolean
 	if type(at) ~= "table" or #at ~= 5 then
 		return false
@@ -230,6 +260,7 @@ end
 function DecorService.Start()
 	Remotes.event("BuyDecor").OnServerEvent:Connect(DecorService.buy)
 	Remotes.event("PlaceDecor").OnServerEvent:Connect(DecorService.place)
+	Remotes.event("SellDecor").OnServerEvent:Connect(DecorService.sell)
 end
 
 return DecorService
