@@ -287,6 +287,12 @@ local STRINGS: { [string]: { ro: string, en: string } } = {
 
 	-- Anunturi pe server
 	ann_mutation = { ro = "<b>{name}</b> a recoltat {item} {mut} (x{mult})!", en = "<b>{name}</b> harvested a {mut} {item} (x{mult})!" },
+	dev_title = { ro = "Test", en = "Test" },
+	dev_all = { ro = "🎁 Tot (îmbunătățiri, etaje, decor)", en = "🎁 Everything (upgrades, floors, decor)" },
+	dev_ready = { ro = "⏩ Termină maturarea", en = "⏩ Finish aging" },
+	ann_caravan = { ro = "🐪 <b>{name}</b> a prins la Caravană: {item}!", en = "🐪 <b>{name}</b> found {item} at the Caravan!" },
+	n_caravan_rare = { ro = "Noroc mare! {item} e la Caravană pentru tine ✨", en = "Big luck! {item} is at the Caravan for you ✨" },
+	n_caravan_luck = { ro = "Nimic mitic de data asta… dar norocul tău la Caravană a crescut 🍀", en = "Nothing mythic this time… but your Caravan luck went up 🍀" },
 	ann_recipe = { ro = "<b>{name}</b> a găsit o Rețetă Pierdută: {item}!", en = "<b>{name}</b> found a Lost Recipe: {item}!" },
 
 	-- Raritati

@@ -427,6 +427,24 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 		data.bani = 1000
 		fire("RerollShop")
 		check("price back to 500 in a new cycle", data.bani == 500 and data.shopRerollCount == 1, data.bani)
+		-- noroc la Caravana: creste fara baza mitica, revine la 0 cand apare (si e anuntata)
+		data.norocCaravana = 0 announced.ann_caravan = nil
+		local grew, reset = false, false
+		for _ = 1, 60 do
+			data.bani = 1e15 data.shopRerollCount = math.min(data.shopRerollCount, 40)
+			local before = data.norocCaravana
+			cmd:FireClient(player, "fire", "RerollShop") task.wait(0.4)
+			if math.abs(data.norocCaravana - before - 0.02) < 1e-6 or (before > 0.199 and data.norocCaravana == before) then
+				grew = true
+			elseif data.norocCaravana == 0 and announced.ann_caravan then
+				reset = true
+				if grew then break end
+				announced.ann_caravan = nil
+			end
+		end
+		check("caravan luck grows a little without a mythic", grew)
+		check("a mythic resets the luck and is announced", reset)
+		data.norocCaravana = 0
 		-- pergamentul: reimprospateaza pana apare
 		for k in data.reteteDeblocate do if k ~= "StrawberryJam" and k ~= "Pickles" and k ~= "Cheddar" and k ~= "MasterWheel" then data.reteteDeblocate[k] = nil end end
 		local known = RM.recipes(data)
@@ -494,6 +512,11 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 		end
 		cmd:FireClient(player, "look", c.origin * CFrame.lookAt(Vector3.new(0, 8.2, -27), Vector3.new(0, 7.6, -40))) task.wait(1.2) shot("mantel")
 		-- cumparaturi cu Robux
+		do -- comenzile de test din chat (Studio)
+			data.bani = 100
+			cmd:FireClient(player, "fire", "DevCommand", "/bani 5000")
+			check("test panel /bani gives coins", waitFor(function() return data.bani == 5100 end, 5), data.bani)
+		end
 		do -- decorul pivnitei
 			local DC = require(Shared.Config.DecorConfig)
 			local function fire(...) cmd:FireClient(player, "fire", ...) task.wait(0.6) end

@@ -28,11 +28,16 @@ local nextRestock = 0
 
 local SCROLL = CaravanConfig.Scroll
 local rng = Random.new()
+local luckyPull: (Player, boolean) -> boolean
 
-local function roll(r: Random): { [string]: number }
+local LUCK = CaravanConfig.Luck
+
+-- bonus: noroc adunat la reimprospatari (doar pentru raritatile din LUCK); o tragere pe obiect, ca stocul sa ramana acelasi pentru acelasi seed
+local function roll(r: Random, bonus: number?): { [string]: number }
 	local stock: { [string]: number } = {}
 	for _, item in ItemsConfig.List do
-		if r:NextNumber() < item.sansaMagazin then
+		local extra = if LUCK.rarities[item.raritate] then bonus or 0 else 0
+		if r:NextNumber() < item.sansaMagazin + extra then
 			stock[item.id] = r:NextInteger(item.stocMagazin.min, item.stocMagazin.max)
 		end
 	end
@@ -68,7 +73,8 @@ local function stockFor(p: Player): { [string]: number }
 	if paid > 0 then
 		seed = seed * 128 + paid
 	end
-	local stock = if n + paid > 0 then roll(Random.new(seed)) else table.clone(globalStock)
+	local bonus = if data and data.caravana.ciclu == cycle then data.caravana.noroc else nil
+	local stock = if n + paid > 0 then roll(Random.new(seed), bonus) else table.clone(globalStock)
 	if data and RankMath.recipes(data) >= #ItemsConfig.List then
 		stock[SCROLL.id] = 0
 	end
@@ -137,6 +143,36 @@ local function buyScroll(p: Player, data: PlayerData)
 	Remotes.event("GlobalAnnounce"):FireAllClients("ann_recipe", { name = p.DisplayName, item = pick })
 end
 
+-- Dupa o reimprospatare: o baza rara anuntata tuturor si norocul revine la 0; altfel norocul creste putin
+function luckyPull(p: Player, coins: boolean): boolean
+	local data = DataService.get(p)
+	if not data then
+		return false
+	end
+	local best: string? = nil
+	for id, count in stockFor(p) do
+		local def = ItemsConfig.ById[id]
+		if count > 0 and def and LUCK.rarities[def.raritate] then
+			best = id
+		end
+	end
+	if best then
+		DataService.mutate(p, function(d)
+			d.norocCaravana = 0
+		end)
+		notify(p, "n_caravan_rare", { item = best }, "rare")
+		Remotes.event("GlobalAnnounce"):FireAllClients("ann_caravan", { name = p.DisplayName, item = best })
+		return true
+	elseif coins then
+		DataService.mutate(p, function(d)
+			d.norocCaravana = math.min(LUCK.max, d.norocCaravana + LUCK.step)
+		end)
+		notify(p, "n_caravan_luck", nil, "info")
+		return true
+	end
+	return false
+end
+
 local function onReroll(p: Player)
 	local data = DataService.get(p)
 	if not data or p:GetAttribute("InTrade") then
@@ -156,9 +192,12 @@ local function onReroll(p: Player)
 		d.bani -= cost
 		d.shopRerollCount += 1
 		d.caravana.cumparat = {}
+		d.caravana.noroc = d.norocCaravana
 	end)
 	sync(p)
-	notify(p, "n_restocked", nil, "success")
+	if not luckyPull(p, true) then
+		notify(p, "n_restocked", nil, "success")
+	end
 end
 
 -- Reimprospatare platita cu Robux: aceleasi sanse, iar pretul in bani nu creste
@@ -171,9 +210,11 @@ function CaravanService.paidReroll(p: Player): boolean
 		thisCycle(d)
 		d.robuxReroll += 1
 		d.caravana.cumparat = {}
+		d.caravana.noroc = 0 -- cu Robux: exact sansele afisate
 	end)
 	sync(p)
 	notify(p, "n_restocked", nil, "success")
+	luckyPull(p, false)
 	return true
 end
 

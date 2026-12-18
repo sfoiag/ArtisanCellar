@@ -57,6 +57,7 @@ local function defaultData(): PlayerData
 		hookFacut = false,
 		caravana = { ciclu = -1, cumparat = {} },
 		norocMutatie = 0,
+		norocCaravana = 0,
 		comenzi = {},
 		comandaSchimb = 0,
 		ultimulPlatou = "",

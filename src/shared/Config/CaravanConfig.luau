@@ -9,6 +9,15 @@ return {
 		return 500 * 2 ^ count
 	end,
 
+	-- Noroc la reimprospatare (doar cu bani): fiecare reimprospatare fara o baza rara adauga putin la
+	-- sansa bazelor rare; cand una apare, norocul revine la 0 si tot serverul afla. Robux-ul ramane cu
+	-- sansele afisate in fereastra "Sanse".
+	Luck = {
+		rarities = { Mitic = true },
+		step = 0.02, -- +2 puncte procentuale la fiecare reimprospatare fara noroc
+		max = 0.2,
+	},
+
 	-- Pergament Sigilat: deschide la intamplare o reteta nedescoperita (cel mult unul pe stoc)
 	Scroll = {
 		id = "PergamentSigilat",

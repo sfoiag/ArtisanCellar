@@ -215,11 +215,12 @@ function EnvironmentService.Start()
 		end
 	end)
 
-	-- Comenzi de test (doar in Studio): /event Briza|Umiditate|CurentRece|Spori, /bani 5000, /gata,
+	-- Comenzi de test (doar in Studio, din panoul 🛠️ sau din chat cand locul e publicat): /event Briza|Umiditate|CurentRece|Spori, /bani 5000, /gata,
 	-- /tot (toate imbunatatirile), /tema DefaultStone|EnchantedForest|WhiteMarble|VolcanicObsidian
 	if RunService:IsStudio() then
-		local function hook(p: Player)
-			p.Chatted:Connect(function(msg: string)
+		-- chatul nou (TextChatService) nu trimite mai departe mesajele cu "/": fiecare comanda e un TextChatCommand
+		local function run(p: Player, msg: string)
+			do
 				local id = msg:match("^/event%s+(%w+)")
 				if id then
 					EnvironmentService.trigger(id)
@@ -261,11 +262,26 @@ function EnvironmentService.Start()
 						end
 					end
 				end
-			end)
+			end
 		end
-		Players.PlayerAdded:Connect(hook)
-		for _, p in Players:GetPlayers() do
-			hook(p)
+		-- panoul de test (DevPanel); in jocul publicat nu se conecteaza deloc
+		Remotes.event("DevCommand").OnServerEvent:Connect(function(p: Player, text: any)
+			if type(text) == "string" and #text <= 40 then
+				run(p, text)
+			end
+		end)
+		local TextChatService = game:GetService("TextChatService")
+		for _, alias in { "/bani", "/tot", "/gata", "/event", "/tema" } do
+			local command = Instance.new("TextChatCommand")
+			command.Name = "Test" .. string.sub(alias, 2)
+			command.PrimaryAlias = alias
+			command.Triggered:Connect(function(source: TextSource, text: string)
+				local p = Players:GetPlayerByUserId(source.UserId)
+				if p then
+					run(p, text)
+				end
+			end)
+			command.Parent = TextChatService
 		end
 	end
 

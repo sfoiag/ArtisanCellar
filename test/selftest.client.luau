@@ -36,6 +36,8 @@ cmd.OnClientEvent:Connect(function(what, a, b, c)
 		aim = a
 	elseif what == "fire" then
 		Remotes.event(a):FireServer(b, table.unpack(c or {}))
+	elseif what == "chat" then
+		game:GetService("TextChatService"):WaitForChild("TextChannels"):WaitForChild("RBXGeneral"):SendAsync(a)
 	elseif what == "open" then
 		require(player.PlayerScripts.Client.UI.Windows).open(a, b)
 	elseif what == "select" then
