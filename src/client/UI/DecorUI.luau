@@ -25,17 +25,23 @@ type DecorSlot = DecorConfig.DecorSlot
 
 local DecorUI = {}
 
-local function placedSlot(id: string): string?
+-- Bucati detinute si asezate (ownedDecor are cate o intrare pe bucata)
+local function counts(id: string): (number, number)
 	local d = ClientState.data
-	if not d then
-		return nil
-	end
-	for _, p in d.placedDecor do
-		if p.id == id then
-			return p.slot
+	local owned, placed = 0, 0
+	if d then
+		for _, o in d.ownedDecor do
+			if o == id then
+				owned += 1
+			end
+		end
+		for _, p in d.placedDecor do
+			if p.id == id then
+				placed += 1
+			end
 		end
 	end
-	return nil
+	return owned, placed
 end
 
 local function occupant(slotId: string): string?
@@ -126,30 +132,28 @@ function DecorUI.render()
 	for i, def in DecorConfig.List do
 		local f = Windows.card(at(i))
 		art(f, def, 0.25)
-		local owned = table.find(d.ownedDecor, def.id) ~= nil
-		local slotId = placedSlot(def.id)
-		local slot = slotId and DecorConfig.SlotsById[slotId]
+		local owned, placed = counts(def.id)
 		text(f, Locale.name(def), UDim2.fromScale(0.66, 0.24), UDim2.fromScale(0.31, 0.08), Theme.Cerneala, Theme.Font)
-		local desc = text(f, Locale.desc(def), UDim2.fromScale(0.64, 0.3), UDim2.fromScale(0.31, 0.32), Theme.Stejar, Theme.FontText)
+		local desc = text(f, Locale.desc(def), UDim2.fromScale(0.64, 0.26), UDim2.fromScale(0.31, 0.32), Theme.Stejar, Theme.FontText)
 		desc.TextYAlignment = Enum.TextYAlignment.Top
-		local status = if slot then Locale.t("decor_at", { zone = zoneName(slot) }) elseif owned then Locale.t("decor_stored") else Locale.t("decor_kind_" .. def.fel)
-		local st = text(f, status, UDim2.fromScale(0.36, 0.2), UDim2.fromScale(0.31, 0.7), if slot then Theme.Salvie else Theme.Stejar, Theme.FontText)
-		st.TextTransparency = if owned then 0 else 0.25
-		local size, pos = UDim2.fromScale(0.3, 0.3), UDim2.fromScale(0.68, 0.64)
-		if owned then
-			Windows.smallButton(f, Locale.t(if slot then "decor_choose" else "decor_place"), size, pos, function()
+		local status = if owned > 0 then Locale.t("decor_owned", { n = owned, p = placed }) else Locale.t("decor_kind_" .. def.fel)
+		local st = text(f, status, UDim2.fromScale(0.64, 0.13), UDim2.fromScale(0.31, 0.585), if owned > 0 then Theme.Salvie else Theme.Stejar, Theme.FontText)
+		st.TextTransparency = if owned > 0 then 0 else 0.25
+		local size = UDim2.fromScale(0.315, 0.24)
+		if owned > 0 then
+			Windows.smallButton(f, Locale.t("decor_place"), size, UDim2.fromScale(0.31, 0.73), function()
 				Windows.open("DecorLoc", def.id)
 			end, Theme.Cupru)
-		else
-			local rich = d.bani >= def.pret
-			Windows.smallButton(f, `{C.formatMoney(def.pret)} 💰`, size, pos, function()
-				if rich then
-					Remotes.event("BuyDecor"):FireServer(def.id)
-				else
-					ClientState.notify(Locale.t("n_no_money"), "error")
-				end
-			end, if rich then Theme.Salvie else Theme.PiatraInchisa)
 		end
+		-- se poate cumpara oricand inca o bucata
+		local rich = d.bani >= def.pret
+		Windows.smallButton(f, `{C.formatMoney(def.pret)} 💰`, size, UDim2.fromScale(0.655, 0.73), function()
+			if rich then
+				Remotes.event("BuyDecor"):FireServer(def.id)
+			else
+				ClientState.notify(Locale.t("n_no_money"), "error")
+			end
+		end, if rich then Theme.Salvie else Theme.PiatraInchisa)
 	end
 end
 
@@ -166,16 +170,16 @@ local function renderSlots(id: string?)
 			table.insert(slots, s)
 		end
 	end
-	local mine = placedSlot(def.id)
-	local n = #slots + 1 + (if mine then 1 else 0)
+	local owned, placed = counts(def.id)
+	local spare = owned - placed
+	local n = #slots + 1
 	local at = Windows.rows(n, Windows.bodyHeight() / math.max(4.5, math.min(n, 6)))
 	local head = Windows.card(at(1))
 	art(head, def, 0.17)
 	text(head, Locale.name(def), UDim2.fromScale(0.75, 0.42), UDim2.fromScale(0.22, 0.1), Theme.Cerneala, Theme.Font)
-	text(head, Locale.t("decor_kind_" .. def.fel), UDim2.fromScale(0.75, 0.32), UDim2.fromScale(0.22, 0.56), Theme.Stejar, Theme.FontText)
-	local function back()
-		Windows.open("Pivnita", "tab_decor")
-	end
+	text(head, Locale.t("decor_spare", { n = owned, s = spare }), UDim2.fromScale(0.75, 0.32), UDim2.fromScale(0.22, 0.56), Theme.Stejar, Theme.FontText)
+	-- fereastra ramane deschisa: se redeseneaza la fiecare schimbare, ca sa poti umple mai multe locuri
+	local rich = d.bani >= def.pret
 	for i, slot in slots do
 		local f = Windows.card(at(i + 1))
 		local open = slot.camp == nil or (d.unlockedFloors :: any)[slot.camp] == true
@@ -183,19 +187,27 @@ local function renderSlots(id: string?)
 		text(f, zoneName(slot), UDim2.fromScale(0.6, 0.45), UDim2.fromScale(0.04, 0.08), Theme.Cerneala, Theme.Font)
 		local state = if not open then Locale.t("decor_locked") elseif other and other ~= def.id then Locale.t("decor_taken", { decor = other }) elseif other then Locale.t("decor_is_here") else Locale.t("decor_free")
 		text(f, state, UDim2.fromScale(0.6, 0.34), UDim2.fromScale(0.04, 0.56), if open and not other then Theme.Salvie else Theme.Stejar, Theme.FontText)
-		if open and other ~= def.id then
-			Windows.smallButton(f, Locale.t(if other then "decor_swap" else "decor_here"), UDim2.fromScale(0.3, 0.62), UDim2.fromScale(0.67, 0.19), function()
+		local size, pos = UDim2.fromScale(0.3, 0.62), UDim2.fromScale(0.67, 0.19)
+		if not open then
+			continue
+		elseif other == def.id then
+			Windows.smallButton(f, Locale.t("decor_remove"), size, pos, function()
+				Remotes.event("PlaceDecor"):FireServer(def.id, nil, slot.id)
+			end, Theme.Stejar)
+		elseif spare > 0 then
+			Windows.smallButton(f, Locale.t(if other then "decor_swap" else "decor_here"), size, pos, function()
 				Remotes.event("PlaceDecor"):FireServer(def.id, slot.id)
-				back()
 			end, if other then Theme.Cupru else Theme.Salvie)
+		else
+			-- nicio bucata in cufar: cumperi una noua direct pe locul acesta
+			Windows.smallButton(f, `🛒 {C.formatMoney(def.pret)} 💰`, size, pos, function()
+				if rich then
+					Remotes.event("BuyDecor"):FireServer(def.id, slot.id)
+				else
+					ClientState.notify(Locale.t("n_no_money"), "error")
+				end
+			end, if rich then Theme.Salvie else Theme.PiatraInchisa)
 		end
-	end
-	if mine then
-		local f = Windows.card(at(n))
-		Windows.smallButton(f, Locale.t("decor_remove"), UDim2.fromScale(0.6, 0.62), UDim2.fromScale(0.2, 0.19), function()
-			Remotes.event("PlaceDecor"):FireServer(def.id, nil)
-			back()
-		end, Theme.Stejar)
 	end
 end
 

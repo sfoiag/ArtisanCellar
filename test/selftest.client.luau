@@ -35,7 +35,8 @@ cmd.OnClientEvent:Connect(function(what, a, b, c)
 	elseif what == "aim" then
 		aim = a
 	elseif what == "fire" then
-		Remotes.event(a):FireServer(b, table.unpack(c or {}))
+		local rest = c or {}
+		Remotes.event(a):FireServer(b, table.unpack(rest, 1, rest.n or #rest)) -- n: argumente nil la mijloc
 	elseif what == "chat" then
 		game:GetService("TextChatService"):WaitForChild("TextChannels"):WaitForChild("RBXGeneral"):SendAsync(a)
 	elseif what == "open" then

@@ -163,4 +163,5 @@ return {
 	Slots = Slots,
 	SlotsById = SlotsById,
 	MaxPlaced = #Slots,
+	MaxCopies = 99, -- bucati din acelasi obiect (doar ca datele sa nu creasca la nesfarsit)
 }
