@@ -254,21 +254,11 @@ local function basement(m: Instance, o: CFrame)
 		end
 	end
 
-	-- stalpi de sustinere din stejar, centrati in golurile de perete de o parte si de alta a arcului
-	for _, px in { xb - 9, xb + 3 } do
-		local post = o * CFrame.new(px, y, back + 0.44)
-		P(m, "PostFoot", Vector3.new(1.4, 0.7, 1.1), post * CFrame.new(0, 0.35, 0.1), STONE_DARK, M.Slate, true)
-		P(m, "SupportPost", Vector3.new(0.95, spring - 1.15, 0.84), post * CFrame.new(0, 0.7 + (spring - 1.15) / 2, 0), OAK, M.Wood, true)
-		P(m, "PostHead", Vector3.new(3.8, 0.6, 1.0), post * CFrame.new(0, spring - 0.15, 0.06), OAK, M.Wood, true)
-		P(m, "PostCap", Vector3.new(1.25, 0.32, 1.02), post * CFrame.new(0, spring - 0.61, 0.07), C.walnutDark, M.Wood)
-		for _, s in { -1, 1 } do
-			-- contrafise in unghi de 45 de grade, de la stalp la grinda
-			P(m, "PostBrace", Vector3.new(1.75, 0.36, 0.6), post * CFrame.new(s * 0.95, spring - 1.24, 0) * CFrame.Angles(0, 0, s * math.rad(45)), OAK_LIGHT, M.Wood)
-			ball(m, "PostPeg", Vector3.one * 0.2, post * CFrame.new(s * 1.45, spring - 0.15, 0.58), C.brassDark, M.Metal)
-		end
-		for _, by in { 2.6, spring - 2.6 } do
-			P(m, "PostBand", Vector3.new(1.05, 0.2, 0.9), post * CFrame.new(0, by, 0.01), C.brassDark, M.Metal)
-		end
+	-- doi stalpi de lemn, simetrici fata de mijlocul camerei, de la podea pana in bolta (ca laturile rafturilor)
+	for _, sx in { -1, 1 } do
+		local dx = sx * 7
+		local ceiling = spring + math.sin(math.acos(dx / half)) * rise -- fata de jos a boltii deasupra stalpului
+		P(m, "SupportPost", Vector3.new(0.7, ceiling + 0.3, 0.7), o * CFrame.new(xb + dx, y + (ceiling + 0.3) / 2, back + 0.36), C.walnutDark, M.Wood, true)
 	end
 
 	-- butoaie de otet balsamic pe ambele laturi
