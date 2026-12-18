@@ -33,6 +33,7 @@ local EVENTS = {
 	"BuyUpgrade", -- (id din UpgradesPlusConfig)
 	"SetTheme", -- (id tema detinuta)
 	"BuyDecor", -- (id din DecorConfig)
+	"DevCommand", -- (text comanda) doar in Studio: panoul de test
 	"PlaceDecor", -- (id decor, id loc | nil = scos din pivnita)
 	"RobuxRequest", -- (id din MonetizationConfig | "InstantFinishItem", uid produs)
 	"SellProduct", -- (uid)

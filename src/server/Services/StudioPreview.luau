@@ -50,6 +50,7 @@ local function previewData(): PlayerData
 		hookFacut = true,
 		caravana = { ciclu = -1, cumparat = {} },
 		norocMutatie = 0,
+		norocCaravana = 0,
 		comenzi = {},
 		comandaSchimb = 0,
 		ultimulPlatou = "",
