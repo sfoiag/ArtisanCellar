@@ -523,30 +523,6 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 		end
 		cmd:FireClient(player, "look", c.origin * CFrame.lookAt(Vector3.new(0, 8.2, -27), Vector3.new(0, 7.6, -40))) task.wait(1.2) shot("mantel")
 		-- cumparaturi cu Robux
-		do -- peretele din spate: placute deasupra usilor, fantana mutata, stalpii din crama
-			data.microclimateItems = { "Hearth", "MossFountain" }
-			data.unlockedFloors = { basement = true, upperGallery = false }
-			Cellar.refreshFloors(player) Cellar.rebuildShelves(player) Cellar.refreshUpgrades(player)
-			task.wait(1)
-			local f = c.model:FindFirstChild("Floors")
-			local signs = 0
-			for _, d in (f and f:GetDescendants() or {}) do if d.Name == "SignFace" then signs += 1 end end
-			check("both stair doors have a sign", signs == 2, signs)
-			view("signs", Vector3.new(0, 6, -22), Vector3.new(0, 6, -40))
-			view("sign_down", Vector3.new(-9, 6, -31), Vector3.new(-13.95, 6.5, -41))
-			view("sign_up", Vector3.new(9, 6, -31), Vector3.new(13.95, 6.5, -41))
-			view("fountain_path", Vector3.new(-6, 7, -16), Vector3.new(-12, 2, -40))
-			view("deep_posts", Vector3.new(10, -13, -24), Vector3.new(10, -12.5, -41))
-			view("deep_wall_close", Vector3.new(14, -14.5, -33), Vector3.new(9, -13.5, -41))
-			data.unlockedFloors = { basement = false, upperGallery = false }
-			Cellar.refreshFloors(player) Cellar.rebuildShelves(player)
-		end
-		do -- comenzile de test din chat (Studio)
-			data.bani = 100
-			cmd:FireClient(player, "fire", "DevCommand", "/bani 5000")
-			check("test panel /bani gives coins", waitFor(function() return data.bani == 5100 end, 5), data.bani)
-			cmd:FireClient(player, "open", "Dev") task.wait(1) shot("dev_panel") cmd:FireClient(player, "open", "Dev") task.wait(0.6)
-		end
 		do -- decorul pivnitei
 			local DC = require(Shared.Config.DecorConfig)
 			local function fire(...) cmd:FireClient(player, "fire", ...) task.wait(0.6) end
@@ -563,19 +539,25 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 			fire("BuyDecor", "PersianRug")
 			check("rug bought and laid at once", data.bani == 1998500 and placed("PersianRug") == "MainRugFront" and built("MainRugFront") == "PersianRug", data.bani)
 			fire("BuyDecor", "PersianRug")
-			check("no double purchase", data.bani == 1998500 and #data.ownedDecor == 1)
+			check("a second copy goes to the next free spot", data.bani == 1997000 and #data.ownedDecor == 2 and built("MainRugBack") == "PersianRug" and built("MainRugFront") == "PersianRug", data.bani)
 			for _, def in DC.List do
 				if def.id ~= "PersianRug" then fire("BuyDecor", def.id) end
 			end
-			check("all decor owned, stored when spots are full", #data.ownedDecor == 9 and #data.placedDecor == 7 and placed("Fireplace") == nil and placed("GrandfatherClock") == nil, #data.placedDecor)
-			local spent = 0 for _, def in DC.List do spent += def.pret end
+			check("all decor owned, stored when spots are full", #data.ownedDecor == 10 and #data.placedDecor == 8 and placed("Fireplace") == nil and placed("GrandfatherClock") == nil, #data.placedDecor)
+			local spent = 1500 for _, def in DC.List do spent += def.pret end
 			check("paid the listed prices", data.bani == 2000000 - spent, data.bani)
+			fire("BuyDecor", "Chandelier", { "MainCeilingBack" })
+			check("buy straight onto a chosen spot", built("MainCeilingBack") == "Chandelier" and built("MainCeilingFront") == "Chandelier" and data.bani == 2000000 - spent - 20000, data.bani)
+			fire("PlaceDecor", "Chandelier", { "MainCeilingFront" })
+			check("no placing without a spare copy", #data.placedDecor == 8)
+			fire("PlaceDecor", "FloatingLanterns", { "MainCeilingFront" }) -- lanternele erau in cufar dupa cumparare
+			data.bani += 20000
 			fire("PlaceDecor", "PersianRug", { "MainWallLeft" })
 			fire("PlaceDecor", "GrandfatherClock", { "GalleryWallLeft" })
 			check("wrong kind or locked floor refused", placed("PersianRug") == "MainRugFront" and placed("GrandfatherClock") == nil)
 			fire("PlaceDecor", "Fireplace", { "MainFloorFront" })
 			check("swap sends the old one to storage", placed("Fireplace") == "MainFloorFront" and placed("VintageGlobe") == nil and built("MainFloorFront") == "Fireplace")
-			fire("PlaceDecor", "TastingTable")
+			fire("PlaceDecor", "TastingTable", { n = 2, nil, "MainFloorBack" })
 			check("put away", placed("TastingTable") == nil and built("MainFloorBack") == nil)
 			fire("PlaceDecor", "TastingTable", { "MainFloorBack" })
 			-- nimic nu intra in rafturi, piedestale sau imbunatatiri
@@ -617,7 +599,7 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 			Cellar.refreshFloors(player) Cellar.rebuildShelves(player)
 			fire("PlaceDecor", "GrandfatherClock", { "GalleryWallLeft" })
 			fire("PlaceDecor", "VintageGlobe", { "GalleryFloorLeft" })
-			fire("PlaceDecor", "PersianRug", { "DeepRug" })
+			fire("PlaceDecor", "PersianRug", { "DeepRug", "MainRugFront" }) -- mutat de pe locul lui
 			check("floor spots open after unlocking", placed("GrandfatherClock") == "GalleryWallLeft" and built("GalleryFloorLeft") == "VintageGlobe" and built("DeepRug") == "PersianRug" and built("MainRugFront") == nil)
 			others = {}
 			for _, root in { c.shelves, c.model:FindFirstChild("Showcase"), c.model:FindFirstChild("Showcase2"), c.model:FindFirstChild("Upgrades") } do
@@ -651,6 +633,30 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 			check("decor cleared", #c.model.PlacedDecor:GetChildren() == 0)
 			player.Character:PivotTo(c.origin * CFrame.new(0, 3, 24)) task.wait(1)
 			cmd:FireClient(player, "look", nil)
+		end
+		do -- peretele din spate: placute deasupra usilor, fantana mutata, stalpii din crama
+			data.microclimateItems = { "Hearth", "MossFountain" }
+			data.unlockedFloors = { basement = true, upperGallery = false }
+			Cellar.refreshFloors(player) Cellar.rebuildShelves(player) Cellar.refreshUpgrades(player)
+			task.wait(1)
+			local f = c.model:FindFirstChild("Floors")
+			local signs = 0
+			for _, d in (f and f:GetDescendants() or {}) do if d.Name == "SignFace" then signs += 1 end end
+			check("both stair doors have a sign", signs == 2, signs)
+			view("signs", Vector3.new(0, 6, -22), Vector3.new(0, 6, -40))
+			view("sign_down", Vector3.new(-9, 6, -31), Vector3.new(-13.95, 6.5, -41))
+			view("sign_up", Vector3.new(9, 6, -31), Vector3.new(13.95, 6.5, -41))
+			view("fountain_path", Vector3.new(-6, 7, -16), Vector3.new(-12, 2, -40))
+			view("deep_posts", Vector3.new(10, -13, -24), Vector3.new(10, -12.5, -41))
+			view("deep_wall_close", Vector3.new(14, -14.5, -33), Vector3.new(9, -13.5, -41))
+			data.unlockedFloors = { basement = false, upperGallery = false }
+			Cellar.refreshFloors(player) Cellar.rebuildShelves(player)
+		end
+		do -- comenzile de test din chat (Studio)
+			data.bani = 100
+			cmd:FireClient(player, "fire", "DevCommand", "/bani 5000")
+			check("test panel /bani gives coins", waitFor(function() return data.bani == 5100 end, 5), data.bani)
+			cmd:FireClient(player, "open", "Dev") task.wait(1) shot("dev_panel") cmd:FireClient(player, "open", "Dev") task.wait(0.6)
 		end
 		do -- etajele: Galeria si Crama
 			local Space = require(Shared.Modules.CellarSpace)

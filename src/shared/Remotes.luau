@@ -32,9 +32,9 @@ local EVENTS = {
 	"RerollShop", -- ()
 	"BuyUpgrade", -- (id din UpgradesPlusConfig)
 	"SetTheme", -- (id tema detinuta)
-	"BuyDecor", -- (id din DecorConfig)
+	"BuyDecor", -- (id din DecorConfig, id loc | nil = primul liber) cumpara inca o bucata
 	"DevCommand", -- (text comanda) doar in Studio: panoul de test
-	"PlaceDecor", -- (id decor, id loc | nil = scos din pivnita)
+	"PlaceDecor", -- (id decor, id loc | nil = in cufar, loc de unde o muti | nil = o bucata din cufar)
 	"RobuxRequest", -- (id din MonetizationConfig | "InstantFinishItem", uid produs)
 	"SellProduct", -- (uid)
 	"SellAll", -- ()
