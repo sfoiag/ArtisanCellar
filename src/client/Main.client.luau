@@ -24,6 +24,7 @@ local ORDER = {
 	"BoardReveal",
 	"Windows",
 	"CellarExtrasUI",
+	"DevPanel",
 	"RobuxUI",
 	"CaravanHUD",
 }

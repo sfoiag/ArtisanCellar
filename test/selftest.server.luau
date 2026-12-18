@@ -516,6 +516,7 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 			data.bani = 100
 			cmd:FireClient(player, "fire", "DevCommand", "/bani 5000")
 			check("test panel /bani gives coins", waitFor(function() return data.bani == 5100 end, 5), data.bani)
+			cmd:FireClient(player, "open", "Dev") task.wait(1) shot("dev_panel") cmd:FireClient(player, "open", "Dev") task.wait(0.6)
 		end
 		do -- decorul pivnitei
 			local DC = require(Shared.Config.DecorConfig)
