@@ -221,7 +221,7 @@ local function basement(m: Instance, o: CFrame)
 
 	-- camera de piatra
 	span(m, "DeepFloor", o, left - 1, right + 1, y - 0.6, y, OUT_Z, front + 0.5, h("6F757A"), M.Cobblestone)
-	local arch: Opening = { x = xb - 3, w = 4.4, sill = 0, spring = 5 }
+	local arch: Opening = { x = xb - 3, w = 4.4, sill = 0, spring = 5 } -- relativ la peretele centrat in x = 3: arcul e la x = xb, pe mijloc
 	B.archedWall(m, "DeepWall", o * CFrame.new(3, y, (IN_Z + back) / 2), Vector3.new(42, top - y, back - IN_Z), { arch }, COOL, M.Cobblestone)
 	B.archTrim(m, o * CFrame.new(3, y, (IN_Z + back) / 2), arch, back - IN_Z + 0.3, 0.4, STONE, M.Slate)
 	local spring = 10.2
@@ -254,12 +254,62 @@ local function basement(m: Instance, o: CFrame)
 		end
 	end
 
-	-- doi stalpi de lemn, simetrici fata de mijlocul camerei, de la podea pana in bolta (ca laturile rafturilor)
-	for _, sx in { -1, 1 } do
-		local dx = sx * 7
-		local ceiling = spring + math.sin(math.acos(dx / half)) * rise -- fata de jos a boltii deasupra stalpului
-		P(m, "SupportPost", Vector3.new(0.7, ceiling + 0.3, 0.7), o * CFrame.new(xb + dx, y + (ceiling + 0.3) / 2, back + 0.36), C.walnutDark, M.Wood, true)
+	-- peretele usii, in stil de cabana: riflaj de sipci verticale pe un fond de nuc inchis, plinta, cornisa,
+	-- o bagheta de alama si stalpi mai grosi din loc in loc, simetrici fata de mijlocul camerei
+	local wz = back -- fata peretelui de piatra
+	local ax, ar = xb, 2.2 -- arcul usii
+	local x0, x1 = left + 0.35, right - 0.35
+	local function archTop(x: number): number
+		local dx = math.abs(x - ax)
+		return if dx < ar + 0.1 then 5 + math.sqrt(math.max(0, (ar + 0.1) ^ 2 - dx * dx)) else 0
 	end
+	-- fondul (piese care ocolesc arcul)
+	span(m, "WallBacking", o, x0, ax - ar, y + 0.7, y + spring, wz, wz + 0.1, C.walnutDark, M.Wood)
+	span(m, "WallBacking", o, ax + ar, x1, y + 0.7, y + spring, wz, wz + 0.1, C.walnutDark, M.Wood)
+	span(m, "WallBacking", o, ax - ar, ax + ar, y + 7.35, y + spring, wz, wz + 0.1, C.walnutDark, M.Wood)
+	local posts: { { number } } = {}
+	for _, d in { { 3.2, 0.75 }, { 8.2, 0.6 }, { 12.4, 0.6 } } do -- distanta fata de mijloc, grosime
+		table.insert(posts, { xb - d[1], d[2] })
+		table.insert(posts, { xb + d[1], d[2] })
+	end
+	local function nearPost(sx: number): boolean
+		for _, post in posts do
+			if math.abs(sx - post[1]) < post[2] / 2 + 0.25 then
+				return true
+			end
+		end
+		return false
+	end
+	local rngSlat = Random.new(41)
+	local pitch, sw = 0.5, 0.4
+	-- sipcile pornesc din mijloc spre margini, ca riflajul sa fie oglindit fata de usa
+	local count = math.floor((x1 - xb) / pitch)
+	for i = -count, count do
+		local sx = xb + i * pitch
+		if not nearPost(sx) then
+			local over = archTop(sx)
+			local bottom = if over > 0 then over + 0.15 elseif math.abs(sx - ax) < ar + 0.1 + sw / 2 then 7.35 else 0.7
+			local tone = OAK:Lerp(OAK_LIGHT, rngSlat:NextNumber(0.1, 0.6))
+			span(m, "Slat", o, sx - sw / 2, sx + sw / 2, y + bottom, y + spring - 0.3, wz + 0.1, wz + 0.32, tone, M.Wood)
+		end
+	end
+	for _, post in posts do
+		local px, thick = post[1], post[2]
+		local ceiling = spring + math.sin(math.acos(math.clamp((px - xb) / half, -1, 1))) * rise
+		span(m, "WallPost", o, px - thick / 2, px + thick / 2, y, y + ceiling + 0.3, wz, wz + 0.62, C.walnut, M.Wood, true)
+	end
+	-- aplice calde de alama pe stalpii din mijlocul fiecarei jumatati
+	for _, sx in { -1, 1 } do
+		B.sconce(m, o * CFrame.new(xb + sx * 8.2, y + 6.2, wz + 0.62) * CFrame.Angles(0, math.pi, 0))
+	end
+	-- plinta, cornisa si bagheta de alama (intrerupte de usa)
+	for _, seg in { { x0 - 0.3, ax - ar }, { ax + ar, x1 + 0.3 } } do
+		span(m, "WallSkirting", o, seg[1], seg[2], y, y + 0.7, wz, wz + 0.42, C.walnutDark, M.Wood)
+		span(m, "WallSkirtingCap", o, seg[1], seg[2], y + 0.7, y + 0.82, wz, wz + 0.47, C.brassDark, M.Metal)
+		span(m, "WallRail", o, seg[1], seg[2], y + 3.4, y + 3.52, wz + 0.32, wz + 0.4, C.brass, M.Metal)
+	end
+	span(m, "WallCornice", o, x0 - 0.3, x1 + 0.3, y + spring - 0.3, y + spring + 0.05, wz, wz + 0.5, C.walnutDark, M.Wood)
+	span(m, "WallCorniceLip", o, x0 - 0.3, x1 + 0.3, y + spring - 0.42, y + spring - 0.3, wz, wz + 0.56, C.walnut, M.Wood)
 
 	-- butoaie de otet balsamic pe ambele laturi
 	for _, s in { -1, 1 } do
