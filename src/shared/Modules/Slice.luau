@@ -6,7 +6,7 @@ local Slice = {}
 
 -- t = secunde de la pornirea acului; rezultat 0..1 (dus-intors)
 function Slice.position(t: number): number
-	local x = math.clamp(t / SliceConfig.Duration, 0, 1) * SliceConfig.Sweeps
+	local x = math.clamp(t, 0, SliceConfig.Duration) / SliceConfig.SweepTime
 	local k = x % 2
 	return if k <= 1 then k else 2 - k
 end

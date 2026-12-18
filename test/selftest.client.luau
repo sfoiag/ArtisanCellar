@@ -17,7 +17,7 @@ Remotes.event("SliceStart").OnClientEvent:Connect(function(uid, gs, size)
 		return
 	end
 	-- momentul din prima trecere in care acul e in mijlocul zonei aurii
-	local t = (gs + size / 2) * SliceConfig.Duration / SliceConfig.Sweeps
+	local t = (gs + size / 2) * SliceConfig.SweepTime
 	assert(Slice.inZone(Slice.position(t), gs, size))
 	task.wait(SliceConfig.LeadIn + t - (os.clock() - t0))
 	Remotes.event("SliceStop"):FireServer(uid, t)
