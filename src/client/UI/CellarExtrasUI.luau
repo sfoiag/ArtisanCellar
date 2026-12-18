@@ -216,6 +216,17 @@ local function render(tab: string?)
 		desc.TextXAlignment = Enum.TextXAlignment.Left
 		desc.TextYAlignment = Enum.TextYAlignment.Top
 		local size, pos = UDim2.fromScale(if cols then 0.32 else 0.28, if cols then 0.5 else 0.56), UDim2.fromScale(if cols then 0.66 else 0.7, if cols then 0.25 else 0.22)
+		if themes and def.id ~= d.cellarTheme then
+			-- buton de previzualizare sub cel de cumparare
+			size, pos = UDim2.fromScale(0.32, 0.38), UDim2.fromScale(0.66, 0.1)
+			local showing = Players.LocalPlayer:GetAttribute("ThemePreview") == def.id
+			Windows.smallButton(f, Locale.t(if showing then "theme_preview_stop" else "theme_preview"), UDim2.fromScale(0.32, 0.36), UDim2.fromScale(0.66, 0.54), function()
+				Remotes.event("PreviewTheme"):FireServer(if showing then "" else def.id)
+				if not showing then
+					Windows.close()
+				end
+			end, Theme.Stejar)
+		end
 		if def.id == d.cellarTheme or (owned[def.id] and not themes) then
 			C.label(f, Locale.t(if themes then "extra_active" else "extra_owned"), UDim2.fromScale(size.X.Scale, 0.3), UDim2.fromScale(pos.X.Scale, 0.35), Theme.Salvie, Theme.Font)
 		elseif owned[def.id] then
@@ -244,7 +255,58 @@ function CellarExtrasUI.Init()
 	Windows.register("Etaj", { title = "win_floor", render = renderFloor })
 end
 
+-- Banda de sus cat timp o tema e previzualizata: numele, secundele ramase si oprire
+local function previewBanner()
+	local player = Players.LocalPlayer
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "ThemePreviewGui"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 6
+	gui.IgnoreGuiInset = false
+	local bar = Instance.new("Frame")
+	bar.Name = "Bar"
+	bar.AnchorPoint = Vector2.new(0.5, 0)
+	bar.Position = UDim2.fromScale(0.5, 0.075)
+	bar.Size = UDim2.fromScale(0.36, 0.065)
+	bar.BackgroundColor3 = Theme.Pergament
+	bar.Visible = false
+	bar.Parent = gui
+	C.corner(bar, 0.4)
+	C.stroke(bar, Theme.Auriu, 2)
+	local cons = Instance.new("UISizeConstraint")
+	cons.MinSize = Vector2.new(260, 40)
+	cons.MaxSize = Vector2.new(560, 64)
+	cons.Parent = bar
+	local text = C.label(bar, "", UDim2.fromScale(0.72, 0.8), UDim2.fromScale(0.04, 0.1), Theme.Cerneala, Theme.Font)
+	text.TextXAlignment = Enum.TextXAlignment.Left
+	C.button(bar, Locale.t("theme_preview_stop"), UDim2.fromScale(0.2, 0.74), UDim2.fromScale(0.77, 0.13), function()
+		Remotes.event("PreviewTheme"):FireServer("")
+	end, Theme.Stejar)
+	gui.Parent = player:WaitForChild("PlayerGui")
+	local function update()
+		local id = player:GetAttribute("ThemePreview")
+		local endAt = player:GetAttribute("ThemePreviewEnd")
+		bar.Visible = type(id) == "string" and type(endAt) == "number"
+		if bar.Visible then
+			local def = Config.ThemesById[id :: string]
+			local left = math.max(0, math.ceil((endAt :: number) - workspace:GetServerTimeNow()))
+			text.Text = Locale.t("theme_preview_bar", { theme = if def then Locale.name(def) else "", n = left })
+		end
+	end
+	player:GetAttributeChangedSignal("ThemePreview"):Connect(function()
+		update()
+		Windows.refresh()
+	end)
+	task.spawn(function()
+		while gui.Parent do
+			update()
+			task.wait(0.25)
+		end
+	end)
+end
+
 function CellarExtrasUI.Start()
+	previewBanner()
 	-- pass cumparat: cardurile se actualizeaza pe loc
 	Players.LocalPlayer:GetAttributeChangedSignal("PaidRandomOk"):Connect(Windows.refresh)
 	for _, def in MonetizationConfig.Passes do

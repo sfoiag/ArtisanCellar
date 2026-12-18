@@ -32,6 +32,7 @@ local EVENTS = {
 	"RerollShop", -- ()
 	"BuyUpgrade", -- (id din UpgradesPlusConfig)
 	"SetTheme", -- (id tema detinuta)
+	"PreviewTheme", -- (id tema | "" = opreste) o arata in pivnita cateva secunde, fara s-o cumperi
 	"BuyDecor", -- (id din DecorConfig, id loc | nil = primul liber) cumpara inca o bucata
 	"DevCommand", -- (text comanda) doar in Studio: panoul de test
 	"PlaceDecor", -- (id decor, id loc | nil = in cufar, loc de unde o muti | nil = o bucata din cufar)
