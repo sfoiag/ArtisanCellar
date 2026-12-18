@@ -17,6 +17,7 @@ local DropsConfig = require(Config.DropsConfig)
 local BoardsConfig = require(Config.BoardsConfig)
 local UpgradesPlusConfig = require(Config.UpgradesPlusConfig)
 local MonetizationConfig = require(Config.MonetizationConfig)
+local DecorConfig = require(Config.DecorConfig)
 
 export type Lang = string -- "ro" | "en"
 
@@ -106,6 +107,31 @@ local STRINGS: { [string]: { ro: string, en: string } } = {
 	floor_sign = { ro = "<b>{upgrade}</b>\n{cost} bani", en = "<b>{upgrade}</b>\n{cost} coins" },
 	win_floor = { ro = "Un etaj nou", en = "A New Floor" },
 	tab_floors = { ro = "🏠 Etaje", en = "🏠 Floors" },
+	tab_decor = { ro = "🛋️ Decor", en = "🛋️ Decor" },
+	win_decor_slot = { ro = "Unde îl așezi?", en = "Where does it go?" },
+	decor_choose = { ro = "📍 Mută", en = "📍 Move" },
+	decor_place = { ro = "📍 Așază", en = "📍 Place" },
+	decor_stored = { ro = "În cufăr", en = "In storage" },
+	decor_at = { ro = "📍 {zone}", en = "📍 {zone}" },
+	decor_here = { ro = "Pune aici", en = "Put here" },
+	decor_swap = { ro = "Schimbă", en = "Swap" },
+	decor_is_here = { ro = "✔ E aici", en = "✔ It's here" },
+	decor_free = { ro = "Loc liber", en = "Free spot" },
+	decor_taken = { ro = "Acum: {decor}", en = "Now: {decor}" },
+	decor_locked = { ro = "🔒 Deblochează etajul", en = "🔒 Unlock the floor" },
+	decor_remove = { ro = "📦 Pune-l în cufăr", en = "📦 Put it in storage" },
+	decor_kind_floor = { ro = "Stă pe podea", en = "Stands on the floor" },
+	decor_kind_rug = { ro = "Se întinde pe podea", en = "Lies on the floor" },
+	decor_kind_wall = { ro = "Stă lângă perete", en = "Goes against a wall" },
+	decor_kind_ceiling = { ro = "Atârnă sus", en = "Hangs up high" },
+	zone_main_front = { ro = "Pivniță · lângă intrare", en = "Cellar · by the door" },
+	zone_main_back = { ro = "Pivniță · lângă șemineu", en = "Cellar · by the fireplace" },
+	zone_main_left = { ro = "Pivniță · peretele stâng", en = "Cellar · left wall" },
+	zone_main_right = { ro = "Pivniță · peretele drept", en = "Cellar · right wall" },
+	zone_gallery = { ro = "Galeria de Degustare", en = "Tasting Gallery" },
+	zone_deep = { ro = "Crama Adâncă", en = "Deep Cellar" },
+	n_decor_bought = { ro = "{decor} e acum în pivnița ta!", en = "{decor} is now in your cellar!" },
+	n_decor_stored = { ro = "{decor} e în cufăr: toate locurile potrivite sunt ocupate.", en = "{decor} is in storage: all matching spots are taken." },
 	floor_shelves = { ro = "+2 rafturi ({n} locuri)", en = "+2 shelves ({n} slots)" },
 	floor_UpperGallery = { ro = "Lumină naturală și loc pentru platoul tău", en = "Daylight and a spot for your board" },
 	floor_DeepBasement = { ro = "+10% viteză, doar pentru ce stă în cramă", en = "+10% speed, only for what ages down here" },
@@ -315,6 +341,8 @@ local function lookupDef(kind: string, id: string): any
 		return BoardsConfig.ById[id]
 	elseif kind == "upgrade" then
 		return UpgradesPlusConfig.MicroclimateById[id] or UpgradesPlusConfig.SpiritsById[id] or UpgradesPlusConfig.TrapsById[id] or UpgradesPlusConfig.ThemesById[id] or UpgradesPlusConfig.FloorsById[id]
+	elseif kind == "decor" then
+		return DecorConfig.ById[id]
 	elseif kind == "robux" then
 		return MonetizationConfig.ById[id]
 	elseif kind == "rank" then

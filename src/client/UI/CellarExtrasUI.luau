@@ -1,5 +1,5 @@
 --!strict
--- "Pivnita mea": microclimat, spirite si capcane, tematici. Clientul trimite doar id-ul;
+-- "Pivnita mea": microclimat, spirite si capcane, decor (DecorUI), etaje, tematici. Clientul trimite doar id-ul;
 -- pretul si ce detii se verifica in ExtrasService.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -18,6 +18,7 @@ local HUD = require(script.Parent.HUD)
 local Layout = require(script.Parent.Layout)
 local Robux = require(script.Parent.Robux)
 local Windows = require(script.Parent.Windows)
+local DecorUI = require(script.Parent.DecorUI)
 local ClientState = require(script.Parent.Parent.Controllers.ClientState)
 local SpiritController = require(script.Parent.Parent.Controllers.SpiritController)
 
@@ -150,6 +151,10 @@ local function render(tab: string?)
 	if not d then
 		return
 	end
+	if tab == "tab_decor" then
+		DecorUI.render()
+		return
+	end
 	local list: { UpgradeDef } = {}
 	local owned: { [string]: boolean } = {}
 	for _, ids in { d.microclimateItems, d.spiritsHired, d.activeTraps, d.unlockedThemes } :: { { string } } do
@@ -235,7 +240,7 @@ local function render(tab: string?)
 end
 
 function CellarExtrasUI.Init()
-	Windows.register("Pivnita", { title = "my_cellar", tabs = { "tab_climate", "tab_spirits", "tab_floors", "tab_themes" }, render = render })
+	Windows.register("Pivnita", { title = "my_cellar", tabs = { "tab_climate", "tab_spirits", "tab_decor", "tab_floors", "tab_themes" }, render = render })
 	Windows.register("Etaj", { title = "win_floor", render = renderFloor })
 end
 

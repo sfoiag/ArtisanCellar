@@ -66,6 +66,8 @@ local function defaultData(): PlayerData
 		cellarTheme = UpgradesPlusConfig.DefaultTheme,
 		unlockedThemes = { UpgradesPlusConfig.DefaultTheme },
 		unlockedFloors = { basement = false, upperGallery = false },
+		ownedDecor = {},
+		placedDecor = {},
 		showcaseItem = nil,
 		showcaseItem2 = nil,
 		activeTraps = {},

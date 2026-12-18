@@ -17,6 +17,7 @@ local DataService = require(Services.DataService)
 local AtmosphereService = require(Services.AtmosphereService)
 local CellarBuilder = require(script.Parent.Parent.Cellar.CellarBuilder)
 local FloorsBuilder = require(script.Parent.Parent.Cellar.FloorsBuilder)
+local DecorBuilder = require(script.Parent.Parent.Cellar.DecorBuilder)
 local PropsBuilder = require(script.Parent.Parent.Cellar.PropsBuilder)
 local VillageBuilder = require(script.Parent.Parent.Cellar.VillageBuilder)
 
@@ -159,6 +160,16 @@ function CellarService.refreshFloors(owner: any, dataOverride: PlayerData?)
 	FloorsBuilder.build(c.model, c.origin, data.unlockedFloors)
 	VillageBuilder.setFloors(plots[c.index], data.unlockedFloors.upperGallery, data.unlockedFloors.basement)
 	CellarBuilder.tintLights(c.model, data.cellarTheme)
+	DecorBuilder.build(c.model, c.origin, data)
+end
+
+-- Decorul asezat (DecorConfig); fresh = locul pe care obiectul tocmai a fost pus
+function CellarService.refreshDecor(owner: any, dataOverride: PlayerData?, fresh: string?)
+	local c = cellars[owner]
+	local data = dataOverride or DataService.get(owner)
+	if c and data then
+		DecorBuilder.build(c.model, c.origin, data, fresh)
+	end
 end
 
 -- Tema si obiectele imbunatatirilor cumparate (UpgradesPlusConfig). Se apeleaza dupa orice

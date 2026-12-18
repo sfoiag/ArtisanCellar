@@ -12,6 +12,7 @@ local MutationsConfig = require(Shared.Config.MutationsConfig)
 local ItemsConfig = require(Shared.Config.ItemsConfig)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local UpgradesPlusConfig = require(Shared.Config.UpgradesPlusConfig)
+local DecorConfig = require(Shared.Config.DecorConfig)
 local Remotes = require(Shared.Remotes)
 
 local Services = script.Parent
@@ -239,8 +240,15 @@ function EnvironmentService.Start()
 						d.microclimateItems = { "Hearth", "MossFountain", "CopperChimes" }
 						d.spiritsHired = { "SootDuster", "LanternGuard" }
 						d.activeTraps = { "ButterFloor", "BeeHive" }
+						d.unlockedFloors = { basement = true, upperGallery = true }
+						d.ownedDecor = {}
+						for _, def in DecorConfig.List do
+							table.insert(d.ownedDecor, def.id)
+						end
 					end)
 					CellarService.refreshUpgrades(p)
+					CellarService.refreshFloors(p)
+					CellarService.rebuildShelves(p)
 				end
 				if msg == "/gata" then
 					local data = DataService.get(p)

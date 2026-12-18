@@ -36,6 +36,28 @@ function AtmosphereController.Start()
 	track("Pendulum", math.pi, 5)
 	track("SwayLantern", 1.1, 5)
 	track("FloatLantern", 0.9, 3, 0.4)
+	-- globul de alama se invarte incet pe axa lui inclinata
+	local spinning: { [Model]: CFrame } = {}
+	local function addSpin(inst: Instance)
+		if inst:IsA("Model") and inst.PrimaryPart then
+			spinning[inst] = inst:GetPivot()
+		end
+	end
+	CollectionService:GetInstanceAddedSignal("Spin"):Connect(addSpin)
+	for _, m in CollectionService:GetTagged("Spin") do
+		addSpin(m)
+	end
+	RunService.Heartbeat:Connect(function()
+		local cam = workspace.CurrentCamera
+		local t = os.clock()
+		for m, base in spinning do
+			if m.Parent == nil then
+				spinning[m] = nil
+			elseif cam and (base.Position - cam.CFrame.Position).Magnitude < 70 then
+				m:PivotTo(base * CFrame.Angles(0, t * 0.35, 0))
+			end
+		end
+	end)
 
 	local blend = 0 -- 0 = pivnita, 1 = afara
 	local applied = -1

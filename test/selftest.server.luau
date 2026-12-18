@@ -494,6 +494,111 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 		end
 		cmd:FireClient(player, "look", c.origin * CFrame.lookAt(Vector3.new(0, 8.2, -27), Vector3.new(0, 7.6, -40))) task.wait(1.2) shot("mantel")
 		-- cumparaturi cu Robux
+		do -- decorul pivnitei
+			local DC = require(Shared.Config.DecorConfig)
+			local function fire(...) cmd:FireClient(player, "fire", ...) task.wait(0.6) end
+			local function placed(id) for _, p in data.placedDecor do if p.id == id then return p.slot end end return nil end
+			local function built(slot) local f = c.model:FindFirstChild("PlacedDecor") local m = f and f:FindFirstChild(slot) return m and m:GetAttribute("Id") end
+			data.ownedDecor, data.placedDecor = {}, {}
+			data.unlockedFloors = { basement = false, upperGallery = false }
+			Cellar.refreshFloors(player) Cellar.rebuildShelves(player)
+			data.bani = 1000 Data.sync(player)
+			fire("BuyDecor", "PersianRug")
+			check("decor refused without money", data.bani == 1000 and #data.ownedDecor == 0)
+			fire("BuyDecor", "NotAThing")
+			data.bani = 2000000 Data.sync(player)
+			fire("BuyDecor", "PersianRug")
+			check("rug bought and laid at once", data.bani == 1998500 and placed("PersianRug") == "MainRugFront" and built("MainRugFront") == "PersianRug", data.bani)
+			fire("BuyDecor", "PersianRug")
+			check("no double purchase", data.bani == 1998500 and #data.ownedDecor == 1)
+			for _, def in DC.List do
+				if def.id ~= "PersianRug" then fire("BuyDecor", def.id) end
+			end
+			check("all decor owned, stored when spots are full", #data.ownedDecor == 9 and #data.placedDecor == 7 and placed("Fireplace") == nil and placed("GrandfatherClock") == nil, #data.placedDecor)
+			local spent = 0 for _, def in DC.List do spent += def.pret end
+			check("paid the listed prices", data.bani == 2000000 - spent, data.bani)
+			fire("PlaceDecor", "PersianRug", { "MainWallLeft" })
+			fire("PlaceDecor", "GrandfatherClock", { "GalleryWallLeft" })
+			check("wrong kind or locked floor refused", placed("PersianRug") == "MainRugFront" and placed("GrandfatherClock") == nil)
+			fire("PlaceDecor", "Fireplace", { "MainFloorFront" })
+			check("swap sends the old one to storage", placed("Fireplace") == "MainFloorFront" and placed("VintageGlobe") == nil and built("MainFloorFront") == "Fireplace")
+			fire("PlaceDecor", "TastingTable")
+			check("put away", placed("TastingTable") == nil and built("MainFloorBack") == nil)
+			fire("PlaceDecor", "TastingTable", { "MainFloorBack" })
+			-- nimic nu intra in rafturi, piedestale sau imbunatatiri
+			local function box(part)
+				local cf = c.origin:ToObjectSpace(part.CFrame)
+				local r = cf - cf.Position
+				local hx, hy, hz = part.Size.X / 2, part.Size.Y / 2, part.Size.Z / 2
+				local e = Vector3.new(
+					math.abs(r.XVector.X) * hx + math.abs(r.YVector.X) * hy + math.abs(r.ZVector.X) * hz,
+					math.abs(r.XVector.Y) * hx + math.abs(r.YVector.Y) * hy + math.abs(r.ZVector.Y) * hz,
+					math.abs(r.XVector.Z) * hx + math.abs(r.YVector.Z) * hy + math.abs(r.ZVector.Z) * hz)
+				return cf.Position - e, cf.Position + e
+			end
+			local others = {}
+			for _, root in { c.shelves, c.model:FindFirstChild("Showcase"), c.model:FindFirstChild("Showcase2"), c.model:FindFirstChild("Upgrades"), c.model:FindFirstChild("BoardDisplay") } do
+				if root then for _, d in root:GetDescendants() do if d:IsA("BasePart") and d.Transparency < 1 then local a, b = box(d) table.insert(others, { a, b, d:GetFullName() }) end end end
+			end
+			local function clashes()
+				local hits = {}
+				for _, m in c.model.PlacedDecor:GetChildren() do
+					for _, d in m:GetDescendants() do
+						if d:IsA("BasePart") and d.Transparency < 1 then
+							local a, b = box(d)
+							for _, o in others do
+								if a.X < o[2].X - 0.05 and b.X > o[1].X + 0.05 and a.Y < o[2].Y - 0.05 and b.Y > o[1].Y + 0.05 and a.Z < o[2].Z - 0.05 and b.Z > o[1].Z + 0.05 then
+									table.insert(hits, m.Name .. ":" .. d.Name .. " x " .. o[3]) break
+								end
+							end
+						end
+					end
+					if #hits > 3 then break end
+				end
+				return hits
+			end
+			local hits = clashes()
+			check("decor clear of shelves, pedestals and upgrades (main)", #hits == 0, table.concat(hits, " | "))
+			-- etajele: locuri noi
+			data.unlockedFloors = { basement = true, upperGallery = true }
+			Cellar.refreshFloors(player) Cellar.rebuildShelves(player)
+			fire("PlaceDecor", "GrandfatherClock", { "GalleryWallLeft" })
+			fire("PlaceDecor", "VintageGlobe", { "GalleryFloorLeft" })
+			fire("PlaceDecor", "PersianRug", { "DeepRug" })
+			check("floor spots open after unlocking", placed("GrandfatherClock") == "GalleryWallLeft" and built("GalleryFloorLeft") == "VintageGlobe" and built("DeepRug") == "PersianRug" and built("MainRugFront") == nil)
+			others = {}
+			for _, root in { c.shelves, c.model:FindFirstChild("Showcase"), c.model:FindFirstChild("Showcase2"), c.model:FindFirstChild("Upgrades") } do
+				if root then for _, d in root:GetDescendants() do if d:IsA("BasePart") and d.Transparency < 1 then local a, b = box(d) table.insert(others, { a, b, d:GetFullName() }) end end end
+			end
+			hits = clashes()
+			check("decor clear of shelves on the new floors", #hits == 0, table.concat(hits, " | "))
+			check("save with decor", Data.save(player))
+			-- cadre
+			cmd:FireClient(player, "open", "Pivnita", "tab_decor") task.wait(1) shot("decor_tab") cmd:FireClient(player, "open", "Pivnita")
+			cmd:FireClient(player, "open", "DecorLoc", "FloatingLanterns") task.wait(1) shot("decor_slots") cmd:FireClient(player, "open", "DecorLoc")
+			player.Character:PivotTo(c.origin * CFrame.new(0, 3, 8)) task.wait(0.8)
+			view("decor_front", Vector3.new(7, 6.5, 12), Vector3.new(0, 4.5, 22))
+			view("decor_stove", Vector3.new(2.5, 4.5, 16.5), Vector3.new(0, 3, 21.5))
+			view("decor_back", Vector3.new(6, 6, -9), Vector3.new(0, 5, -23))
+			view("decor_lanterns", Vector3.new(4, 3.5, -15), Vector3.new(0, 10, -25))
+			view("decor_left", Vector3.new(-8, 5.5, -27), Vector3.new(-16.5, 3.8, -34.6))
+			view("decor_right", Vector3.new(8, 5.5, -27), Vector3.new(16.5, 3.8, -34.6))
+			player.Character:PivotTo(c.origin * CFrame.new(0, 25.4, -10)) task.wait(1)
+			view("decor_gallery", Vector3.new(6, 27.5, -26), Vector3.new(-6.5, 25, -40))
+			view("decor_gallery2", Vector3.new(0, 27.5, -4), Vector3.new(-7.5, 24.5, -15.5))
+			fire("PlaceDecor", "VintageGlobe", { "GalleryFloorRight" })
+			task.wait(0.05) shot("decor_drop")
+			view("decor_globe", Vector3.new(3, 26.5, -10), Vector3.new(7.5, 25.6, -15.5))
+			player.Character:PivotTo(c.origin * CFrame.new(18, -16, -33)) task.wait(1)
+			view("decor_deep", Vector3.new(10, -13, -26), Vector3.new(10, -18.5, -13))
+			-- inapoi
+			data.ownedDecor, data.placedDecor = {}, {}
+			data.unlockedFloors = { basement = false, upperGallery = false }
+			Cellar.refreshFloors(player) Cellar.rebuildShelves(player)
+			check("decor cleared", #c.model.PlacedDecor:GetChildren() == 0)
+			player.Character:PivotTo(c.origin * CFrame.new(0, 3, 24)) task.wait(1)
+			cmd:FireClient(player, "look", nil)
+		end
 		do -- etajele: Galeria si Crama
 			local Space = require(Shared.Modules.CellarSpace)
 			local function at(x, y, z) return (c.origin * CFrame.new(x, y, z)).Position end
