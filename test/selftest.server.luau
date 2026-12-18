@@ -113,6 +113,13 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 		check("gift: +250 coins, recipe, hook done", data.bani == money + 250 and data.reteteDeblocate.Honey and data.hookFacut)
 		task.wait(2.6) shot("card")
 		check("lost recipe announced", announced.ann_recipe)
+		do
+			local SC, SL = require(Shared.Config.SliceConfig), require(Shared.Modules.Slice)
+			local near = function(a: number, b: number) return math.abs(a - b) < 0.01 end
+			check("needle keeps sweeping until auto-cut", SC.Duration == 10
+				and near(SL.position(SC.SweepTime * 0.5), 0.5) and near(SL.position(SC.SweepTime), 1)
+				and near(SL.position(SC.SweepTime * 2), 0) and near(SL.position(SC.SweepTime * 14.5), 0.5))
+		end
 
 		-- 2. caravana
 		waitFor(function() return 300 - workspace:GetServerTimeNow() % 300 > 12 end, 20)
