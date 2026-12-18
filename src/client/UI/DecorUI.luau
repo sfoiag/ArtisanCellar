@@ -1,6 +1,6 @@
 --!strict
--- Tabul "Decor" din "Pivnita mea" si fereastra in care alegi locul obiectului.
--- Clientul trimite doar id-uri (BuyDecor, PlaceDecor); DecorService verifica tot.
+-- Tabul "Decor" din "Pivnita mea"; asezarea propriu-zisa e in DecorPlacer (oriunde in pivnita).
+-- Clientul trimite doar intentii (BuyDecor, PlaceDecor); DecorService verifica tot.
 -- Obiectul tocmai asezat cade elastic in pivnita (Spring) cu o ploaie de scantei aurii.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,12 +16,12 @@ local DecorConfig = require(Shared.Config.DecorConfig)
 local C = require(script.Parent.Components)
 local Layout = require(script.Parent.Layout)
 local Windows = require(script.Parent.Windows)
+local DecorPlacer = require(script.Parent.DecorPlacer)
 local ClientState = require(script.Parent.Parent.Controllers.ClientState)
 local SoundController = require(script.Parent.Parent.Controllers.SoundController)
 local VFX = require(script.Parent.Parent.Controllers.VFX)
 
 type DecorDef = DecorConfig.DecorDef
-type DecorSlot = DecorConfig.DecorSlot
 
 local DecorUI = {}
 
@@ -42,33 +42,6 @@ local function counts(id: string): (number, number)
 		end
 	end
 	return owned, placed
-end
-
-local function occupant(slotId: string): string?
-	local d = ClientState.data
-	if not d then
-		return nil
-	end
-	for _, p in d.placedDecor do
-		if p.slot == slotId then
-			return p.id
-		end
-	end
-	return nil
-end
-
--- "Galeria de Degustare 2" cand sunt mai multe locuri de acelasi fel in aceeasi zona
-local function zoneName(slot: DecorSlot): string
-	local n, mine = 0, 0
-	for _, s in DecorConfig.Slots do
-		if s.zona == slot.zona and s.fel == slot.fel then
-			n += 1
-			if s == slot then
-				mine = n
-			end
-		end
-	end
-	return Locale.t(slot.zona) .. (if n > 1 then ` {mine}` else "")
 end
 
 -- Obiectul 3D adevarat (copie din ReplicatedStorage.DecorModels)
@@ -140,74 +113,37 @@ function DecorUI.render()
 		local st = text(f, status, UDim2.fromScale(0.64, 0.13), UDim2.fromScale(0.31, 0.585), if owned > 0 then Theme.Salvie else Theme.Stejar, Theme.FontText)
 		st.TextTransparency = if owned > 0 then 0 else 0.25
 		local size = UDim2.fromScale(0.315, 0.24)
-		if owned > 0 then
+		if owned > placed then
 			Windows.smallButton(f, Locale.t("decor_place"), size, UDim2.fromScale(0.31, 0.73), function()
-				Windows.open("DecorLoc", def.id)
+				Windows.close()
+				DecorPlacer.start(def.id)
 			end, Theme.Cupru)
+		elseif placed > 0 then
+			Windows.smallButton(f, Locale.t("decor_choose"), size, UDim2.fromScale(0.31, 0.73), function()
+				Windows.close()
+				DecorPlacer.arrange()
+			end, Theme.Stejar)
 		end
-		-- se poate cumpara oricand inca o bucata
+		-- se poate cumpara oricand inca o bucata; apoi alegi singur unde o pui
 		local rich = d.bani >= def.pret
 		Windows.smallButton(f, `{C.formatMoney(def.pret)} 💰`, size, UDim2.fromScale(0.655, 0.73), function()
 			if rich then
 				Remotes.event("BuyDecor"):FireServer(def.id)
+				local before = owned
+				task.spawn(function()
+					for _ = 1, 30 do
+						task.wait(0.1)
+						if counts(def.id) > before then
+							Windows.close()
+							DecorPlacer.start(def.id)
+							return
+						end
+					end
+				end)
 			else
 				ClientState.notify(Locale.t("n_no_money"), "error")
 			end
 		end, if rich then Theme.Salvie else Theme.PiatraInchisa)
-	end
-end
-
--- Fereastra cu locurile potrivite pentru un obiect (tab = id-ul obiectului)
-local function renderSlots(id: string?)
-	local d = ClientState.data
-	local def = if id then DecorConfig.ById[id] else nil
-	if not d or not def then
-		return
-	end
-	local slots: { DecorSlot } = {}
-	for _, s in DecorConfig.Slots do
-		if s.fel == def.fel then
-			table.insert(slots, s)
-		end
-	end
-	local owned, placed = counts(def.id)
-	local spare = owned - placed
-	local n = #slots + 1
-	local at = Windows.rows(n, Windows.bodyHeight() / math.max(4.5, math.min(n, 6)))
-	local head = Windows.card(at(1))
-	art(head, def, 0.17)
-	text(head, Locale.name(def), UDim2.fromScale(0.75, 0.42), UDim2.fromScale(0.22, 0.1), Theme.Cerneala, Theme.Font)
-	text(head, Locale.t("decor_spare", { n = owned, s = spare }), UDim2.fromScale(0.75, 0.32), UDim2.fromScale(0.22, 0.56), Theme.Stejar, Theme.FontText)
-	-- fereastra ramane deschisa: se redeseneaza la fiecare schimbare, ca sa poti umple mai multe locuri
-	local rich = d.bani >= def.pret
-	for i, slot in slots do
-		local f = Windows.card(at(i + 1))
-		local open = slot.camp == nil or (d.unlockedFloors :: any)[slot.camp] == true
-		local other = occupant(slot.id)
-		text(f, zoneName(slot), UDim2.fromScale(0.6, 0.45), UDim2.fromScale(0.04, 0.08), Theme.Cerneala, Theme.Font)
-		local state = if not open then Locale.t("decor_locked") elseif other and other ~= def.id then Locale.t("decor_taken", { decor = other }) elseif other then Locale.t("decor_is_here") else Locale.t("decor_free")
-		text(f, state, UDim2.fromScale(0.6, 0.34), UDim2.fromScale(0.04, 0.56), if open and not other then Theme.Salvie else Theme.Stejar, Theme.FontText)
-		local size, pos = UDim2.fromScale(0.3, 0.62), UDim2.fromScale(0.67, 0.19)
-		if not open then
-			continue
-		elseif other == def.id then
-			Windows.smallButton(f, Locale.t("decor_remove"), size, pos, function()
-				Remotes.event("PlaceDecor"):FireServer(def.id, nil, slot.id)
-			end, Theme.Stejar)
-		elseif spare > 0 then
-			Windows.smallButton(f, Locale.t(if other then "decor_swap" else "decor_here"), size, pos, function()
-				Remotes.event("PlaceDecor"):FireServer(def.id, slot.id)
-			end, if other then Theme.Cupru else Theme.Salvie)
-		else
-			-- nicio bucata in cufar: cumperi una noua direct pe locul acesta
-			Windows.smallButton(f, `🛒 {C.formatMoney(def.pret)} 💰`, size, pos, function()
-				if rich then
-					Remotes.event("BuyDecor"):FireServer(def.id, slot.id)
-				else
-					ClientState.notify(Locale.t("n_no_money"), "error")
-				end
-			end, if rich then Theme.Salvie else Theme.PiatraInchisa)
-		end
 	end
 end
 
@@ -266,7 +202,7 @@ local function drop(m: Instance)
 end
 
 function DecorUI.Init()
-	Windows.register("DecorLoc", { title = "win_decor_slot", render = renderSlots })
+	DecorPlacer.Init()
 end
 
 function DecorUI.Start()

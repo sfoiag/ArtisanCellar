@@ -16,6 +16,7 @@ local ClientState = {
 	environment = nil :: string?,
 	environmentEndsAt = 0,
 	busy = false, -- mini-jocul de taiere e pe ecran
+	decorPlacing = false, -- se aseaza sau se muta decor (DecorPlacer): clicurile nu ajung la rafturi
 	DataChanged = Signal.new() :: Signal.Signal<PlayerData>,
 	SelectionChanged = Signal.new() :: Signal.Signal<string?>,
 	EnvironmentChanged = Signal.new() :: Signal.Signal<string?, number>,

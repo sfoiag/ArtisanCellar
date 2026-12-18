@@ -1099,8 +1099,10 @@ function B.themeFloors(cellar: Model, themeId: string)
 		if old then
 			old:Destroy()
 		end
-		local room = ROOMS[m.Name]
-		if air and room and typeof(origin) == "CFrame" and string.find(built, m.Name, 1, true) then
+		local fdef = UpgradesPlusConfig.FloorsById[m.Name]
+		local camp = if fdef then fdef.camp else nil
+		local room = if camp then ROOMS[camp] else nil
+		if air and room and camp and typeof(origin) == "CFrame" and string.find(built, camp, 1, true) then
 			local box = P(m, "ThemeAir", room.size, origin * room.cf, C.cream, Enum.Material.SmoothPlastic)
 			box.Transparency = 1
 			box.CanCollide = false

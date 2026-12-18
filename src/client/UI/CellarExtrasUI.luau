@@ -279,7 +279,7 @@ local function previewBanner()
 	cons.Parent = bar
 	local text = C.label(bar, "", UDim2.fromScale(0.72, 0.8), UDim2.fromScale(0.04, 0.1), Theme.Cerneala, Theme.Font)
 	text.TextXAlignment = Enum.TextXAlignment.Left
-	C.button(bar, Locale.t("theme_preview_stop"), UDim2.fromScale(0.2, 0.74), UDim2.fromScale(0.77, 0.13), function()
+	C.button(bar, Locale.t("theme_preview_stop"), UDim2.fromScale(0.22, 0.74), UDim2.fromScale(0.86, 0.5), function()
 		Remotes.event("PreviewTheme"):FireServer("")
 	end, Theme.Stejar)
 	gui.Parent = player:WaitForChild("PlayerGui")

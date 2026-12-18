@@ -1,12 +1,13 @@
 --!strict
--- Decorul pivnitei: cumparare si asezare pe locurile din DecorConfig.
--- Clientul trimite doar id-uri; pretul, felul locului, etajul si ce detine jucatorul se verifica aici.
+-- Decorul pivnitei: cumparare si asezare libera (DecorSpot).
+-- Clientul trimite id-ul si locul dorit; pretul, locul, etajul si ce detine jucatorul se verifica aici.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared.Types)
 local DecorConfig = require(Shared.Config.DecorConfig)
+local DecorSpot = require(Shared.Modules.DecorSpot)
 local Remotes = require(Shared.Remotes)
 local DecorBuilder = require(script.Parent.Parent.Cellar.DecorBuilder)
 local Services = script.Parent
@@ -44,15 +45,9 @@ local function allowed(p: Player, id: any): PlayerData?
 	return data
 end
 
--- Locul e bun pentru obiect si etajul lui e deschis
-function DecorService.fits(data: PlayerData, id: string, slotId: string): boolean
-	local def, slot = DecorConfig.ById[id], DecorConfig.SlotsById[slotId]
-	return def ~= nil and slot ~= nil and def.fel == slot.fel and (slot.camp == nil or (data.unlockedFloors :: any)[slot.camp] == true)
-end
-
-local function occupant(data: PlayerData, slotId: string): number?
+local function find(data: PlayerData, key: string): number?
 	for i, p in data.placedDecor do
-		if p.slot == slotId then
+		if p.slot == key then
 			return i
 		end
 	end
@@ -75,32 +70,22 @@ function DecorService.counts(data: PlayerData, id: string): (number, number)
 	return owned, placed
 end
 
--- Primul loc liber potrivit (la cumparare obiectul apare direct in pivnita)
-function DecorService.freeSlot(data: PlayerData, id: string): string?
-	for _, slot in DecorConfig.Slots do
-		if DecorService.fits(data, id, slot.id) and not occupant(data, slot.id) then
-			return slot.id
+-- Cheie noua pentru o asezare libera: "F<n>"
+local function newKey(data: PlayerData): string
+	local n = 0
+	for _, p in data.placedDecor do
+		local k = tonumber(string.match(p.slot, "^F(%d+)$"))
+		if k and k > n then
+			n = k
 		end
 	end
-	return nil
+	return "F" .. (n + 1)
 end
 
--- Pune o bucata pe loc; ce statea acolo se intoarce in cufar
-local function put(d: PlayerData, id: string, slotId: string)
-	local other = occupant(d, slotId)
-	if other then
-		table.remove(d.placedDecor, other)
-	end
-	table.insert(d.placedDecor, { id = id, slot = slotId })
-end
-
--- slotId (optional): locul ales in fereastra; altfel primul loc liber, altfel cufarul
-function DecorService.buy(p: Player, id: any, slotId: any): boolean
+-- Bucata noua intra in cufar; clientul porneste apoi asezarea, iar jucatorul alege locul
+function DecorService.buy(p: Player, id: any): boolean
 	local data = allowed(p, id)
 	if not data then
-		return false
-	end
-	if slotId ~= nil and (type(slotId) ~= "string" or not DecorService.fits(data, id, slotId)) then
 		return false
 	end
 	if DecorService.counts(data, id) >= DecorConfig.MaxCopies then
@@ -112,52 +97,81 @@ function DecorService.buy(p: Player, id: any, slotId: any): boolean
 		notify(p, "n_need_money", { n = math.ceil(def.pret - data.bani) }, "error")
 		return false
 	end
-	local slot: string? = slotId or DecorService.freeSlot(data, id)
 	DataService.mutate(p, function(d)
 		d.bani -= def.pret
 		table.insert(d.ownedDecor, id)
-		if slot then
-			put(d, id, slot)
-		end
 	end)
-	CellarService.refreshDecor(p, nil, slot)
-	notify(p, if slot then "n_decor_bought" else "n_decor_stored", { decor = id }, "rare")
+	notify(p, "n_decor_pick", { decor = id }, "rare")
 	return true
 end
 
--- slotId = nil: bucata de pe fromSlot intra in cufar. Altfel: muta bucata de pe fromSlot pe slotId,
--- sau, fara fromSlot, scoate o bucata din cufar.
-function DecorService.place(p: Player, id: any, slotId: any, fromSlot: any): boolean
+-- at = { x, y, z, rotatie } (DecorSpot) sau nil = bucata fromKey intra in cufar.
+-- Cu fromKey bucata aceea se muta; fara, se scoate una din cufar.
+function DecorService.place(p: Player, id: any, at: any, fromKey: any): boolean
 	local data = allowed(p, id)
 	if not data then
 		return false
 	end
-	if slotId ~= nil and (type(slotId) ~= "string" or not DecorService.fits(data, id, slotId)) then
+	local from = if type(fromKey) == "string" then find(data, fromKey) else nil
+	if fromKey ~= nil and (not from or data.placedDecor[from :: number].id ~= id) then
 		return false
 	end
-	local from = if type(fromSlot) == "string" then occupant(data, fromSlot) else nil
-	if from and data.placedDecor[from].id ~= id then
-		return false
+	if at == nil then
+		if not from then
+			return false
+		end
+		DataService.mutate(p, function(d)
+			table.remove(d.placedDecor, find(d, fromKey) :: number)
+		end)
+		CellarService.refreshDecor(p)
+		return true
 	end
 	if not from then
 		local owned, placed = DecorService.counts(data, id)
-		if slotId == nil or owned - placed < 1 then
+		if owned - placed < 1 then
+			return false
+		end
+		if #data.placedDecor >= DecorConfig.MaxPlaced then
+			notify(p, "n_decor_full", { n = DecorConfig.MaxPlaced }, "info")
 			return false
 		end
 	end
+	local c = CellarService.get(p)
+	if not c then
+		return false
+	end
+	local folder = c.model:FindFirstChild("PlacedDecor")
+	local ignore = if from and folder then folder:FindFirstChild(fromKey) else nil
+	local spot, why = DecorSpot.check(c.model, c.origin, id, at, ignore)
+	if not spot then
+		notify(p, why or "n_decor_bad_spot", nil, "error")
+		return false
+	end
+	local pos = spot.cf.Position
+	local key = newKey(data)
 	DataService.mutate(p, function(d)
-		if fromSlot and from then
-			table.remove(d.placedDecor, occupant(d, fromSlot) :: number)
+		if from then
+			table.remove(d.placedDecor, find(d, fromKey) :: number)
 		end
-		if slotId then
-			put(d, id, slotId)
-		end
+		table.insert(d.placedDecor, { id = id, slot = key, at = { pos.X, pos.Y, pos.Z, spot.rot, spot.top } })
 	end)
-	CellarService.refreshDecor(p, nil, slotId)
+	CellarService.refreshDecor(p, nil, key)
 	return true
 end
 
--- Date vechi sau stricate: doar obiecte cunoscute, cel mult MaxCopies din fiecare, un obiect pe loc
+local function validAt(at: any): boolean
+	if type(at) ~= "table" or #at ~= 5 then
+		return false
+	end
+	for _, v in at do
+		if type(v) ~= "number" or v ~= v or math.abs(v) > 400 then
+			return false
+		end
+	end
+	return DecorSpot.level(at[2]) ~= nil
+end
+
+-- Date vechi sau stricate: doar obiecte cunoscute, cel mult MaxCopies din fiecare, chei unice
 -- si niciodata mai multe bucati asezate decat are jucatorul
 function DecorService.sanitize(data: PlayerData)
 	local owned: { string } = {}
@@ -170,12 +184,22 @@ function DecorService.sanitize(data: PlayerData)
 	end
 	data.ownedDecor = owned
 	local placed: { Types.DecorPlacement } = {}
-	local usedSlot, used = {}, {}
+	local usedKey, used = {}, {}
 	for _, pl in data.placedDecor do
-		if type(pl) == "table" and type(pl.id) == "string" and type(pl.slot) == "string" and have[pl.id] and DecorConfig.SlotsById[pl.slot] and DecorConfig.ById[pl.id].fel == DecorConfig.SlotsById[pl.slot].fel and not usedSlot[pl.slot] and (used[pl.id] or 0) < have[pl.id] then
-			usedSlot[pl.slot] = true
+		if type(pl) ~= "table" or type(pl.id) ~= "string" or type(pl.slot) ~= "string" or not have[pl.id] or usedKey[pl.slot] or (used[pl.id] or 0) >= have[pl.id] then
+			continue
+		end
+		local ok = false
+		if pl.at ~= nil then
+			ok = validAt(pl.at) and string.match(pl.slot, "^F%d+$") ~= nil
+		else
+			local slot = DecorConfig.SlotsById[pl.slot]
+			ok = slot ~= nil and DecorConfig.ById[pl.id].fel == slot.fel
+		end
+		if ok and #placed < DecorConfig.MaxPlaced then
+			usedKey[pl.slot] = true
 			used[pl.id] = (used[pl.id] or 0) + 1
-			table.insert(placed, { id = pl.id, slot = pl.slot })
+			table.insert(placed, { id = pl.id, slot = pl.slot, at = if pl.at then table.clone(pl.at) else nil })
 		end
 	end
 	data.placedDecor = placed

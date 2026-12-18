@@ -68,6 +68,9 @@ cmd.OnClientEvent:Connect(function(what, a, b, c)
 			end
 			task.wait()
 		end
+	elseif what == "decorplace" then
+		local P = require(player.PlayerScripts.Client.UI.DecorPlacer)
+		if a then P.start(a, b) P.point(c) else P.stop() end
 	elseif what == "caravan" then
 		require(player.PlayerScripts.Client.UI.CaravanHUD).arrived()
 	elseif what == "light" then
