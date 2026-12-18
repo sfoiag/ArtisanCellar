@@ -9,7 +9,8 @@ local Theme = require(Shared.Theme)
 local Remotes = require(Shared.Remotes)
 local Locale = require(Shared.Locale)
 local EnvironmentConfig = require(Shared.Config.EnvironmentConfig)
-local HUD = require(script.Parent.HUD)
+local Players = game:GetService("Players")
+local C = require(script.Parent.Components)
 local Windows = require(script.Parent.Windows)
 
 local DevPanel = {}
@@ -47,9 +48,16 @@ end
 
 function DevPanel.Start()
 	if RunService:IsStudio() then
-		HUD.addSideButton(Locale.t("dev_title"), "🛠️", 9, function()
+		-- buton separat (bara laterala e plina), la marginea din stanga
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "DevGui"
+		gui.ResetOnSpawn = false
+		gui.DisplayOrder = 5
+		gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+		local b = C.button(gui, "🛠️ " .. Locale.t("dev_title"), UDim2.fromOffset(96, 34), UDim2.new(0, 8, 0.33, 0), function()
 			Windows.open("Dev")
-		end)
+		end, Theme.Cupru)
+		b.AnchorPoint = Vector2.new(0, 0.5)
 	end
 end
 
