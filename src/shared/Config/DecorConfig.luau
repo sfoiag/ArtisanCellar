@@ -175,6 +175,7 @@ return {
 	Y_UP = Y_UP,
 	Y_DOWN = Y_DOWN,
 	KeepOut = KeepOut,
+	SellShare = 0.5, -- cat primesti inapoi cand vinzi o bucata (din pretul ei); e o restituire, nu un castig
 	RotateStep = 45, -- grade la fiecare apasare pe "Roteste"
 	MaxPlaced = 40, -- bucati asezate in toata pivnita (performanta)
 	MaxCopies = 99, -- bucati din acelasi obiect (doar ca datele sa nu creasca la nesfarsit)

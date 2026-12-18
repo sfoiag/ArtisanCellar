@@ -35,6 +35,7 @@ local EVENTS = {
 	"PreviewTheme", -- (id tema | "" = opreste) o arata in pivnita cateva secunde, fara s-o cumperi
 	"BuyDecor", -- (id din DecorConfig) cumpara inca o bucata, care intra in cufar
 	"DevCommand", -- (text comanda) doar in Studio: panoul de test
+	"SellDecor", -- (id decor, cheia bucatii asezate | nil = una din cufar) o vinde pe SellShare din pret
 	"PlaceDecor", -- (id decor, { x, y, z, rotatie } local | nil = in cufar, cheia bucatii mutate | nil = una din cufar)
 	"RobuxRequest", -- (id din MonetizationConfig | "InstantFinishItem", uid produs)
 	"SellProduct", -- (uid)

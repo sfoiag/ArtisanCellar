@@ -585,6 +585,26 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 			local key2 = entry("VintageGlobe").slot
 			fire("PlaceDecor", "VintageGlobe", { n = 2, nil, key2 })
 			check("put back in storage", count("VintageGlobe") == 1 and not model(key2))
+			-- vanzare: din cufar sau o bucata asezata, pe jumatate din pret, fara sa conteze la rang
+			local money, life, owned = data.bani, data.lifetimeEarned, #data.ownedDecor
+			fire("SellDecor", "Chandelier")
+			check("nothing to sell from storage when all copies are placed", data.bani == money and #data.ownedDecor == owned)
+			fire("BuyDecor", "Chandelier")
+			money = data.bani
+			fire("SellDecor", "Chandelier")
+			check("spare copy sold for half the price", data.bani == money + 10000 and #data.ownedDecor == owned and entry("Chandelier") ~= nil and data.lifetimeEarned == life, data.bani - money)
+			local rugKey = entry("PersianRug").slot
+			money = data.bani
+			fire("SellDecor", "PersianRug", { "F999" })
+			fire("SellDecor", "VintageGlobe", { rugKey })
+			check("wrong key or piece refused", data.bani == money and entry("PersianRug") ~= nil)
+			fire("SellDecor", "PersianRug", { rugKey })
+			check("placed piece sold and removed", data.bani == money + 750 and entry("PersianRug") == nil and not model(rugKey) and #data.ownedDecor == owned - 1)
+			cmd:FireClient(player, "open", "Pivnita", "tab_decor") task.wait(1) shot("decor_sell_tab") cmd:FireClient(player, "open", "Pivnita")
+			cmd:FireClient(player, "decorplace", "VintageGlobe", entry("VintageGlobe").slot, Vector2.new(480, 330)) task.wait(1) shot("decor_sell_bar")
+			cmd:FireClient(player, "decorplace", nil) task.wait(0.3)
+			fire("BuyDecor", "PersianRug")
+			fire("PlaceDecor", "PersianRug", { { -6, 0, -21, 90 } })
 			-- nimic nu intra in rafturi, piedestale sau imbunatatiri
 			local function box(part)
 				local cf = c.origin:ToObjectSpace(part.CFrame)

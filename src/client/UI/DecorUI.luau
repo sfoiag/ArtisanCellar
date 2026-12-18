@@ -112,7 +112,30 @@ function DecorUI.render()
 		local status = if owned > 0 then Locale.t("decor_owned", { n = owned, p = placed }) else Locale.t("decor_kind_" .. def.fel)
 		local st = text(f, status, UDim2.fromScale(0.64, 0.13), UDim2.fromScale(0.31, 0.585), if owned > 0 then Theme.Salvie else Theme.Stejar, Theme.FontText)
 		st.TextTransparency = if owned > 0 then 0 else 0.25
-		local size = UDim2.fromScale(0.315, 0.24)
+		local spare = owned - placed
+		-- cu bucati in cufar: Aseaza · Vinde · Cumpara; altfel doua butoane mai late
+		local size = if spare > 0 then UDim2.fromScale(0.21, 0.24) else UDim2.fromScale(0.315, 0.24)
+		local buyX = if spare > 0 then 0.755 else 0.655
+		if spare > 0 then
+			local refund = math.floor(def.pret * DecorConfig.SellShare)
+			local sure = false
+			local sell: TextButton
+			sell = Windows.smallButton(f, Locale.t("decor_sell", { n = C.shortMoney(refund) }), size, UDim2.fromScale(0.533, 0.73), function()
+				if not sure then
+					-- al doilea clic confirma (vanzarea nu se poate anula)
+					sure = true
+					sell.Text = Locale.t("decor_sell_sure")
+					task.delay(3, function()
+						if sell.Parent then
+							sure = false
+							sell.Text = Locale.t("decor_sell", { n = C.shortMoney(refund) })
+						end
+					end)
+					return
+				end
+				Remotes.event("SellDecor"):FireServer(def.id)
+			end, Theme.Stejar)
+		end
 		if owned > placed then
 			Windows.smallButton(f, Locale.t("decor_place"), size, UDim2.fromScale(0.31, 0.73), function()
 				Windows.close()
@@ -126,7 +149,7 @@ function DecorUI.render()
 		end
 		-- se poate cumpara oricand inca o bucata; apoi alegi singur unde o pui
 		local rich = d.bani >= def.pret
-		Windows.smallButton(f, `{C.formatMoney(def.pret)} 💰`, size, UDim2.fromScale(0.655, 0.73), function()
+		Windows.smallButton(f, `{if spare > 0 then C.shortMoney(def.pret) else C.formatMoney(def.pret)} 💰`, size, UDim2.fromScale(buyX, 0.73), function()
 			if rich then
 				Remotes.event("BuyDecor"):FireServer(def.id)
 				local before = owned

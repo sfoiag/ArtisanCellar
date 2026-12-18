@@ -38,6 +38,7 @@ local pointer: Vector2? = nil -- ultima atingere pe telefon
 local gui: ScreenGui
 local hint: TextLabel
 local buttons: { [string]: TextButton } = {}
+local sellSure = false
 local GREEN, RED = Color3.fromHex("7BE08A"), Color3.fromHex("FF6B5E")
 
 local function myCellar(): (Model?, CFrame?)
@@ -98,6 +99,9 @@ local function setButtons()
 	buttons.Confirm.Visible = id ~= nil
 	buttons.Rotate.Visible = def ~= nil and def.fel ~= "wall"
 	buttons.Store.Visible = s ~= nil and s.key ~= nil
+	buttons.Sell.Visible = s ~= nil and s.key ~= nil
+	sellSure = false
+	buttons.Sell.Text = Locale.t("decor_btn_sell")
 	hint.Text = if not s then "" elseif not def then Locale.t("decor_arrange_hint") else Locale.t("decor_place_hint_" .. def.fel, { decor = def.id })
 end
 
@@ -300,6 +304,21 @@ local function rotate()
 	end
 end
 
+-- Vinde bucata asezata care se muta (al doilea clic confirma)
+local function sell()
+	local s = state
+	if not s or not s.id or not s.key then
+		return
+	end
+	if not sellSure then
+		sellSure = true
+		buttons.Sell.Text = Locale.t("decor_sell_sure")
+		return
+	end
+	Remotes.event("SellDecor"):FireServer(s.id, s.key)
+	Placer.stop()
+end
+
 local function store()
 	local s = state
 	if s and s.id and s.key then
@@ -333,10 +352,11 @@ local function buildGui()
 		{ name = "Confirm", key = "decor_btn_put", color = Theme.Salvie, fn = confirm },
 		{ name = "Rotate", key = "decor_btn_rotate", color = Theme.Cupru, fn = rotate },
 		{ name = "Store", key = "decor_btn_store", color = Theme.Stejar, fn = store },
+		{ name = "Sell", key = "decor_btn_sell", color = Theme.Cupru, fn = sell },
 		{ name = "Cancel", key = "decor_btn_cancel", color = Theme.PiatraInchisa, fn = Placer.stop },
 	}
 	for i, b in defs do
-		local btn = C.button(bar, Locale.t(b.key), UDim2.fromScale(0.225, 0.4), UDim2.fromScale(0.1325 + (i - 1) * 0.245, 0.7), b.fn, b.color)
+		local btn = C.button(bar, Locale.t(b.key), UDim2.fromScale(0.18, 0.4), UDim2.fromScale(0.11 + (i - 1) * 0.195, 0.7), b.fn, b.color)
 		btn.Name = b.name
 		buttons[b.name] = btn
 	end
