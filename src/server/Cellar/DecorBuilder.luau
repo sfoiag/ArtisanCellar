@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared.Types)
 local DecorConfig = require(Shared.Config.DecorConfig)
 local CellarBuilder = require(script.Parent.CellarBuilder)
+local DecorSpot = require(Shared.Modules.DecorSpot)
 
 type PlayerData = Types.PlayerData
 type Slot = DecorConfig.DecorSlot
@@ -509,37 +510,72 @@ function Decor.buildOne(id: string, parent: Instance, cf: CFrame, slot: Slot?): 
 	return m
 end
 
+-- Cutia invizibila pe care se da clic ca sa muti obiectul (si de care se lovesc celelalte asezari)
+local function hitbox(m: Model, id: string, cf: CFrame, fel: string, top: number)
+	local bcf, size = DecorSpot.box(id, top, false)
+	if not bcf or not size then
+		return
+	end
+	local box = hidden(m, "DecorHitbox", size, cf * bcf)
+	box.CanQuery = true
+	box:SetAttribute("Fel", fel)
+end
+
 -- Decorul asezat in pivnita: construieste doar ce s-a schimbat
 function Decor.build(cellar: Model, o: CFrame, data: PlayerData, fresh: string?)
 	local folder: Instance = cellar:FindFirstChild("PlacedDecor") or Instance.new("Folder")
 	folder.Name = "PlacedDecor"
 	folder.Parent = cellar
 	local floors = data.unlockedFloors :: any
-	local want: { [string]: string } = {}
+	local want: { [string]: Types.DecorPlacement } = {}
 	for _, p in data.placedDecor do
-		local slot = DecorConfig.SlotsById[p.slot]
 		local def = DecorConfig.ById[p.id]
-		if slot and def and def.fel == slot.fel and (not slot.camp or floors[slot.camp]) and table.find(data.ownedDecor, p.id) then
-			want[p.slot] = p.id
+		if not def or not table.find(data.ownedDecor, p.id) then
+			continue
+		end
+		if p.at then
+			local camp = DecorSpot.level(p.at[2])
+			if camp and (camp == "main" or floors[camp]) then
+				want[p.slot] = p
+			end
+		else
+			local slot = DecorConfig.SlotsById[p.slot]
+			if slot and def.fel == slot.fel and (not slot.camp or floors[slot.camp]) then
+				want[p.slot] = p
+			end
 		end
 	end
 	for _, m in folder:GetChildren() do
-		if want[m.Name] ~= m:GetAttribute("Id") then
+		local p = want[m.Name]
+		if not p or p.id ~= m:GetAttribute("Id") then
 			m:Destroy()
 		end
 	end
-	for slotId, id in want do
-		if not folder:FindFirstChild(slotId) then
-			local slot = DecorConfig.SlotsById[slotId]
-			local m = Decor.buildOne(id, folder, o * slot.cf, slot)
-			m.Name = slotId
-			m:SetAttribute("Id", id)
-			m:SetAttribute("Fel", slot.fel)
-			if slotId == fresh then
-				m:SetAttribute("PlacedAt", Workspace:GetServerTimeNow()) -- clientul il face sa cada elastic
-			end
-			CollectionService:AddTag(m, "DecorItem")
+	for key, p in want do
+		if folder:FindFirstChild(key) then
+			continue
 		end
+		local def = DecorConfig.ById[p.id]
+		local cf: CFrame
+		local slot: Slot
+		local at = p.at
+		if at then
+			cf = o * CFrame.new(at[1], at[2], at[3]) * CFrame.Angles(0, math.rad(at[4]), 0)
+			slot = { id = key, fel = def.fel, cf = CFrame.new(), top = at[5] or 10, zona = "" }
+		else
+			slot = DecorConfig.SlotsById[key]
+			cf = o * slot.cf
+		end
+		local m = Decor.buildOne(p.id, folder, cf, slot)
+		m.Name = key
+		m:SetAttribute("Id", p.id)
+		m:SetAttribute("Fel", def.fel)
+		m:SetAttribute("Owner", cellar:GetAttribute("Owner"))
+		hitbox(m, p.id, cf, def.fel, slot.top)
+		if key == fresh then
+			m:SetAttribute("PlacedAt", Workspace:GetServerTimeNow()) -- clientul il face sa cada elastic
+		end
+		CollectionService:AddTag(m, "DecorItem")
 	end
 end
 

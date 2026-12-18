@@ -159,8 +159,21 @@ function CellarService.refreshFloors(owner: any, dataOverride: PlayerData?)
 	end
 	FloorsBuilder.build(c.model, c.origin, data.unlockedFloors)
 	VillageBuilder.setFloors(plots[c.index], data.unlockedFloors.upperGallery, data.unlockedFloors.basement)
-	CellarBuilder.tintLights(c.model, data.cellarTheme)
+	local shown = c.model:GetAttribute("Theme")
+	CellarBuilder.themeFloors(c.model, if type(shown) == "string" then shown else data.cellarTheme)
+	CellarBuilder.tintLights(c.model, if type(shown) == "string" then shown else data.cellarTheme)
 	DecorBuilder.build(c.model, c.origin, data)
+end
+
+-- Arata o tema fara sa schimbe datele (previzualizarea din "Pivnita mea")
+function CellarService.showTheme(owner: any, themeId: string)
+	local c = cellars[owner]
+	if not c then
+		return
+	end
+	CellarBuilder.applyTheme(c.model, themeId)
+	PropsBuilder.themeProps(c.model, c.origin, themeId)
+	PropsBuilder.dressShelves(c.shelves, c.origin, themeId)
 end
 
 -- Decorul asezat (DecorConfig); fresh = locul pe care obiectul tocmai a fost pus

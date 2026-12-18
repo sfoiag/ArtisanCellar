@@ -151,7 +151,7 @@ local function update(dt: number)
 end
 
 local function onActivate()
-	if ClientState.busy then
+	if ClientState.busy or ClientState.decorPlacing then
 		return
 	end
 	local selected = ClientState.selectedBase

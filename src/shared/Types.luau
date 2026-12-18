@@ -22,7 +22,9 @@ export type ItemBase = {
 	sansaMagazin: number, -- 0..1, sansa sa apara la restock
 }
 
-export type DecorPlacement = { id: string, slot: string } -- DecorConfig: obiect si loc
+-- DecorConfig: obiect si cheie. at = asezare libera { x, y, z, rotatie in grade, inaltimea tavanului }
+-- in spatiul local al pivnitei (cheia e atunci "F<n>"); fara at, cheia e un loc fix vechi.
+export type DecorPlacement = { id: string, slot: string, at: { number }? }
 
 export type PlacedItem = {
 	uid: string,

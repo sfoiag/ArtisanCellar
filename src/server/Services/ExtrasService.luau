@@ -81,6 +81,67 @@ local function buyFloor(p: Player, data: PlayerData, def: UpgradeDef)
 	notify(p, "n_floor_bought", { upgrade = def.id }, "rare")
 end
 
+-- Previzualizarea temelor: serverul arata tema in pivnita si o retrage singur dupa ThemePreview.durata.
+-- Schimbarea temei in timpul previzualizarii nu prelungeste timpul.
+local previewToken: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
+local previewNext: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
+
+local function clearPreview(p: Player): boolean
+	local active = p:GetAttribute("ThemePreview") ~= nil
+	previewToken[p] = (previewToken[p] or 0) + 1
+	p:SetAttribute("ThemePreview", nil)
+	p:SetAttribute("ThemePreviewEnd", nil)
+	return active
+end
+
+local function endPreview(p: Player)
+	if not clearPreview(p) then
+		return
+	end
+	previewNext[p] = os.clock() + Config.ThemePreview.pauza
+	local data = DataService.get(p)
+	if data then
+		CellarService.showTheme(p, data.cellarTheme)
+	end
+end
+
+function ExtrasService.previewTheme(p: Player, id: any)
+	if id == "" then
+		endPreview(p)
+		return
+	end
+	local data = allowed(p, id)
+	local def = Config.ThemesById[id]
+	if not data or not def then
+		return
+	end
+	if id == data.cellarTheme then
+		endPreview(p)
+		return
+	end
+	local active = p:GetAttribute("ThemePreview") ~= nil
+	local now = os.clock()
+	if not active and now < (previewNext[p] or 0) then
+		notify(p, "n_preview_wait", { n = math.ceil((previewNext[p] or now) - now) }, "info")
+		return
+	end
+	local serverNow = workspace:GetServerTimeNow()
+	local endAt = p:GetAttribute("ThemePreviewEnd")
+	if not active or type(endAt) ~= "number" then
+		endAt = serverNow + Config.ThemePreview.durata
+	end
+	local token = (previewToken[p] or 0) + 1
+	previewToken[p] = token
+	p:SetAttribute("ThemePreview", id)
+	p:SetAttribute("ThemePreviewEnd", endAt)
+	CellarService.showTheme(p, id)
+	task.delay(math.max(0, (endAt :: number) - serverNow), function()
+		if previewToken[p] == token and p.Parent then
+			endPreview(p)
+		end
+	end)
+end
+
 function ExtrasService.buy(p: Player, id: any)
 	local data = allowed(p, id)
 	if not data then
@@ -105,6 +166,7 @@ function ExtrasService.buy(p: Player, id: any)
 			d.cellarTheme = id
 		end
 	end)
+	clearPreview(p)
 	CellarService.refreshUpgrades(p)
 	notify(p, "n_upgrade_bought", { upgrade = id }, "rare")
 end
@@ -122,6 +184,7 @@ function ExtrasService.setTheme(p: Player, id: any)
 	DataService.mutate(p, function(d)
 		d.cellarTheme = id
 	end)
+	clearPreview(p)
 	CellarService.refreshUpgrades(p)
 end
 
@@ -153,6 +216,7 @@ end
 function ExtrasService.Start()
 	Remotes.event("BuyUpgrade").OnServerEvent:Connect(ExtrasService.buy)
 	Remotes.event("SetTheme").OnServerEvent:Connect(ExtrasService.setTheme)
+	Remotes.event("PreviewTheme").OnServerEvent:Connect(ExtrasService.previewTheme)
 end
 
 return ExtrasService

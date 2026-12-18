@@ -987,6 +987,7 @@ type Look = { culoare: Color3, material: Enum.Material }
 local originals: { [Model]: { [BasePart]: Look } } = {}
 
 function B.applyTheme(cellar: Model, themeId: string)
+	B.themeFloors(cellar, themeId)
 	local shell = cellar:FindFirstChild("Shell")
 	if not shell or (cellar:GetAttribute("Theme") or UpgradesPlusConfig.DefaultTheme) == themeId then
 		return
@@ -1012,6 +1013,119 @@ function B.applyTheme(cellar: Model, themeId: string)
 	end
 	B.tintLights(cellar, themeId)
 	cellar:SetAttribute("Theme", themeId)
+end
+
+-- Etajele (FloorsBuilder): aceleasi zone, cu numele pieselor de acolo. Culoarea originala sta
+-- in atribute, pentru ca etajele se reconstruiesc la cumparare.
+local FLOOR_ZONES: { [string]: string } = {
+	DeepWall = "Pereti",
+	StairWall = "Pereti",
+	StairEnd = "Pereti",
+	StairOuter = "Pereti",
+	GalleryWall = "Pereti",
+	TowerWall = "Pereti",
+	DeepVault = "Bolta",
+	StairVault = "Bolta",
+	DeepFloor = "Podea",
+	GalleryFloor = "Podea",
+	TowerLanding = "Podea",
+	StairLanding = "Podea",
+	Tread = "Podea",
+	DeepRib = "Cadre",
+	DeepPillar = "Cadre",
+	DeepCapital = "Cadre",
+	DeepPlinth = "Cadre",
+	ArchRing = "Cadre",
+	ArchJamb = "Cadre",
+	Skirt = "Cadre",
+	Sill = "Cadre",
+	Timber = "Cadre",
+	TieBeam = "Cadre",
+	KingPost = "Cadre",
+	Strut = "Cadre",
+	GalleryBase = "Cadre",
+	WallCornice = "Cadre",
+	WallCorniceLip = "Cadre",
+	WallSkirting = "Cadre",
+	Slat = "Panouri",
+	WallBacking = "Panouri",
+	WallPost = "Insertii",
+	WallRail = "Accent",
+	WallSkirtingCap = "Accent",
+	Handrail = "Accent",
+}
+-- Aerul fiecarei teme pe etaje: particule fine, ca tema sa se simta si acolo
+local AIR: { [string]: { culoare: Color3, sus: number, rata: number } } = {
+	EnchantedForest = { culoare = h("C6E87E"), sus = 0.05, rata = 14 },
+	WhiteMarble = { culoare = h("FFE3A3"), sus = 0.02, rata = 12 },
+	VolcanicObsidian = { culoare = h("FF8A3A"), sus = 0.5, rata = 18 },
+	RoyalManor = { culoare = h("F3C969"), sus = 0.02, rata = 14 },
+	NightGarden = { culoare = h("E6FF8A"), sus = 0.04, rata = 16 },
+}
+local ROOMS: { [string]: { cf: CFrame, size: Vector3 } } = {
+	upperGallery = { cf = CFrame.new(0, 27, -14), size = Vector3.new(26, 8, 52) },
+	basement = { cf = CFrame.new(10, -15, -24), size = Vector3.new(24, 7, 32) },
+}
+
+function B.themeFloors(cellar: Model, themeId: string)
+	local floors = cellar:FindFirstChild("Floors")
+	if not floors or floors:GetAttribute("Theme") == themeId then
+		return
+	end
+	local def = UpgradesPlusConfig.ThemesById[themeId]
+	local aspect = if def and def.aspect then def.aspect else {}
+	for _, p in floors:GetDescendants() do
+		local zone = FLOOR_ZONES[p.Name]
+		if zone and p:IsA("BasePart") then
+			if p:GetAttribute("ThemeC") == nil then
+				p:SetAttribute("ThemeC", p.Color)
+				p:SetAttribute("ThemeM", p.Material.Name)
+			end
+			local look = aspect[zone]
+			if look then
+				p.Color = look.culoare
+				p.Material = look.material
+			else
+				p.Color = p:GetAttribute("ThemeC") :: Color3
+				p.Material = (Enum.Material :: any)[p:GetAttribute("ThemeM")]
+			end
+		end
+	end
+	local origin = cellar:GetAttribute("Origin")
+	local built = tostring(cellar:GetAttribute("Floors") or "")
+	local air = AIR[themeId]
+	for _, m in floors:GetChildren() do
+		local old = m:FindFirstChild("ThemeAir")
+		if old then
+			old:Destroy()
+		end
+		local fdef = UpgradesPlusConfig.FloorsById[m.Name]
+		local camp = if fdef then fdef.camp else nil
+		local room = if camp then ROOMS[camp] else nil
+		if air and room and camp and typeof(origin) == "CFrame" and string.find(built, camp, 1, true) then
+			local box = P(m, "ThemeAir", room.size, origin * room.cf, C.cream, Enum.Material.SmoothPlastic)
+			box.Transparency = 1
+			box.CanCollide = false
+			box.CanQuery = false
+			box.CanTouch = false
+			box.CastShadow = false
+			local e = Instance.new("ParticleEmitter")
+			e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+			e.Color = ColorSequence.new(air.culoare)
+			e.LightEmission = 1
+			e.LightInfluence = 0
+			e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.18), NumberSequenceKeypoint.new(1, 0) })
+			e.Transparency = NumberSequence.new(0.15)
+			e.Lifetime = NumberRange.new(4, 7)
+			e.Rate = air.rata
+			e.Speed = NumberRange.new(0.2, 0.6)
+			e.SpreadAngle = Vector2.new(180, 180)
+			e.Acceleration = Vector3.new(0, air.sus, 0)
+			e.Shape = Enum.ParticleEmitterShape.Box
+			e.Parent = box
+		end
+	end
+	floors:SetAttribute("Theme", themeId)
 end
 
 -- Felinare si candelabre (focul din semineu ramane cald)

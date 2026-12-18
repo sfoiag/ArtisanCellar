@@ -240,6 +240,8 @@ return {
 	Themes = Themes,
 	ThemesById = index(Themes),
 	DefaultTheme = "DefaultStone",
+	-- previzualizarea unei teme: cat dureaza si cat astepti pana la urmatoarea (secunde)
+	ThemePreview = { durata = 20, pauza = 8 },
 	Traps = Traps,
 	TrapsById = index(Traps),
 	Floors = Floors,

@@ -1,7 +1,8 @@
 --!strict
--- Decor (doar de frumusete, fara bonusuri): se cumpara o data, apoi se aseaza pe un loc gata pregatit.
--- Fiecare loc primeste un singur fel de obiect (podea, covor, perete, tavan), deci nimic nu intra
--- in rafturi, piedestale sau usi. Locurile de pe etaje apar doar dupa ce etajul e cumparat.
+-- Decor (doar de frumusete, fara bonusuri): se cumpara cate bucati vrei si fiecare se aseaza liber,
+-- oriunde in pivnita sau pe etajele deschise (Modules/DecorSpot verifica locul: podea, perete, tavan,
+-- fara sa intre in rafturi, piedestale, imbunatatiri sau in drumul spre usi).
+-- Locurile fixe de mai jos raman doar pentru datele vechi (asezari facute inainte de asezarea libera).
 -- Coordonate: spatiul local al pivnitei (CellarSpace); y = podeaua nivelului.
 local Types = require(script.Parent.Parent.Types)
 
@@ -157,11 +158,24 @@ for _, s in Slots do
 	SlotsById[s.id] = s
 end
 
+-- Unde nu se poate pune nimic: drumul de la intrare si gurile scarilor (camp = nivelul)
+local KeepOut = {
+	{ camp = "main", x0 = -4.5, x1 = 4.5, z0 = 35.5, z1 = 41 },
+	{ camp = "main", x0 = 9.5, x1 = 18, z0 = -41, z1 = -36.5 },
+	{ camp = "main", x0 = -18, x1 = -9.5, z0 = -41, z1 = -36.5 },
+	{ camp = "upperGallery", x0 = -15, x1 = -8.5, z0 = -43, z1 = -37.5 },
+	{ camp = "basement", x0 = 6.5, x1 = 13.5, z0 = -42, z1 = -37 },
+}
+
 return {
 	List = List,
 	ById = ById,
 	Slots = Slots,
 	SlotsById = SlotsById,
-	MaxPlaced = #Slots,
+	Y_UP = Y_UP,
+	Y_DOWN = Y_DOWN,
+	KeepOut = KeepOut,
+	RotateStep = 45, -- grade la fiecare apasare pe "Roteste"
+	MaxPlaced = 40, -- bucati asezate in toata pivnita (performanta)
 	MaxCopies = 99, -- bucati din acelasi obiect (doar ca datele sa nu creasca la nesfarsit)
 }
