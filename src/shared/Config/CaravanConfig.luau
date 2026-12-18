@@ -4,10 +4,17 @@ return {
 	Interval = 5 * 60,
 	Warning = 20, -- ultimele secunde: pulsatie + ticait
 
-	-- Reimprospatarea stocului: costul se dubleaza la fiecare folosire si revine la inceput la urmatorul ciclu
+	-- Reimprospatarea stocului: costul creste cu 50% la fiecare folosire (rotunjit la 50) si revine la inceput
+	-- la urmatorul ciclu. Ca banii sa nu se toace din impuls: o pauza intre reimprospatari, cel mult
+	-- RerollMax pe ciclu si niciodata mai mult de RerollMaxShare din banii jucatorului pe una singura.
+	RerollBase = 500,
+	RerollGrowth = 1.5,
 	RerollCost = function(count: number): number
-		return 500 * 2 ^ count
+		return math.floor(500 * 1.5 ^ count / 50 + 0.5) * 50
 	end,
+	RerollCooldown = 4,
+	RerollMax = 10,
+	RerollMaxShare = 0.5,
 
 	-- Noroc la reimprospatare (doar cu bani): fiecare reimprospatare fara o baza rara adauga putin la
 	-- sansa bazelor rare; cand una apare, norocul revine la 0 si tot serverul afla. Robux-ul ramane cu

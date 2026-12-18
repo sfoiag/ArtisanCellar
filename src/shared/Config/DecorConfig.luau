@@ -148,7 +148,7 @@ local Slots: { DecorSlot } = {
 	-- Crama
 	{ id = "DeepFloor", fel = "floor", camp = "basement", cf = CFrame.new(10, Y_DOWN, -14.5), top = 13.4, zona = "zone_deep" },
 	{ id = "DeepRug", fel = "rug", camp = "basement", cf = CFrame.new(10, Y_DOWN, -14.5), top = 13.4, zona = "zone_deep" },
-	{ id = "DeepWall", fel = "wall", camp = "basement", cf = CFrame.new(16, Y_DOWN, -40.95) * back, top = 10.2, zona = "zone_deep" },
+	{ id = "DeepWall", fel = "wall", camp = "basement", cf = CFrame.new(18.5, Y_DOWN, -40.95) * back, top = 10.2, zona = "zone_deep" },
 	{ id = "DeepCeiling", fel = "ceiling", camp = "basement", cf = CFrame.new(10, Y_DOWN, -33), top = 13.4, zona = "zone_deep" },
 }
 
