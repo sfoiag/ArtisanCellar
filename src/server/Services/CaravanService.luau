@@ -29,6 +29,10 @@ local nextRestock = 0
 local SCROLL = CaravanConfig.Scroll
 local rng = Random.new()
 local luckyPull: (Player, boolean) -> boolean
+local rerollLast: { [Player]: number } = {}
+game:GetService("Players").PlayerRemoving:Connect(function(p: Player)
+	rerollLast[p] = nil
+end)
 
 local LUCK = CaravanConfig.Luck
 
@@ -182,11 +186,24 @@ local function onReroll(p: Player)
 		notify(p, "n_shop_locked", nil, "info")
 		return
 	end
-	local cost = CaravanConfig.RerollCost(rerolls(data))
+	local now = os.clock()
+	if now - (rerollLast[p] or -math.huge) < CaravanConfig.RerollCooldown then
+		return -- pauza o arata si butonul; apasarile repetate nu costa nimic
+	end
+	local count = rerolls(data)
+	if count >= CaravanConfig.RerollMax then
+		notify(p, "n_reroll_max", nil, "info")
+		return
+	end
+	local cost = CaravanConfig.RerollCost(count)
 	if data.bani < cost then
 		notify(p, "n_no_money", nil, "error")
 		return
+	elseif cost > data.bani * CaravanConfig.RerollMaxShare then
+		notify(p, "n_reroll_share", nil, "info")
+		return
 	end
+	rerollLast[p] = now
 	DataService.mutate(p, function(d)
 		thisCycle(d)
 		d.bani -= cost

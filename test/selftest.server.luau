@@ -325,8 +325,8 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 		check("props built once", #ups:GetChildren() == 6, #ups:GetChildren())
 		check("butter appears with open door", ups:FindFirstChild("ButterFloor"))
 		check("fountain doubles blue mold only in fog", Env.microclimateBoost(data, "Umiditate") == 2 and Env.microclimateBoost(data, "CurentRece") == 2 and Env.microclimateBoost(data, "Spori") == 1 and Env.microclimateBoost(data, "Eclipsa") == 1)
-		view("hearth", Vector3.new(5.5, 5.5, -27), Vector3.new(9.2, 2.6, -34.2))
-		view("fountain", Vector3.new(-5.5, 5.5, -27), Vector3.new(-9.2, 2.4, -34.2))
+		view("hearth", Vector3.new(4.5, 5.5, -24.5), Vector3.new(8, 2.6, -31.5))
+		view("fountain", Vector3.new(-4.5, 5.5, -24.5), Vector3.new(-8, 2.4, -31.5))
 		view("chimes", Vector3.new(7.5, 5, 28), Vector3.new(11.5, 3.2, 35))
 		view("gnome", Vector3.new(4.2, 2.8, 30.6), Vector3.new(8.3, 1.9, 33.6))
 		view("hive", Vector3.new(-5.2, 4.2, 29.4), Vector3.new(-9.6, 3.2, 34.6))
@@ -420,13 +420,24 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 		data.bani = 10000
 		fire("RerollShop")
 		check("reroll 1 costs 500", data.bani == 9500 and data.shopRerollCount == 1, data.bani)
+		fire("RerollShop")
+		check("cooldown blocks a quick second reroll", data.bani == 9500 and data.shopRerollCount == 1, data.bani)
+		local CvR = require(Shared.Config.CaravanConfig)
+		local cooldown, cap = CvR.RerollCooldown, CvR.RerollMax
+		CvR.RerollCooldown = 0
 		fire("RerollShop") fire("RerollShop")
-		check("rerolls 2+3 cost 1000+2000", data.bani == 6500 and data.shopRerollCount == 3, data.bani)
+		check("rerolls 2+3 cost 750+1150", data.bani == 7600 and data.shopRerollCount == 3, data.bani)
 		check("purchases reset with the new stock", next(data.caravana.cumparat) == nil)
+		data.bani = 3000 fire("RerollShop")
+		check("reroll refused above half of the coins", data.bani == 3000 and data.shopRerollCount == 3, data.bani)
+		data.bani = 1e9 data.shopRerollCount = cap fire("RerollShop")
+		check("reroll refused past the cycle cap", data.bani == 1e9 and data.shopRerollCount == cap)
 		data.caravana.ciclu -= 1
 		data.bani = 1000
 		fire("RerollShop")
 		check("price back to 500 in a new cycle", data.bani == 500 and data.shopRerollCount == 1, data.bani)
+		CvR.RerollMax = 1e9 -- buclele de mai jos reimprospateaza de zeci de ori
+		task.delay(900, function() CvR.RerollCooldown, CvR.RerollMax = cooldown, cap end)
 		-- noroc la Caravana: creste fara baza mitica, revine la 0 cand apare (si e anuntata)
 		data.norocCaravana = 0 announced.ann_caravan = nil
 		local grew, reset = false, false
@@ -512,6 +523,23 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 		end
 		cmd:FireClient(player, "look", c.origin * CFrame.lookAt(Vector3.new(0, 8.2, -27), Vector3.new(0, 7.6, -40))) task.wait(1.2) shot("mantel")
 		-- cumparaturi cu Robux
+		do -- peretele din spate: placute deasupra usilor, fantana mutata, stalpii din crama
+			data.microclimateItems = { "Hearth", "MossFountain" }
+			data.unlockedFloors = { basement = true, upperGallery = false }
+			Cellar.refreshFloors(player) Cellar.rebuildShelves(player) Cellar.refreshUpgrades(player)
+			task.wait(1)
+			local f = c.model:FindFirstChild("Floors")
+			local signs = 0
+			for _, d in (f and f:GetDescendants() or {}) do if d.Name == "SignFace" then signs += 1 end end
+			check("both stair doors have a sign", signs == 2, signs)
+			view("signs", Vector3.new(0, 6, -22), Vector3.new(0, 6, -40))
+			view("sign_down", Vector3.new(-9, 6, -31), Vector3.new(-13.95, 6.5, -41))
+			view("sign_up", Vector3.new(9, 6, -31), Vector3.new(13.95, 6.5, -41))
+			view("fountain_path", Vector3.new(-6, 7, -16), Vector3.new(-12, 2, -40))
+			view("deep_posts", Vector3.new(7, -13, -26), Vector3.new(7, -13.5, -41))
+			data.unlockedFloors = { basement = false, upperGallery = false }
+			Cellar.refreshFloors(player) Cellar.rebuildShelves(player)
+		end
 		do -- comenzile de test din chat (Studio)
 			data.bani = 100
 			cmd:FireClient(player, "fire", "DevCommand", "/bani 5000")
@@ -734,7 +762,7 @@ cmd.OnServerEvent:Connect(function(player, what, arg)
 		end
 		waitFor(function() return 300 - workspace:GetServerTimeNow() % 300 > 25 end, 30)
 		Data.mutate(player, function() end)
-		data.bani = 500 fire("RerollShop")
+		data.bani = 1e15 fire("RerollShop")
 		local coin, paid = data.shopRerollCount, data.robuxReroll
 		check("reroll receipt granted", receipt(9002, "r1") == G and data.robuxReroll == paid + 1)
 		check("coin reroll price untouched", data.shopRerollCount == coin and coin >= 1)

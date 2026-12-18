@@ -848,7 +848,7 @@ local function buildFireplace(decor: Instance, o: CFrame)
 
 	-- aplice pe peretele din spate, deasupra usilor spre scari
 	for _, sx in { -1, 1 } do
-		sconce(decor, o * CFrame.new(sx * 13.95, 8.5, zb) * CFrame.Angles(0, math.pi, 0))
+		sconce(decor, o * CFrame.new(sx * 13.95, 9.6, zb) * CFrame.Angles(0, math.pi, 0)) -- deasupra placutei cu numele etajului
 	end
 
 	-- fotolii + masuta

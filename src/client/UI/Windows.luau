@@ -54,6 +54,7 @@ local currentTab: string? = nil
 local shopStock: { [string]: number } = {}
 local nextRestock = 0
 local shopRerolls = 0
+local rerollReadyAt = 0 -- pauza dintre reimprospatari, aceeasi ca pe server (CaravanConfig.RerollCooldown)
 local closeBtn: TextButton
 local DENSE = 1.4 -- pe telefon randurile sunt mai inalte, ca butoanele sa ramana usor de atins
 local tradeState: any = nil
@@ -333,9 +334,32 @@ pages.Magazin = {
 		timer.TextXAlignment = Enum.TextXAlignment.Left
 		C.label(head, Locale.t("restock_hint"), UDim2.fromScale(textW, 0.28), UDim2.fromScale(0.03, 0.58), Theme.Stejar, Theme.FontText).TextXAlignment = Enum.TextXAlignment.Left
 		local cost = CaravanConfig.RerollCost(shopRerolls)
-		smallButton(head, `🔄 {Locale.t("btn_restock")}\n{C.formatMoney(cost)} 💰`, UDim2.fromScale(if paid then 0.27 else 0.36, 0.74), UDim2.fromScale(if paid then 0.445 else 0.61, 0.13), function()
+		local maxed = shopRerolls >= CaravanConfig.RerollMax
+		local affordable = d.bani >= cost and cost <= d.bani * CaravanConfig.RerollMaxShare
+		local label = if maxed then Locale.t("reroll_max") else `🔄 {Locale.t("btn_restock")}\n{C.formatMoney(cost)} 💰`
+		local btn = smallButton(head, label, UDim2.fromScale(if paid then 0.27 else 0.36, 0.74), UDim2.fromScale(if paid then 0.445 else 0.61, 0.13), function()
+			if maxed or os.clock() < rerollReadyAt then
+				return
+			end
+			if affordable then
+				rerollReadyAt = os.clock() + CaravanConfig.RerollCooldown
+			end
 			Remotes.event("RerollShop"):FireServer()
-		end, if d.bani >= cost then Theme.Cupru else Theme.PiatraInchisa)
+		end, if affordable and not maxed then Theme.Cupru else Theme.PiatraInchisa)
+		-- pauza: butonul numara inapoi, apoi revine la pret
+		if not maxed and os.clock() < rerollReadyAt then
+			local color = btn.BackgroundColor3
+			btn.BackgroundColor3 = Theme.PiatraInchisa
+			task.spawn(function()
+				while btn.Parent and os.clock() < rerollReadyAt do
+					btn.Text = "⏳ " .. Locale.t("reroll_wait", { s = math.ceil(rerollReadyAt - os.clock()) })
+					task.wait(0.25)
+				end
+				if btn.Parent then
+					btn.Text, btn.BackgroundColor3 = label, color
+				end
+			end)
+		end
 		if paid then
 			-- intai sansele, apoi plata
 			smallButton(head, Locale.t("btn_reroll_robux", { price = Robux.price("CaravanRerollRobux") }), UDim2.fromScale(0.245, 0.74), UDim2.fromScale(0.735, 0.13), function()

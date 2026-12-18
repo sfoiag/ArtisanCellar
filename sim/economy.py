@@ -19,7 +19,9 @@ TOOLS = [("CiocanCupru", 2500, 5), ("DaltaRunica", 40000, 15)]
 SHELVES = [(f"Raft {n+2}", int(250 * 2.6 ** (n - 1))) for n in range(1, 7)]
 EVENTS = [(40, None, 0, 0), (30, "blue", .012, 5), (22, "ice", .008, 10), (8, "glow", .006, 25), (3, "cosmic", .004, 50)]
 
-RC = re.search(r"return (\d+) \* 2 \^ count", (CFG / "CaravanConfig.luau").read_text(encoding="utf-8")); RC = int(RC.group(1))
+CV = (CFG / "CaravanConfig.luau").read_text(encoding="utf-8")
+RC = int(re.search(r"RerollBase = (\d+)", CV).group(1)); RG = float(re.search(r"RerollGrowth = ([\d.]+)", CV).group(1)); RMAX = int(re.search(r"RerollMax = (\d+)", CV).group(1)); RSHARE = float(re.search(r"RerollMaxShare = ([\d.]+)", CV).group(1))
+RCOST = lambda n: int(RC * RG ** n / 50 + .5) * 50
 SCROLL_P = num(re.search(r"sansaMagazin = ([\d.]+)", (CFG / "CaravanConfig.luau").read_text(encoding="utf-8")).group(1))
 SCROLL_COST = lambda n: 2500 if n <= 5 else 8000 if n == 6 else 25000
 def roll(R): return {i: R.randint(d["lo"], d["hi"]) if R.random() < d["p"] else 0 for i, d in enumerate(ITEMS)}
@@ -76,8 +78,8 @@ def play(seed, prof, days, skip=()):
                             plasate.append(dict(i=i, g=0, m={}, s=R.uniform(1.6, 2.8) if R.random() < .06 else R.uniform(.9, 1.15)))
                     # reimprospatare: doar daca bazele asteptate aduc mai mult decat costa
                     gain = sum(ITEMS[i]["p"] * (ITEMS[i]["lo"] + ITEMS[i]["hi"]) / 2 * (ITEMS[i]["val"] - ITEMS[i]["cost"]) for i in rec)
-                    if not prof.get("reroll") or free < 4 or RC * 2 ** rr > .5 * gain or bani < RC * 2 ** rr * 3: break
-                    bani -= RC * 2 ** rr; rr += 1; stock = roll(R); scroll = R.random() < SCROLL_P
+                    if not prof.get("reroll") or free < 4 or rr >= RMAX or RCOST(rr) > .5 * gain or RCOST(rr) > bani * RSHARE or bani < RCOST(rr) * 3: break
+                    bani -= RCOST(rr); rr += 1; stock = roll(R); scroll = R.random() < SCROLL_P
                 while todo and bani >= todo[0][1] * 1.2:
                     n, c = todo.pop(0); bani -= c; at[n] = online
                     if n in ("UpperGallery", "DeepBasement"): shelves += 2; own.add(n)
